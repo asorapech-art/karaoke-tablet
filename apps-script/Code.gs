@@ -286,7 +286,8 @@ function saveQ_(st) {
   st.ver = (st.ver || 0) + 1;
   const raw = JSON.stringify({ ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null });
   CacheService.getScriptCache().put('KQ', raw, 21600);
-  PROPS.setProperty('KQ', raw);
+  // สำรองไว้ใน Script Properties ด้วย (เก็บได้ไม่เกิน 9 KB ต่อค่า ถ้าคิวยาวกว่านั้นจะใช้ Cache อย่างเดียว)
+  try { PROPS.setProperty('KQ', raw); } catch (e) { PROPS.deleteProperty('KQ'); }
   st.pin = roomPin_();
   return st;
 }
