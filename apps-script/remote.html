@@ -42,7 +42,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .empty{color:var(--dim);text-align:center;padding:30px 10px}
 .ctl{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#0b0a1cf2;border-top:1px solid var(--line);z-index:4}
-.ctl button{flex:1;font-weight:600}
+.ctl button{flex:1;font-weight:600;padding:0 6px;font-size:15px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:92%;z-index:5}
 .hide{display:none!important}
 .err{color:var(--bad);padding:20px 16px}
@@ -56,10 +56,10 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
   <input id="name" type="text" placeholder="ชื่อของคุณ (แสดงในคิว)" maxlength="30" autocomplete="nickname">
   <div class="seg"><button id="tS" aria-pressed="true">คลังเพลง</button><button id="tY" aria-pressed="false">YouTube</button><button id="tQ" aria-pressed="false">คิว <span id="qc">0</span></button></div>
   <div class="inl"><input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อเพลง / ศิลปิน" autocomplete="off" enterkeyhint="search"><button id="go" class="pri hide">ค้นหา</button></div>
-  <label class="kara hide" id="karaBox"><input type="checkbox" id="kara" checked> เติมคำว่า “คาราโอเกะ” ตอนค้นหา</label>
+  <label class="kara hide" id="karaBox"><input type="checkbox" id="kara" checked> เติมคำว่า “คาราโอเกะ” · <span id="ytLeft">ค้นหาได้อีก – ครั้งวันนี้</span></label>
 </div>
 <div class="list" id="list"><div class="empty">กำลังโหลดรายชื่อเพลง…</div></div>
-<div class="ctl hide" id="ctl"><button id="cToggle">⏯ เล่น/หยุด</button><button id="cNext" class="pri">⏭ ข้ามเพลง</button></div>
+<div class="ctl hide" id="ctl"><button id="cToggle">⏯ เล่น/หยุด</button><button id="cVocal" disabled>🎤 เสียงร้อง</button><button id="cNext" class="pri">⏭ ข้ามเพลง</button></div>
 <div class="toast hide" id="toast"></div>
 <script>
 {
@@ -78,6 +78,11 @@ function apply(st) {
   R.ver = st.ver; R.queue = st.queue || []; R.now = st.now;
   $('now').textContent = R.now ? R.now.title + (R.now.by ? ' · ' + R.now.by : '') : '—';
   $('qc').textContent = R.queue.length;
+  if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
+  const s = st.status || {};
+  $('cVocal').disabled = !s.vocal;
+  $('cVocal').textContent = !s.vocal ? '🎤 เสียงร้อง —' : s.ch === 'st' ? '🎤 เสียงร้อง: เปิด' : '🎤 เสียงร้อง: ปิด (' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา') + ')';
+  $('cToggle').textContent = s.paused ? '▶ เล่น' : '⏸ หยุด';
   if (R.view === 'queue') render();
 }
 function render() {
@@ -152,6 +157,7 @@ async function cmd(c, label) {
 }
 $('cNext').addEventListener('click', () => cmd('next', 'สั่งข้ามเพลงแล้ว'));
 $('cToggle').addEventListener('click', () => cmd('toggle', 'สั่งเล่น/หยุดแล้ว'));
+$('cVocal').addEventListener('click', () => cmd('vocal', 'สั่งสลับเสียงร้องแล้ว (เปิด → ปิดซ้าย → ปิดขวา)'));
 async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { $('sub').innerHTML = `<span style="color:var(--bad)">${esc(e.message || e)}</span>`; } }
 
 google.script.url.getLocation(async (loc) => {

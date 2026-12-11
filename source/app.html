@@ -61,7 +61,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
     <input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม" autocomplete="off" aria-label="ค้นหาเพลง" enterkeyhint="search">
     <button id="bYtGo" class="hide pri" aria-label="ค้นหา YouTube">ค้นหา</button>
   </div>
-  <label class="ytk hide" id="ytK"><input type="checkbox" id="ytKara" checked> เติมคำว่า “คาราโอเกะ” ตอนค้นหา</label>
+  <label class="ytk hide" id="ytK"><input type="checkbox" id="ytKara" checked> เติมคำว่า “คาราโอเกะ” ตอนค้นหา <span id="ytLeft"></span></label>
   <div class="tabs">
     <button id="tabSongs" aria-pressed="true">คลังเพลง</button>
     <button id="tabYt" aria-pressed="false">YouTube</button>
@@ -412,6 +412,7 @@ const Q = {
 function applyState(st) {
   if (!st) return;
   S.ver = st.ver; S.queue = st.queue; S.now = st.now; if (st.pin) S.pin = st.pin;
+  if (st.yt) $('ytLeft').textContent = `· ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   // remote-control commands from controller phones (ignore ones older than 30 s or seen before)
   const c = st.cmd;
   if (c && S.lastCmd === null) S.lastCmd = c.id;
@@ -422,7 +423,17 @@ function applyState(st) {
 function runCmd(c) {
   if (c === 'next') { S.started = true; next(); toast('ผู้ควบคุมสั่งข้ามไปเพลงถัดไป'); }
   else if (c === 'toggle') togglePlay();
+  else if (c === 'vocal') { if (S.vcd) cycleVocal(); else toast('เพลงนี้ปิดเสียงร้องนำไม่ได้'); }
 }
+// let controller phones see the vocal setting and play/pause state
+setInterval(() => {
+  if (!GAS || !S.adminKey) return;
+  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing };
+  const k = JSON.stringify(st);
+  if (k === S.lastStatus || S.statusBusy) return;
+  S.statusBusy = true;
+  gs('qStatus', S.adminKey, st).then(r => { S.lastStatus = k; applyState(r); }).catch(() => {}).finally(() => { S.statusBusy = false; });
+}, 1500);
 function afterQueue() {
   $('qCount').textContent = S.queue.length;
   if (S.view === 'queue') render();
@@ -685,10 +696,11 @@ function routeChannels() {
   const L = S.ch === 'R' ? 1 : 0, R = S.ch === 'L' ? 0 : 1;
   sp.connect(mg, L, 0); sp.connect(mg, R, 1);
 }
-$('bCh').addEventListener('click', () => {
+$('bCh').addEventListener('click', () => cycleVocal());
+function cycleVocal() {
   S.ch = ({ st: 'L', L: 'R', R: 'st' })[S.ch]; cfg.ch = S.ch; saveCfg(); routeChannels();
   toast(S.ch === 'st' ? 'เปิดเสียงร้องนำ (สเตอริโอ)' : 'ปิดเสียงร้องนำ: ใช้เฉพาะช่อง' + (S.ch === 'L' ? 'ซ้าย' : 'ขวา') + ' ถ้ายังได้ยินเสียงร้อง กดอีกครั้ง');
-});
+}
 
 function applyKey() { if (S.synth) S.synth.setSystemParameter('keyShift', S.key); $('kVal').textContent = 'คีย์ ' + (S.key > 0 ? '+' : '') + S.key; }
 function applySpeed() { if (S.seq) S.seq.playbackRate = S.speed; $('sVal').textContent = Math.round(S.speed * 100) + '%'; }

@@ -45,15 +45,33 @@ function showLinks() {
   Logger.log('ลิงก์สำหรับโทรศัพท์จะขึ้นเป็น QR Code ในหน้าแท็บเล็ต (ปุ่ม "QR จองเพลง")');
 }
 
+// ---------------- ค่าตั้งค่า (อ่านผ่าน Cache เพื่อไม่ให้เกินโควตา Properties วันละ 50,000 ครั้ง) ----------------
+function getProp_(k) {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('P_' + k);
+  if (hit !== null) return hit === '\u0000' ? null : hit;
+  const v = PROPS.getProperty(k);
+  cache.put('P_' + k, v === null ? '\u0000' : v, 21600);
+  return v;
+}
+function setProp_(k, v) {
+  PROPS.setProperty(k, v);
+  CacheService.getScriptCache().put('P_' + k, v, 21600);
+}
+function delProp_(k) {
+  PROPS.deleteProperty(k);
+  CacheService.getScriptCache().remove('P_' + k);
+}
+
 // ---------------- สิทธิ์ ----------------
 function adminKey_() {
-  let k = PROPS.getProperty('ADMIN_KEY');
-  if (!k) { k = Utilities.getUuid().replace(/-/g, ''); PROPS.setProperty('ADMIN_KEY', k); }
+  let k = getProp_('ADMIN_KEY');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, ''); setProp_('ADMIN_KEY', k); }
   return k;
 }
 function roomPin_() {
-  let p = PROPS.getProperty('ROOM_PIN');
-  if (!p) { p = String(Math.floor(1000 + Math.random() * 9000)); PROPS.setProperty('ROOM_PIN', p); }
+  let p = getProp_('ROOM_PIN');
+  if (!p) { p = String(Math.floor(1000 + Math.random() * 9000)); setProp_('ROOM_PIN', p); }
   return p;
 }
 function requireAdmin_(key) {
@@ -94,7 +112,7 @@ function fileId_(s) {
 /** แท็บเล็ต: รายชื่อเพลงพร้อม file ID */
 function getLibrary(key) {
   requireAdmin_(key);
-  return { songs: songsWithFiles_(), folder: PROPS.getProperty('VIDEO_FOLDER') || DEFAULT_FOLDER, mapped: !!loadMap_() };
+  return { songs: songsWithFiles_(), folder: getProp_('VIDEO_FOLDER') || DEFAULT_FOLDER, mapped: !!loadMap_() };
 }
 function songsWithFiles_() {
   const map = loadMap_() || {};
@@ -122,18 +140,18 @@ function remoteSongs(cred) {
  */
 function linkFiles(key, folderUrl) {
   requireAdmin_(key);
-  return linkFiles_(folderUrl || PROPS.getProperty('VIDEO_FOLDER') || DEFAULT_FOLDER);
+  return linkFiles_(folderUrl || getProp_('VIDEO_FOLDER') || DEFAULT_FOLDER);
 }
 /** รันในตัวแก้ไขสคริปต์ได้เลย (ใช้โฟลเดอร์ DEFAULT_FOLDER) */
 function linkFilesNow() {
-  const r = linkFiles_(PROPS.getProperty('VIDEO_FOLDER') || DEFAULT_FOLDER);
+  const r = linkFiles_(getProp_('VIDEO_FOLDER') || DEFAULT_FOLDER);
   Logger.log('พบไฟล์วิดีโอ ' + r.files + ' ไฟล์ · จับคู่กับรหัสเพลงได้ ' + r.total + ' เพลง');
   if (r.unmatched.length) Logger.log('ตัวอย่างไฟล์ที่ไม่ตรงรหัสในชีต: ' + r.unmatched.join(', '));
 }
 function linkFiles_(folderUrl) {
   const fid = fileId_(folderUrl);
   if (!fid) throw new Error('ลิงก์โฟลเดอร์ไม่ถูกต้อง');
-  PROPS.setProperty('VIDEO_FOLDER', folderUrl);
+  setProp_('VIDEO_FOLDER', folderUrl);
   const map = {};
   let files = 0;
   const stack = [fid];
@@ -170,10 +188,10 @@ function linkFiles_(folderUrl) {
 }
 function saveMap_(map) {
   const json = JSON.stringify(map);
-  const id = PROPS.getProperty('MAP_FILE');
+  const id = getProp_('MAP_FILE');
   let done = false;
   if (id) { try { DriveApp.getFileById(id).setContent(json); done = true; } catch (e) { /* สร้างใหม่ */ } }
-  if (!done) PROPS.setProperty('MAP_FILE', DriveApp.createFile('คาราโอเกะ_filemap.json', json, 'application/json').getId());
+  if (!done) setProp_('MAP_FILE', DriveApp.createFile('คาราโอเกะ_filemap.json', json, 'application/json').getId());
   const cache = CacheService.getScriptCache();
   putBig_(cache, 'fmap', map, 21600);
   cache.remove('songs_remote_n');
@@ -182,7 +200,7 @@ function loadMap_() {
   const cache = CacheService.getScriptCache();
   const hit = getBig_(cache, 'fmap');
   if (hit) return hit;
-  const id = PROPS.getProperty('MAP_FILE');
+  const id = getProp_('MAP_FILE');
   if (!id) return null;
   try {
     const map = JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString());
@@ -219,6 +237,20 @@ function getUrls(key) {
 }
 
 // ---------------- YouTube ----------------
+// โควตา YouTube Data API: 10,000 หน่วย/วัน รีเซ็ตเที่ยงคืนเวลาแปซิฟิก (= 15:00 น. เวลาไทย ช่วงหน้าหนาว / 14:00 น. ช่วงหน้าร้อน)
+// ค้นหา 1 ครั้ง = 100 หน่วย (search) + 1 หน่วย (ความยาวคลิป); ค้นคำเดิมซ้ำภายใน 6 ชั่วโมงไม่เสียโควตา
+const YT_LIMIT = 10000, YT_COST = 101;
+function ytKey_() { return 'YTQ_' + Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyyMMdd'); }
+function ytUsed_() { return +(getProp_(ytKey_()) || 0); }
+function ytAdd_(n) {
+  const k = ytKey_();
+  setProp_(k, String(Math.min(YT_LIMIT, ytUsed_() + n)));
+  PROPS.getKeys().forEach(function (x) { if (x.indexOf('YTQ_') === 0 && x !== k) PROPS.deleteProperty(x); });
+}
+function ytQuota_() {
+  const used = ytUsed_();
+  return { used: used, limit: YT_LIMIT, left: Math.max(0, Math.floor((YT_LIMIT - used) / YT_COST)) };
+}
 /** ค้นหาใน YouTube (ใช้โควตา ~100 หน่วยต่อครั้ง วันละ 10,000 หน่วย) เก็บผลซ้ำไว้ 6 ชั่วโมง */
 function ytSearch(cred, q, karaoke) {
   requireRoom_(cred);
@@ -229,13 +261,15 @@ function ytSearch(cred, q, karaoke) {
   const ck = 'yt_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, query, Utilities.Charset.UTF_8));
   const hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
+  if (ytQuota_().left <= 0) throw new Error('โควตาค้นหา YouTube ของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) ใช้วิธีวางลิงก์แทนได้');
   let res;
   try {
     res = YouTube.Search.list('snippet', { q: query, type: 'video', maxResults: 15, videoEmbeddable: 'true', regionCode: 'TH', relevanceLanguage: 'th', safeSearch: 'moderate' });
   } catch (e) {
-    if (/quota/i.test(String(e))) throw new Error('โควตาค้นหา YouTube ของวันนี้หมดแล้ว ใช้วิธีวางลิงก์แทนได้');
+    if (/quota/i.test(String(e))) { ytAdd_(YT_LIMIT); throw new Error('โควตาค้นหา YouTube ของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) ใช้วิธีวางลิงก์แทนได้'); }
     throw new Error('ค้นหา YouTube ไม่ได้: ' + e.message);
   }
+  ytAdd_(YT_COST);
   const items = (res.items || []).filter(function (it) { return it.id && it.id.videoId; });
   const durs = {};
   if (items.length) {
@@ -289,7 +323,7 @@ function loadQ_() {
 }
 function saveQ_(st) {
   st.ver = (st.ver || 0) + 1;
-  const raw = JSON.stringify({ ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null });
+  const raw = JSON.stringify({ ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, status: st.status || null });
   CacheService.getScriptCache().put('KQ', raw, 21600);
   // สำรองไว้ใน Script Properties ด้วย (เก็บได้ไม่เกิน 9 KB ต่อค่า ถ้าคิวยาวกว่านั้นจะใช้ Cache อย่างเดียว)
   try { PROPS.setProperty('KQ', raw); } catch (e) { PROPS.deleteProperty('KQ'); }
@@ -302,7 +336,7 @@ function withLock_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 function publicState_(st, role) {
-  const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, role: role };
+  const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, status: st.status || null, role: role, yt: ytQuota_() };
   if (role === 'admin') s.pin = st.pin;
   return s;
 }
@@ -369,20 +403,30 @@ function qSetNow(key, item) {
     return publicState_(saveQ_(st), 'admin');
   });
 }
-/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle */
+/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle | vocal (สลับเสียงร้องนำ) */
 function qCmd(cred, c) {
   const role = requireRoom_(cred);
   if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุม');
-  if (['next', 'toggle'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
+  if (['next', 'toggle', 'vocal'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
   return withLock_(function () {
     const st = loadQ_();
     st.cmd = { id: Utilities.getUuid().slice(0, 8), c: c, t: Date.now() };
     return publicState_(saveQ_(st), role);
   });
 }
+/** แท็บเล็ตแจ้งสถานะให้รีโมทเห็น: { ch: 'st'|'L'|'R', vocal: true/false (เพลงนี้สลับเสียงร้องได้ไหม), paused } */
+function qStatus(key, status) {
+  requireAdmin_(key);
+  status = status || {};
+  return withLock_(function () {
+    const st = loadQ_();
+    st.status = { ch: String(status.ch || 'st').slice(0, 2), vocal: !!status.vocal, paused: !!status.paused };
+    return publicState_(saveQ_(st), 'admin');
+  });
+}
 function newPin(key) {
   requireAdmin_(key);
-  PROPS.deleteProperty('ROOM_PIN');
+  delProp_('ROOM_PIN');
   roomPin_();
   return publicState_(loadQ_(), 'admin');
 }

@@ -312,14 +312,23 @@ class VcdToTs {
       else this.mode = 'ps';
     }
     if (this.mode === 'sectors') {
-      const n = Math.floor(Math.min(this.raw.length, this.dataLeft) / 2352);
-      const parts = [];
-      for (let i = 0; i < n; i++) {
-        const s = this.raw.subarray(i * 2352, (i + 1) * 2352);
-        const form2 = s[18] & 0x20;
-        parts.push(s.subarray(24, 24 + (form2 ? 2324 : 2048)));
+      // 2352-byte CD sectors: sync(12) header(4) subheader(8) data(2324 form 2 / 2048 form 1)
+      const r = this.raw, lim = Math.min(r.length, this.dataLeft), parts = [];
+      const isSync = (j) => r[j] === 0 && r[j + 1] === 0xff && r[j + 2] === 0xff && r[j + 9] === 0xff && r[j + 10] === 0xff && r[j + 11] === 0;
+      let i = 0;
+      while (i + 2352 <= lim) {
+        if (!isSync(i)) { // damaged rip: bytes missing or extra, find the next sector start
+          let j = i + 1; while (j + 12 <= lim && !isSync(j)) j++;
+          this.resyncs = (this.resyncs || 0) + 1;
+          i = j + 12 <= lim ? j : Math.max(i + 1, lim - 11);
+          continue;
+        }
+        const mpeg = r[i + 24] === 0 && r[i + 25] === 0 && r[i + 26] === 1 && r[i + 27] === 0xba;
+        const form2 = (r[i + 18] & 0x20) || mpeg;
+        parts.push(r.subarray(i + 24, i + 24 + (form2 ? 2324 : 2048)));
+        i += 2352;
       }
-      this.raw = this.raw.subarray(n * 2352); this.dataLeft -= n * 2352;
+      this.raw = r.subarray(i); this.dataLeft -= i;
       let tot = 0; for (const x of parts) tot += x.length;
       const o = new Uint8Array(tot); let q = 0; for (const x of parts) { o.set(x, q); q += x.length; }
       this.ps = VcdToTs.cat(this.ps, o);
