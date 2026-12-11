@@ -13,7 +13,7 @@ assert tag in app
 i = app.index('<script type="module">')
 j = app.index('</script>', i) + len('</script>')
 module = app[i:j]
-page = app[:i] + "<?!= include('apps-script') ?>" + app[j:]
+page = app[:i] + "<?!= include('app') ?>" + app[j:]
 (root / 'apps-script' / 'index.html').write_text(page.replace(tag, "<?!= include('core') ?>"), encoding='utf-8')
 (root / 'apps-script' / 'core.html').write_text('<script>\n' + core + '</script>\n', encoding='utf-8')
 (root / 'apps-script' / 'app.html').write_text(module + '\n', encoding='utf-8')
