@@ -113,7 +113,9 @@ function fileId_(s) {
 /** แท็บเล็ต: รายชื่อเพลงพร้อม file ID */
 function getLibrary(key) {
   requireAdmin_(key);
-  return { songs: songsWithFiles_(), folder: getProp_('VIDEO_FOLDER') || DEFAULT_FOLDER, mapped: !!loadMap_() };
+  let vocals = {};
+  try { vocals = vocals_(); } catch (e) { /* ยังไม่มีชีตบันทึก */ }
+  return { songs: songsWithFiles_(), folder: getProp_('VIDEO_FOLDER') || DEFAULT_FOLDER, mapped: !!loadMap_(), vocals: vocals };
 }
 function songsWithFiles_() {
   const map = loadMap_() || {};
@@ -438,6 +440,84 @@ function newPin(key) {
   delProp_('ROOM_PIN');
   roomPin_();
   return publicState_(loadQ_(), 'admin');
+}
+
+// ---------------- ชีตบันทึก "คาราโอเกะ_บันทึก" (สร้างให้อัตโนมัติใน Drive ของบัญชีที่ติดตั้ง) ----------------
+// แผ่น "ช่องเสียงร้อง": จำว่าแต่ละเพลงต้องปิดเสียงร้องช่องไหน (st = เปิด, L = ใช้ช่องซ้าย, R = ใช้ช่องขวา)
+// แผ่น "เพลงเสีย": รายการเพลงที่ถูกแจ้งว่าภาพแตก เสียงเสีย หรือเปิดไม่ได้ (แก้คอลัมน์ "สถานะ" เองได้)
+const LOG_TABS = {
+  vocal: ['ช่องเสียงร้อง', ['รหัสเพลง', 'ช่องเสียง', 'ชื่อเพลง', 'แก้ล่าสุด'], 'A:A'],
+  bad: ['เพลงเสีย', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'อาการ', 'รายละเอียด', 'ผู้แจ้ง', 'สถานะ'], 'B:B']
+};
+function logBook_() {
+  const id = getProp_('LOG_SHEET');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { /* ถูกลบ → สร้างใหม่ */ } }
+  const ss = SpreadsheetApp.create('คาราโอเกะ_บันทึก');
+  const first = ss.getSheets()[0];
+  Object.keys(LOG_TABS).forEach(function (k) { logTabIn_(ss, k); });
+  ss.deleteSheet(first);
+  setProp_('LOG_SHEET', ss.getId());
+  return ss;
+}
+function logTabIn_(ss, k) {
+  const t = LOG_TABS[k];
+  let sh = ss.getSheetByName(t[0]);
+  if (!sh) {
+    sh = ss.insertSheet(t[0]);
+    sh.getRange(t[2]).setNumberFormat('@'); // รหัสเพลงเป็นข้อความ (กัน 0001 กลายเป็น 1)
+    sh.getRange(1, 1, 1, t[1].length).setValues([t[1]]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function logTab_(k) { return logTabIn_(logBook_(), k); }
+function vocals_() {
+  const cache = CacheService.getScriptCache();
+  const hit = getBig_(cache, 'vocals');
+  if (hit) return hit;
+  const map = {};
+  if (getProp_('LOG_SHEET')) {
+    const v = logTab_('vocal').getDataRange().getDisplayValues();
+    for (let i = 1; i < v.length; i++) if (v[i][0] && /^(st|L|R)$/.test(v[i][1])) map[v[i][0]] = v[i][1];
+  }
+  putBig_(cache, 'vocals', map, 21600);
+  return map;
+}
+/** แท็บเล็ตบันทึกช่องเสียงร้องของเพลง */
+function setVocal(key, code, ch, title) {
+  requireAdmin_(key);
+  code = String(code || '').trim().slice(0, 40);
+  if (!code || ['st', 'L', 'R'].indexOf(ch) < 0) throw new Error('ข้อมูลไม่ถูกต้อง');
+  return withLock_(function () {
+    const sh = logTab_('vocal');
+    const found = sh.getRange('A:A').createTextFinder(code).matchEntireCell(true).findNext();
+    const row = [code, ch, String(title || '').slice(0, 150), new Date()];
+    if (found) sh.getRange(found.getRow(), 1, 1, 4).setValues([row]);
+    else sh.appendRow(row);
+    CacheService.getScriptCache().remove('vocals_n');
+    return true;
+  });
+}
+/** แจ้งเพลงเสีย (แท็บเล็ต หรือโทรศัพท์ที่สแกน QR) */
+function reportSong(cred, r) {
+  const role = requireRoom_(cred);
+  r = r || {};
+  const code = String(r.code || '').trim().slice(0, 40);
+  if (!code) throw new Error('ไม่มีรหัสเพลง');
+  const problem = String(r.problem || 'อื่น ๆ').slice(0, 40);
+  const cache = CacheService.getScriptCache();
+  const ck = 'rep_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, code + '|' + problem, Utilities.Charset.UTF_8));
+  if (cache.get(ck)) return { ok: true, dup: true }; // แจ้งซ้ำอาการเดิมภายใน 10 นาที ไม่บันทึกซ้ำ
+  withLock_(function () {
+    logTab_('bad').appendRow([new Date(), code, String(r.title || '').slice(0, 150), problem, String(r.note || '').slice(0, 300),
+      String(r.by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30), 'รอตรวจ']);
+  });
+  cache.put(ck, '1', 600);
+  return { ok: true };
+}
+function getLogUrl(key) {
+  requireAdmin_(key);
+  return logBook_().getUrl();
 }
 
 // ---------------- Cache ก้อนใหญ่ (แบ่งเป็นชิ้น) ----------------

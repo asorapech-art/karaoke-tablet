@@ -46,6 +46,9 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .ctl button{flex:1;font-weight:600;padding:0 4px;font-size:14px;line-height:1.15;min-height:52px}
 .ctl button.on{background:var(--cool);color:#00202a}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:92%;z-index:5}
+.rep{margin-top:8px;min-height:36px;font-size:14px;background:#0006}
+.reps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 8px}
+.reps button{font-size:14px;padding:0 6px}
 .hide{display:none!important}
 .err{color:var(--bad);padding:20px 16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -53,7 +56,11 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 </head>
 <body>
 <header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div></header>
-<div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div></div>
+<div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
+  <button id="repBtn" class="rep hide">⚠ แจ้งเพลงนี้เสีย</button>
+  <div id="repBox" class="hide"><div class="reps" id="repOpts"><button>ภาพแตก / กระตุก</button><button>เสียงแตก / ไม่มีเสียง</button><button>ปิดเสียงร้องไม่ได้</button><button>เปิดไม่ได้ / ค้าง</button><button>เนื้อร้องไม่ตรง</button><button>อื่น ๆ</button></div>
+  <div class="inl"><input id="repNote" type="text" maxlength="200" placeholder="รายละเอียด (ไม่บังคับ)"><button id="repCancel">ยกเลิก</button></div></div>
+</div>
 <div class="sticky">
   <input id="name" type="text" placeholder="ชื่อของคุณ (แสดงในคิว)" maxlength="30" autocomplete="nickname">
   <div class="seg"><button id="tS" aria-pressed="true">คลังเพลง</button><button id="tY" aria-pressed="false">YouTube</button><button id="tQ" aria-pressed="false">คิว <span id="qc">0</span></button></div>
@@ -79,6 +86,8 @@ function apply(st) {
   if (!st) return;
   R.ver = st.ver; R.queue = st.queue || []; R.now = st.now;
   $('now').textContent = R.now ? R.now.title + (R.now.by ? ' · ' + R.now.by : '') : '—';
+  $('repBtn').classList.toggle('hide', !R.now);
+  if (!R.now || (R.repFor && R.repFor !== R.now.code)) { $('repBox').classList.add('hide'); R.repFor = null; }
   $('qc').textContent = R.queue.length;
   if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   const s = st.status || {};
@@ -163,6 +172,17 @@ $('cNext').addEventListener('click', () => cmd('next', 'สั่งข้าม
 $('cToggle').addEventListener('click', () => cmd('toggle', 'สั่งเล่น/หยุดแล้ว'));
 $('cVocal').addEventListener('click', () => cmd('vocal', 'สั่งสลับเสียงร้องแล้ว (เปิด → ปิดซ้าย → ปิดขวา)'));
 $('cFull').addEventListener('click', () => cmd('full', 'สั่งเปิด/ปิดเต็มจอแล้ว'));
+// แจ้งเพลงเสีย (เพลงที่กำลังเล่นอยู่บนแท็บเล็ต)
+$('repBtn').addEventListener('click', () => { if (!R.now) return; R.repFor = R.now.code; $('repNote').value = ''; $('repBox').classList.toggle('hide'); });
+$('repCancel').addEventListener('click', () => { $('repBox').classList.add('hide'); R.repFor = null; });
+$('repOpts').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b || !R.now) return;
+  const song = R.now; $('repBox').classList.add('hide'); R.repFor = null;
+  try {
+    const r = await run('reportSong', R.cred, { code: song.code, title: song.title, problem: b.textContent, note: $('repNote').value.trim(), by: myName() });
+    toast(r.dup ? 'เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ' : 'แจ้งแล้ว ขอบคุณครับ', 3000);
+  } catch (err) { toast(err.message || String(err), 4000); }
+});
 async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { $('sub').innerHTML = `<span style="color:var(--bad)">${esc(e.message || e)}</span>`; } }
 
 google.script.url.getLocation(async (loc) => {

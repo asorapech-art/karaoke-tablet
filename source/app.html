@@ -103,6 +103,9 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .stage{background:#000}
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:clamp(34px,5.6vw,84px)}
+.reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+.reps button[aria-pressed=true]{background:var(--hot);color:#1a1400;font-weight:600}
+#dlgRep input{width:100%}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:90%;transition:opacity .3s;z-index:5}
 </style>
 <main class="stage" id="stage">
@@ -120,6 +123,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
     <button id="bCh" class="hide" aria-label="เสียงร้องนำ">เสียงร้อง: เปิด</button>
     <div class="grp hide" id="gAv" aria-label="หน่วงภาพให้ตรงกับเสียง (ลำโพงบลูทูธ)"><button id="avDn">−</button><b id="avVal">ภาพ 0</b><button id="avUp">+</button></div>
     <input class="vol" id="vol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="ระดับเสียง">
+    <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
     <button id="bFull" aria-label="เต็มจอ">⛶</button>
   </div>
   <div class="toast hide" id="toast"></div>
@@ -151,6 +155,15 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
 .url{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 @media(max-width:600px){.qrbox{grid-template-columns:1fr}}
 </style>
+<div class="dlg hide" id="dlgRep">
+ <div class="card">
+  <h2>แจ้งเพลงเสีย</h2>
+  <p id="repSong">—</p>
+  <div class="reps" id="repOpts"><button>ภาพแตก / กระตุก</button><button>เสียงแตก / ไม่มีเสียง</button><button>ปิดเสียงร้องไม่ได้</button><button>เปิดไม่ได้ / ค้าง</button><button>เนื้อร้องไม่ตรง</button><button>อื่น ๆ</button></div>
+  <input id="repNote" type="text" maxlength="200" placeholder="รายละเอียดเพิ่ม (ไม่บังคับ) เช่น แตกช่วงนาทีที่ 2">
+  <div class="cardfoot"><button id="repCancel">ยกเลิก</button><button class="pri" id="repSend" disabled>ส่ง</button></div>
+ </div>
+</div>
 <div class="dlg hide" id="dlgQr">
  <div class="card">
   <h2 id="qrTitle">สแกนเพื่อจองเพลง</h2>
@@ -204,7 +217,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
     <pre class="dbg" id="dbg">ข้อมูลตรวจสอบจะขึ้นที่นี่หลังโหลดคลังและเล่นเพลง</pre>
   </details>
-  <div class="cardfoot"><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">เริ่มใช้งาน</button></div>
+  <div class="cardfoot"><button id="bLog" class="hide">เปิดชีตบันทึก (ช่องเสียงร้อง / เพลงเสีย)</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">เริ่มใช้งาน</button></div>
  </div>
 </div>
 
@@ -300,6 +313,7 @@ async function loadSheetLib() {
       kind: 'drive', code: String(code), title, artist, album, sub, fileId, ok: !!fileId, has: [], stem: '', pathHint: '' }));
     const lib = { id: 'sheet', label: 'Google Sheet', songs };
     for (const s of songs) s.lib = lib;
+    S.vocals = r.vocals || {};
     S.libs.set('sheet', lib); rebuildLibrary();
     const withFile = songs.filter(s => s.ok).length;
     $('sSheet').innerHTML = `<span class="ok">โหลดแล้ว ${songs.length.toLocaleString()} เพลง</span> · มีลิงก์ไฟล์ ${withFile.toLocaleString()} เพลง`;
@@ -595,7 +609,7 @@ async function next() {
   } finally { S.busy = false; }
 }
 function idle() {
-  S.playing = false; S.cur = null; S.kar = null;
+  S.playing = false; S.cur = null; S.kar = null; $('bRep').classList.add('hide');
   $('bPlay').textContent = '▶'; $('tCur').textContent = '0:00'; $('seek').value = 0;
   $('nowT').textContent = 'พร้อมร้อง'; $('nowA').textContent = 'เลือกเพลง หรือสแกน QR จองเพลง'; $('nowM').textContent = '';
   drawIntro(true); afterQueue();
@@ -612,6 +626,7 @@ async function playNow(song) {
   } finally { S.busy = false; }
 }
 function setNowInfo(song, sub) {
+  $('bRep').classList.toggle('hide', !GAS);
   mediaInfo(song.title || song.code, song.artist);
   $('nowT').textContent = song.title || song.code;
   $('nowA').textContent = sub;
@@ -688,7 +703,7 @@ function ytApi() {
 }
 async function playYt(it) {
   ctxNow();
-  S.cur = { kind: 'yt', code: it.code, title: it.title, artist: it.artist }; S.playing = true; S.kar = null;
+  S.cur = { kind: 'yt', code: it.code, title: it.title, artist: it.artist }; S.playing = true; S.kar = null; $('bRep').classList.remove('hide');
   $('nowT').textContent = it.title; $('nowA').textContent = 'YouTube · ' + (it.artist || '') + (it.by && it.by !== 'แท็บเล็ต' ? ' · จองโดย ' + it.by : '');
   $('nowM').textContent = it.dur || '';
   $('lyr').classList.add('hide'); $('ytwrap').classList.remove('hide'); $('bCh').classList.add('hide');
@@ -796,6 +811,9 @@ async function playVcd(v) {
     S.kar = null; S.lyrLines = null;
     S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) next(); } });
     S.vcd.volume = S.vol;
+    const memo = S.cur && S.vocals && S.vocals[S.cur.code];
+    S.ch = memo || cfg.ch || 'st';
+    if (memo) toast(CH_LABEL[memo] + ' · ตามที่จำไว้ของเพลงนี้', 3000);
     routeChannels(); reroute();
     try { syncVideoToAudio(S.vcd); } catch (e) { console.warn('av sync', e); }
     afterQueue();
@@ -803,6 +821,7 @@ async function playVcd(v) {
     console.error(e);
     const msg = (e && (e.message || e.name)) || String(e);
     dbgInfo({ error: msg, from: v.local ? 'ไฟล์ที่โหลดไว้ในแท็บเล็ต' : 'เน็ต', ch: S.vcdLoaded });
+    if (GAS && S.cur) gs('reportSong', { key: S.adminKey }, { code: S.cur.code, title: S.cur.title, problem: 'เปิดไม่ได้ / ค้าง', note: 'แจ้งอัตโนมัติ: ' + msg, by: 'ระบบ' }).catch(() => {});
     if (S.vcd) { try { S.vcd.destroy(); } catch {} S.vcd = null; }
     if (v.fallback && !v.noFrame) { v.fallback('ตัวเล่นในแอปเปิดไม่ได้ (' + msg + ') จึงลองตัวเล่นของ Drive'); return true; }
     // .DAT: ตัวเล่นของ Drive เปิดไม่ได้อยู่แล้ว (หมุนค้าง) จึงแจ้งสาเหตุบนจอ แล้วข้ามเพลง
@@ -925,12 +944,51 @@ function syncVideoToAudio(p) {
     return decMore();
   };
 }
+// จำช่องเสียงร้องของเพลงนี้ (บันทึกหลังหยุดกด 3 วินาที ลงชีต "คาราโอเกะ_บันทึก")
+function rememberVocal() {
+  const song = S.cur; if (!GAS || !song || !song.code || !S.adminKey) return;
+  const code = song.code, ch = S.ch, title = song.title || '';
+  clearTimeout(rememberVocal.h);
+  rememberVocal.h = setTimeout(() => {
+    S.vocals = S.vocals || {}; S.vocals[code] = ch;
+    gs('setVocal', S.adminKey, code, ch, title).then(() => toast('จำช่องเสียงร้องของเพลงนี้แล้ว ครั้งหน้าจะตั้งให้เอง', 2500)).catch(e => console.warn(e));
+  }, 3000);
+}
+// ---------- report a bad song ----------
+let repPick = '';
+function openReport() {
+  const c = S.cur; if (!c) { toast('ยังไม่มีเพลงที่กำลังเล่น'); return; }
+  $('repSong').textContent = (c.title || c.code) + ' · ' + c.code;
+  repPick = ''; $('repNote').value = ''; $('repSend').disabled = true;
+  for (const b of $('repOpts').children) b.setAttribute('aria-pressed', 'false');
+  $('dlgRep').classList.remove('hide');
+}
+$('repOpts').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  repPick = b.textContent; $('repSend').disabled = false;
+  for (const x of $('repOpts').children) x.setAttribute('aria-pressed', String(x === b));
+});
+$('repCancel').addEventListener('click', () => $('dlgRep').classList.add('hide'));
+$('repSend').addEventListener('click', async () => {
+  const c = S.cur; $('dlgRep').classList.add('hide'); if (!c || !repPick) return;
+  try {
+    const r = await gs('reportSong', { key: S.adminKey }, { code: c.code, title: c.title, problem: repPick, note: $('repNote').value.trim() + (S.vcd ? ' [ตำแหน่ง ' + fmt(S.vcd.currentTime) + ']' : ''), by: 'แท็บเล็ต' });
+    toast(r.dup ? 'เพลงนี้ถูกแจ้งอาการนี้ไปแล้ว' : 'บันทึกแล้ว ดูได้ในชีต "คาราโอเกะ_บันทึก"', 3000);
+  } catch (e) { toast('แจ้งไม่ได้: ' + (e.message || e), 4000); }
+});
+$('bRep').addEventListener('click', openReport);
+$('bLog').addEventListener('click', async () => {
+  const w = window.open('', '_blank');
+  try { const u = await gs('getLogUrl', S.adminKey); if (w) w.location = u; else window.open(u, '_blank'); }
+  catch (e) { if (w) w.close(); toast('เปิดชีตไม่ได้: ' + (e.message || e), 4000); }
+});
 function showAv() { $('avVal').textContent = 'ภาพ ' + (cfg.av > 0 ? '+' : '') + (cfg.av || 0) + ' ms'; }
 $('avUp').addEventListener('click', () => { cfg.av = Math.min(1500, (cfg.av || 0) + 50); saveCfg(); showAv(); toast('หน่วงภาพเพิ่ม (ใช้เมื่อภาพมาก่อนเสียง)', 2000); });
 $('avDn').addEventListener('click', () => { cfg.av = Math.max(-500, (cfg.av || 0) - 50); saveCfg(); showAv(); toast('หน่วงภาพลด (ใช้เมื่อเสียงมาก่อนภาพ)', 2000); });
 showAv();
 function cycleVocal() {
   S.ch = ({ st: 'L', L: 'R', R: 'st' })[S.ch]; cfg.ch = S.ch; saveCfg(); routeChannels();
+  rememberVocal();
   toast(S.ch === 'st' ? 'เปิดเสียงร้องนำ (สเตอริโอ)' : 'ปิดเสียงร้องนำ: ใช้เฉพาะช่อง' + (S.ch === 'L' ? 'ซ้าย' : 'ขวา') + ' ถ้ายังได้ยินเสียงร้อง กดอีกครั้ง');
 }
 
@@ -1128,7 +1186,7 @@ $('bNewPin').addEventListener('click', async () => { applyState(await gs('newPin
     if (f) { S.sfBuf = await f.arrayBuffer(); S.sfName = 'font.sf2'; $('sSf').innerHTML = '<span class="ok">ใช้ SoundFont ที่เก็บไว้</span>'; }
   } catch (e) { console.warn(e); }
   if (GAS) {
-    $('sheetOn').classList.remove('hide'); $('btnQr').classList.remove('hide');
+    $('sheetOn').classList.remove('hide'); $('btnQr').classList.remove('hide'); $('bLog').classList.remove('hide');
     $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “เริ่มใช้งาน” ได้เลย';
     const loc = await new Promise(r => google.script.url.getLocation(r)).catch(() => ({ parameter: {} }));
     let key = loc.parameter && loc.parameter.key;
