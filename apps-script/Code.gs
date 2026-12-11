@@ -414,24 +414,25 @@ function qSetNow(key, item) {
     return publicState_(saveQ_(st), 'admin');
   });
 }
-/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle | vocal (สลับเสียงร้องนำ) | full (เต็มจอ เปิด/ปิด) */
+/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle | vocal (สลับเสียงร้องนำ) | full (เต็มจอ เปิด/ปิด) | keyup / keydown (คีย์ทีละครึ่งเสียง) */
 function qCmd(cred, c) {
   const role = requireRoom_(cred);
   if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุม');
-  if (['next', 'toggle', 'vocal', 'full'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
+  if (['next', 'toggle', 'vocal', 'full', 'keyup', 'keydown'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
   return withLock_(function () {
     const st = loadQ_();
     st.cmd = { id: Utilities.getUuid().slice(0, 8), c: c, t: Date.now() };
     return publicState_(saveQ_(st), role);
   });
 }
-/** แท็บเล็ตแจ้งสถานะให้รีโมทเห็น: { ch: 'st'|'L'|'R', vocal: true/false (เพลงนี้สลับเสียงร้องได้ไหม), paused, full } */
+/** แท็บเล็ตแจ้งสถานะให้รีโมทเห็น: { ch: 'st'|'L'|'R', vocal: true/false (เพลงนี้สลับเสียงร้องได้ไหม), paused, full, key, keyOk } */
 function qStatus(key, status) {
   requireAdmin_(key);
   status = status || {};
   return withLock_(function () {
     const st = loadQ_();
-    st.status = { ch: String(status.ch || 'st').slice(0, 2), vocal: !!status.vocal, paused: !!status.paused, full: !!status.full };
+    st.status = { ch: String(status.ch || 'st').slice(0, 2), vocal: !!status.vocal, paused: !!status.paused, full: !!status.full,
+      key: Math.max(-12, Math.min(12, Math.round(+status.key || 0))), keyOk: !!status.keyOk };
     return publicState_(saveQ_(st), 'admin');
   });
 }
@@ -447,7 +448,8 @@ function newPin(key) {
 // แผ่น "เพลงเสีย": รายการเพลงที่ถูกแจ้งว่าภาพแตก เสียงเสีย หรือเปิดไม่ได้ (แก้คอลัมน์ "สถานะ" เองได้)
 const LOG_TABS = {
   vocal: ['ช่องเสียงร้อง', ['รหัสเพลง', 'ช่องเสียง', 'ชื่อเพลง', 'แก้ล่าสุด'], 'A:A'],
-  bad: ['เพลงเสีย', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'อาการ', 'รายละเอียด', 'ผู้แจ้ง', 'สถานะ'], 'B:B']
+  bad: ['เพลงเสีย', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'อาการ', 'รายละเอียด', 'ผู้แจ้ง', 'สถานะ'], 'B:B'],
+  hist: ['ประวัติการร้อง', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'ศิลปิน', 'ผู้จอง', 'แหล่ง', 'YouTube'], 'B:B']
 };
 function logBook_() {
   const id = getProp_('LOG_SHEET');
@@ -514,6 +516,49 @@ function reportSong(cred, r) {
   });
   cache.put(ck, '1', 600);
   return { ok: true };
+}
+/** แท็บเล็ตบันทึกว่าเพลงนี้ถูกร้อง (ใช้ทำ "ร้องบ่อย" / "ร้องล่าสุด") */
+function logPlay(key, it) {
+  requireAdmin_(key);
+  it = it || {};
+  const code = String(it.code || '').trim().slice(0, 40);
+  if (!code) return false;
+  withLock_(function () {
+    logTab_('hist').appendRow([new Date(), code, String(it.title || '').slice(0, 150), String(it.artist || '').slice(0, 120),
+      String(it.by || '').slice(0, 30), it.src === 'yt' ? 'YouTube' : 'คลังเพลง', it.src === 'yt' ? String(it.vid || '').slice(0, 20) : '']);
+  });
+  CacheService.getScriptCache().remove('top');
+  return true;
+}
+/** เพลงร้องบ่อย (นับย้อนหลัง 90 วัน) และร้องล่าสุด */
+function topSongs(cred) {
+  requireRoom_(cred);
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('top');
+  if (hit) return JSON.parse(hit);
+  const out = { top: [], recent: [] };
+  if (getProp_('LOG_SHEET')) {
+    const sh = logTab_('hist');
+    const n = sh.getLastRow() - 1;
+    if (n > 0) {
+      const m = Math.min(n, 20000); // อ่านเฉพาะ 20,000 แถวล่าสุด
+      const v = sh.getRange(sh.getLastRow() - m + 1, 1, m, 7).getValues();
+      const since = Date.now() - 90 * 864e5, count = {}, info = {}, seen = {};
+      v.forEach(function (r) {
+        const code = String(r[1]); if (!code) return;
+        info[code] = { code: code, title: String(r[2]), artist: String(r[3]), src: r[5] === 'YouTube' ? 'yt' : 'drive', vid: String(r[6] || '') };
+        if (r[0] instanceof Date && r[0].getTime() >= since) count[code] = (count[code] || 0) + 1;
+      });
+      out.top = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }).slice(0, 30)
+        .map(function (c) { const x = info[c]; x.n = count[c]; return x; });
+      for (let i = v.length - 1; i >= 0 && out.recent.length < 30; i--) {
+        const c = String(v[i][1]); if (!c || seen[c]) continue; seen[c] = 1;
+        out.recent.push({ code: c, title: String(v[i][2]), artist: String(v[i][3]), src: v[i][5] === 'YouTube' ? 'yt' : 'drive', vid: String(v[i][6] || '') });
+      }
+    }
+  }
+  try { cache.put('top', JSON.stringify(out), 300); } catch (e) { /* ใหญ่เกิน ไม่เก็บ */ }
+  return out;
 }
 function getLogUrl(key) {
   requireAdmin_(key);

@@ -30,7 +30,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .bookhead{padding:14px;display:flex;gap:8px;align-items:center}
 .bookhead input{flex:1}
 .tabs{display:flex;gap:6px;padding:0 14px 10px}
-.tabs button{flex:1;background:transparent;border:1px solid var(--line)}
+.tabs button{flex:1;background:transparent;border:1px solid var(--line);padding:0 6px;white-space:nowrap;font-size:15px}
 .tabs button[aria-pressed=true]{background:var(--line);color:var(--hot)}
 .list{flex:1;overflow-y:auto;padding:0 8px 12px}
 .row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:8px;border-radius:10px}
@@ -65,6 +65,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
   <div class="tabs">
     <button id="tabSongs" aria-pressed="true">คลังเพลง</button>
     <button id="tabYt" aria-pressed="false">YouTube</button>
+    <button id="tabTop" aria-pressed="false">ฮิต</button>
     <button id="tabQueue" aria-pressed="false">คิว <span id="qCount">0</span></button>
   </div>
   <div class="list" id="list"><div class="empty">กำลังเตรียมคลังเพลง…</div></div>
@@ -106,6 +107,13 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
 .reps button[aria-pressed=true]{background:var(--hot);color:#1a1400;font-weight:600}
 #dlgRep input{width:100%}
+.announce{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:5vw;text-align:center;background:radial-gradient(120% 90% at 50% 100%,#3a2470 0%,#140f33 55%,#07061a 100%);cursor:pointer}
+.announce .ak{color:var(--cool);font:600 clamp(18px,2.4vw,30px)/1.2 Mitr,sans-serif;letter-spacing:.08em}
+.announce .at{color:var(--hot);font:600 clamp(36px,6.4vw,96px)/1.15 Mitr,sans-serif}
+.announce .aa{color:var(--ink);font-size:clamp(18px,2.6vw,34px)}
+.announce .ab{color:#fff;font:600 clamp(22px,3.4vw,48px)/1.2 Mitr,sans-serif;margin-top:8px}
+.announce .ab:empty{display:none}
+.announce .ac{color:var(--dim);font-size:clamp(14px,1.8vw,22px);margin-top:14px}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:90%;transition:opacity .3s;z-index:5}
 </style>
 <main class="stage" id="stage">
@@ -126,6 +134,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
     <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
     <button id="bFull" aria-label="เต็มจอ">⛶</button>
   </div>
+  <div class="announce hide" id="announce"><div class="ak">เพลงต่อไป</div><div class="at" id="anT"></div><div class="aa" id="anA"></div><div class="ab" id="anB"></div><div class="ac"><span id="anN">5</span> · แตะเพื่อเริ่มเลย</div></div>
   <div class="toast hide" id="toast"></div>
 </main>
 </div>
@@ -180,6 +189,9 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
  <div class="card">
   <h2>ตั้งค่าคลังเพลง</h2>
   <p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “เริ่มใช้งาน”</p>
+  <div class="step">
+    <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
+  </div>
   <div class="step" id="sheetStep">
     <h3>คลังเพลงจาก Google Sheet + Drive</h3>
     <div class="st" id="sSheet">ใช้ได้เมื่อเปิดผ่านเว็บแอป Apps Script</div>

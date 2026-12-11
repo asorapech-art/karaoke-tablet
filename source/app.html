@@ -30,7 +30,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .bookhead{padding:14px;display:flex;gap:8px;align-items:center}
 .bookhead input{flex:1}
 .tabs{display:flex;gap:6px;padding:0 14px 10px}
-.tabs button{flex:1;background:transparent;border:1px solid var(--line)}
+.tabs button{flex:1;background:transparent;border:1px solid var(--line);padding:0 6px;white-space:nowrap;font-size:15px}
 .tabs button[aria-pressed=true]{background:var(--line);color:var(--hot)}
 .list{flex:1;overflow-y:auto;padding:0 8px 12px}
 .row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:8px;border-radius:10px}
@@ -65,6 +65,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
   <div class="tabs">
     <button id="tabSongs" aria-pressed="true">คลังเพลง</button>
     <button id="tabYt" aria-pressed="false">YouTube</button>
+    <button id="tabTop" aria-pressed="false">ฮิต</button>
     <button id="tabQueue" aria-pressed="false">คิว <span id="qCount">0</span></button>
   </div>
   <div class="list" id="list"><div class="empty">กำลังเตรียมคลังเพลง…</div></div>
@@ -106,6 +107,13 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
 .reps button[aria-pressed=true]{background:var(--hot);color:#1a1400;font-weight:600}
 #dlgRep input{width:100%}
+.announce{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:5vw;text-align:center;background:radial-gradient(120% 90% at 50% 100%,#3a2470 0%,#140f33 55%,#07061a 100%);cursor:pointer}
+.announce .ak{color:var(--cool);font:600 clamp(18px,2.4vw,30px)/1.2 Mitr,sans-serif;letter-spacing:.08em}
+.announce .at{color:var(--hot);font:600 clamp(36px,6.4vw,96px)/1.15 Mitr,sans-serif}
+.announce .aa{color:var(--ink);font-size:clamp(18px,2.6vw,34px)}
+.announce .ab{color:#fff;font:600 clamp(22px,3.4vw,48px)/1.2 Mitr,sans-serif;margin-top:8px}
+.announce .ab:empty{display:none}
+.announce .ac{color:var(--dim);font-size:clamp(14px,1.8vw,22px);margin-top:14px}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:90%;transition:opacity .3s;z-index:5}
 </style>
 <main class="stage" id="stage">
@@ -126,6 +134,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
     <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
     <button id="bFull" aria-label="เต็มจอ">⛶</button>
   </div>
+  <div class="announce hide" id="announce"><div class="ak">เพลงต่อไป</div><div class="at" id="anT"></div><div class="aa" id="anA"></div><div class="ab" id="anB"></div><div class="ac"><span id="anN">5</span> · แตะเพื่อเริ่มเลย</div></div>
   <div class="toast hide" id="toast"></div>
 </main>
 </div>
@@ -180,6 +189,9 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
  <div class="card">
   <h2>ตั้งค่าคลังเพลง</h2>
   <p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “เริ่มใช้งาน”</p>
+  <div class="step">
+    <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
+  </div>
   <div class="step" id="sheetStep">
     <h3>คลังเพลงจาก Google Sheet + Drive</h3>
     <div class="st" id="sSheet">ใช้ได้เมื่อเปิดผ่านเว็บแอป Apps Script</div>
@@ -237,7 +249,7 @@ const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\
 
 const S = { libs:new Map(), songs:[], byCode:new Map(), sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
-let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0 };
+let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
@@ -443,7 +455,8 @@ function applyState(st) {
   afterQueue();
 }
 function runCmd(c) {
-  if (c === 'next') { S.started = true; next(); toast('ผู้ควบคุมสั่งข้ามไปเพลงถัดไป'); }
+  if (c === 'next') { if (S.annSkip) { S.annSkip(); return; } S.started = true; next(); toast('ผู้ควบคุมสั่งข้ามไปเพลงถัดไป'); }
+  else if (c === 'keyup' || c === 'keydown') { if (!keyOk()) { toast('เพลงนี้ปรับคีย์ไม่ได้'); return; } S.key = Math.max(-12, Math.min(12, S.key + (c === 'keyup' ? 1 : -1))); applyKey(); toast('คีย์ ' + (S.key > 0 ? '+' : '') + S.key, 1500); }
   else if (c === 'toggle') togglePlay();
   else if (c === 'vocal') { if (S.vcd) cycleVocal(); else toast('เพลงนี้ปิดเสียงร้องนำไม่ได้'); }
   else if (c === 'full') setTheater(!isTheater());
@@ -451,7 +464,7 @@ function runCmd(c) {
 // let controller phones see the vocal setting and play/pause state
 setInterval(() => {
   if (!GAS || !S.adminKey) return;
-  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater() };
+  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk() };
   const k = JSON.stringify(st);
   if (k === S.lastStatus || S.statusBusy) return;
   S.statusBusy = true;
@@ -601,13 +614,31 @@ async function next() {
     for (;;) {
       const it = await Q.pop();
       if (!it) { idle(); return; }
-      if (it.src === 'yt') { await playYt(it); return; }
+      if (it.src === 'yt') { await announce(it); await playYt(it); return; }
       const song = S.byCode.get(it.code);
       if (!song || !song.ok) { toast('ไม่พบไฟล์ของเพลง ' + it.title + ' ข้ามไปเพลงถัดไป', 4000); continue; }
+      await announce(it);
       await playSong(song, it); return;
     }
   } finally { S.busy = false; }
 }
+// ---------- "เพลงต่อไป" เต็มจอก่อนเริ่มเพลง ----------
+function announce(it) {
+  if (cfg.ann === false || document.hidden) return Promise.resolve();
+  const el = $('announce');
+  $('anT').textContent = it.title || it.code || '';
+  $('anA').textContent = (it.src === 'yt' ? 'YouTube · ' : '') + (it.artist || '');
+  $('anB').textContent = it.by && it.by !== 'แท็บเล็ต' ? '🎤 ' + it.by : '';
+  el.classList.remove('hide');
+  return new Promise((res) => {
+    let n = 5; $('anN').textContent = n;
+    const done = () => { clearInterval(t); el.classList.add('hide'); el.onclick = null; S.annSkip = null; res(); };
+    const t = setInterval(() => { n--; $('anN').textContent = n; if (n <= 0) done(); }, 1000);
+    el.onclick = done; S.annSkip = done;
+  });
+}
+$('optAnn').checked = cfg.ann !== false;
+$('optAnn').addEventListener('change', () => { cfg.ann = $('optAnn').checked; saveCfg(); });
 function idle() {
   S.playing = false; S.cur = null; S.kar = null; $('bRep').classList.add('hide');
   $('bPlay').textContent = '▶'; $('tCur').textContent = '0:00'; $('seek').value = 0;
@@ -632,8 +663,14 @@ function setNowInfo(song, sub) {
   $('nowA').textContent = sub;
   $('nowM').textContent = song.code;
 }
+function logPlayed(it, song) {
+  if (!GAS || !S.adminKey) return;
+  const x = it || {};
+  gs('logPlay', S.adminKey, { code: x.code || song.code, title: x.title || song.title, artist: x.artist || song.artist || '', by: x.by || '', src: x.src || 'drive', vid: x.vid || '' }).catch(() => {});
+}
 async function playSong(song, it) {
   S.cur = song; S.playing = true; $('bPlay').textContent = '⏸';
+  S.key = 0; applyKey(); logPlayed(it, song);
   const by = it && it.by && it.by !== 'แท็บเล็ต' ? ' · จองโดย ' + it.by : '';
   if (song.kind === 'vcd') { setNowInfo(song, 'วิดีโอ VCD' + by); return playVcd(song.ent ? { zip: song.lib.zip, ent: song.ent, size: song.size } : { src: song.src, size: song.size }); }
   if (song.kind === 'drive') return playDrive(song, by);
@@ -704,6 +741,7 @@ function ytApi() {
 async function playYt(it) {
   ctxNow();
   S.cur = { kind: 'yt', code: it.code, title: it.title, artist: it.artist }; S.playing = true; S.kar = null; $('bRep').classList.remove('hide');
+  S.key = 0; applyKey(); logPlayed(it);
   $('nowT').textContent = it.title; $('nowA').textContent = 'YouTube · ' + (it.artist || '') + (it.by && it.by !== 'แท็บเล็ต' ? ' · จองโดย ' + it.by : '');
   $('nowM').textContent = it.dur || '';
   $('lyr').classList.add('hide'); $('ytwrap').classList.remove('hide'); $('bCh').classList.add('hide');
@@ -807,7 +845,7 @@ async function playVcd(v) {
     const canvas = document.createElement('canvas');
     $('vid').innerHTML = ''; $('vid').append(canvas);
     $('vid').classList.remove('hide'); $('lyr').classList.add('hide'); $('bCh').classList.remove('hide'); $('gAv').classList.remove('hide');
-    $('gKey').classList.add('hide'); $('gSpd').classList.add('hide');
+    $('gKey').classList.remove('hide'); $('gSpd').classList.add('hide');
     S.kar = null; S.lyrLines = null;
     S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) next(); } });
     S.vcd.volume = S.vol;
@@ -836,7 +874,7 @@ function routeChannels() {
   $('bCh').textContent = CH_LABEL[S.ch];
   const out = S.vcd?.audioOut; if (!out) return;
   const c = out.context;
-  if (!out._kk) { out.gain.disconnect(); out._kk = { sp: c.createChannelSplitter(2), mg: c.createChannelMerger(2) }; out.gain.connect(out._kk.sp); out._kk.mg.connect(document.hidden && bgDest && bgDest.context === c ? bgDest : c.destination); }
+  if (!out._kk) { out.gain.disconnect(); out._kk = { sp: c.createChannelSplitter(2), mg: c.createChannelMerger(2) }; out.gain.connect(out._kk.sp); wireOut(); }
   const { sp, mg } = out._kk; sp.disconnect();
   const L = S.ch === 'R' ? 1 : 0, R = S.ch === 'L' ? 0 : 1;
   sp.connect(mg, L, 0); sp.connect(mg, R, 1);
@@ -852,7 +890,7 @@ function reroute() {
   if (document.hidden && !bgDest) { try { bgDest = c.createMediaStreamDestination(); bgAudio.srcObject = bgDest.stream; } catch (e) { console.warn(e); } }
   const tgt = document.hidden && bgDest ? bgDest : c.destination;
   const out = S.vcd && S.vcd.audioOut;
-  if (out && out._kk) { try { out._kk.mg.disconnect(); } catch {} out._kk.mg.connect(tgt); }
+  wireOut();
   if (S.gain) { try { S.gain.disconnect(); } catch {} S.gain.connect(tgt); }
   if (document.hidden && bgDest) bgAudio.play().catch(() => {}); else bgAudio.pause();
 }
@@ -889,7 +927,7 @@ if ('mediaSession' in navigator) {
 }
 // ---------- picture/sound sync (Bluetooth speakers play sound late) ----------
 // หน่วงภาพ = ค่าหน่วงเสียงที่เบราว์เซอร์รายงาน + ค่าที่ผู้ใช้ปรับเอง (ปุ่ม − / + ทีละ 50 มิลลิวินาที)
-function avDelay() { const c = S.ctx; const auto = c ? (c.outputLatency || 0) + (c.baseLatency || 0) : 0; return Math.max(0, auto + (cfg.av || 0) / 1000); }
+function avDelay() { const c = S.ctx; const auto = (c ? (c.outputLatency || 0) + (c.baseLatency || 0) : 0) + (S.key && c && c._st ? 0.08 : 0); return Math.max(0, auto + (cfg.av || 0) / 1000); }
 // หยุด/เล่นต่อ/เลื่อนตำแหน่งของวิดีโอ VCD
 // (ของเดิมใน JSMpeg จะกระโดดไปกลางเฟรมเสียง ทำให้ตัวถอดรหัสเสียงหยุด และเพลงถูกนับว่าจบ)
 function vcdPause(p) {
@@ -992,7 +1030,50 @@ function cycleVocal() {
   toast(S.ch === 'st' ? 'เปิดเสียงร้องนำ (สเตอริโอ)' : 'ปิดเสียงร้องนำ: ใช้เฉพาะช่อง' + (S.ch === 'L' ? 'ซ้าย' : 'ขวา') + ' ถ้ายังได้ยินเสียงร้อง กดอีกครั้ง');
 }
 
-function applyKey() { if (S.synth) S.synth.setSystemParameter('keyShift', S.key); $('kVal').textContent = 'คีย์ ' + (S.key > 0 ? '+' : '') + S.key; }
+function applyKey() {
+  if (S.synth) S.synth.setSystemParameter('keyShift', S.key);
+  $('kVal').textContent = 'คีย์ ' + (S.key > 0 ? '+' : '') + S.key;
+  if (S.vcd) {
+    if (S.key && S.ctx && !S.ctx._st) {
+      toast('กำลังเตรียมตัวปรับคีย์…', 2000);
+      pitchNode(S.ctx).then(wireOut).catch((e) => { console.warn(e); toast('ปรับคีย์วิดีโอไม่ได้: ' + (e.message || e), 4000); });
+    } else wireOut();
+  }
+}
+function keyOk() { return !!S.cur && !S.yton && !S.frame; }
+// ตัวปรับคีย์ SoundTouch (AudioWorklet) — โหลดครั้งแรกที่กดปรับคีย์เพลงวิดีโอ
+const ST_URLS = ['https://cdn.jsdelivr.net/npm/@soundtouchjs/audio-worklet@2.1.1/.dist/soundtouch-processor.js',
+  'https://unpkg.com/@soundtouchjs/audio-worklet@2.1.1/.dist/soundtouch-processor.js'];
+async function pitchNode(c) {
+  if (c._st) return c._st;
+  if (!c._stLoad) c._stLoad = (async () => {
+    let err;
+    for (const u of ST_URLS) {
+      try {
+        const t = await (await fetch(u)).text();
+        if (!/registerProcessor/.test(t)) throw new Error('ไฟล์ตัวปรับคีย์ไม่ถูกต้อง');
+        await c.audioWorklet.addModule(URL.createObjectURL(new Blob([t], { type: 'text/javascript' })));
+        return;
+      } catch (e) { err = e; }
+    }
+    c._stLoad = null; throw err;
+  })();
+  await c._stLoad;
+  if (!c._st) c._st = new AudioWorkletNode(c, 'soundtouch-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { sampleBufferType: 'circular' } });
+  return c._st;
+}
+// ต่อสายเสียงวิดีโอ: แยกช่องเสียงร้อง → (ตัวปรับคีย์ ถ้าคีย์ไม่ใช่ 0) → ลำโพง (หรือ <audio> ตอนปิดจอ)
+function wireOut() {
+  const out = S.vcd && S.vcd.audioOut; if (!out || !out._kk) return;
+  const c = out.context, mg = out._kk.mg, st = c._st;
+  const tgt = document.hidden && bgDest && bgDest.context === c ? bgDest : c.destination;
+  try { mg.disconnect(); } catch {}
+  if (st) { try { st.disconnect(); } catch {} }
+  if (S.key && st) {
+    st.parameters.get('pitchSemitones').value = S.key;
+    mg.connect(st); st.connect(tgt);
+  } else mg.connect(tgt);
+}
 function applySpeed() { if (S.seq) S.seq.playbackRate = S.speed; $('sVal').textContent = Math.round(S.speed * 100) + '%'; }
 $('bPlay').addEventListener('click', () => togglePlay());
 async function togglePlay() {
@@ -1094,8 +1175,19 @@ $('q').addEventListener('input', () => { if (S.view === 'yt') return; clearTimeo
 $('tabSongs').addEventListener('click', () => { S.view = 'songs'; setTab(); render(); });
 $('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); $('q').focus(); });
 $('tabQueue').addEventListener('click', () => { S.view = 'queue'; setTab(); render(); });
+$('tabTop').addEventListener('click', () => { S.view = 'top'; setTab(); render(); loadTop(); });
+async function loadTop() {
+  if (!GAS) return;
+  if (S.topAt && Date.now() - S.topAt < 60000) return;
+  try { S.top = await gs('topSongs', { key: S.adminKey }); S.topAt = Date.now(); if (S.view === 'top') render(); }
+  catch (e) { if (S.view === 'top') $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
+}
+function topRow(r, i, kind) {
+  return `<div class="row"><div><div class="t">${r.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(r.title || r.code)}</div><div class="a">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div>
+  <div class="acts"><button data-tadd="${kind}:${i}" aria-label="เพิ่มเข้าคิว">＋</button><button data-tnow="${kind}:${i}" aria-label="ร้องเลย">▶</button></div></div>`;
+}
 function setTab() {
-  $('tabSongs').setAttribute('aria-pressed', S.view === 'songs'); $('tabYt').setAttribute('aria-pressed', S.view === 'yt'); $('tabQueue').setAttribute('aria-pressed', S.view === 'queue');
+  $('tabSongs').setAttribute('aria-pressed', S.view === 'songs'); $('tabYt').setAttribute('aria-pressed', S.view === 'yt'); $('tabQueue').setAttribute('aria-pressed', S.view === 'queue'); $('tabTop').setAttribute('aria-pressed', S.view === 'top');
   const yt = S.view === 'yt';
   $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS);
   $('q').placeholder = yt ? (GAS ? 'ค้นหาใน YouTube หรือวางลิงก์ แล้วกด Enter' : 'วางลิงก์ YouTube แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
@@ -1119,6 +1211,14 @@ function render() {
   if (S.view === 'queue') {
     L.innerHTML = (S.cur ? `<div class="nowbox">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
       (S.queue.length ? S.queue.map(queueRow).join('') : '<div class="empty">คิวว่าง</div>');
+    return;
+  }
+  if (S.view === 'top') {
+    const t = S.top;
+    if (!t) { L.innerHTML = '<div class="empty">กำลังโหลด…</div>'; return; }
+    L.innerHTML = (t.top.length ? '<div class="nowbox">ร้องบ่อย (90 วัน)</div>' + t.top.map((r, i) => topRow(r, i, 'top')).join('') : '')
+      + (t.recent.length ? '<div class="nowbox">ร้องล่าสุด</div>' + t.recent.map((r, i) => topRow(r, i, 'recent')).join('') : '')
+      || '<div class="empty">ยังไม่มีประวัติการร้อง ร้องสักเพลงแล้วจะขึ้นที่นี่</div>';
     return;
   }
   if (S.view === 'yt') {
@@ -1145,6 +1245,17 @@ $('list').addEventListener('click', async (e) => {
   try {
     if (b.dataset.yadd) { const r = S.ytRes[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
     else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: 'แท็บเล็ต' }; if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
+    else if (b.dataset.tadd || b.dataset.tnow) {
+      const [kind, i] = (b.dataset.tadd || b.dataset.tnow).split(':'); const r = S.top[kind][+i];
+      if (r.src === 'yt') {
+        const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, by: 'แท็บเล็ต' };
+        if (b.dataset.tadd) { await Q.add(it); toast('เพิ่มเข้าคิว: ' + r.title); }
+        else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } }
+      } else {
+        const s = S.byCode.get(r.code); if (!s || !s.ok) return toast('เพลงนี้ไม่มีไฟล์ในคลังแล้ว');
+        if (b.dataset.tadd) { await Q.add(s); toast('เพิ่มเข้าคิว: ' + s.title); } else playNow(s);
+      }
+    }
     else if (b.dataset.add) { const s = shown[+b.dataset.add]; if (!s.ok) return toast('เพลงนี้ยังไม่มีไฟล์'); await Q.add(s); toast('เพิ่มเข้าคิว: ' + s.title); }
     else if (b.dataset.now) { const s = shown[+b.dataset.now]; if (!s.ok) return toast('เพลงนี้ยังไม่มีไฟล์'); playNow(s); }
     else if (b.dataset.op) {
