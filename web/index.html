@@ -1100,6 +1100,7 @@ async function playNow(song) {
   } finally { S.busy = false; }
 }
 function setNowInfo(song, sub) {
+  mediaInfo(song.title || song.code, song.artist);
   $('nowT').textContent = song.title || song.code;
   $('nowA').textContent = sub;
   $('nowM').textContent = song.code;
@@ -1281,9 +1282,9 @@ async function playVcd(v) {
     $('vid').classList.remove('hide'); $('lyr').classList.add('hide'); $('bCh').classList.remove('hide'); $('gAv').classList.remove('hide');
     $('gKey').classList.add('hide'); $('gSpd').classList.add('hide');
     S.kar = null; S.lyrLines = null;
-    S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, onEnded: () => { if (S.playing) next(); } });
+    S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) next(); } });
     S.vcd.volume = S.vol;
-    routeChannels();
+    routeChannels(); reroute();
     try { syncVideoToAudio(S.vcd); } catch (e) { console.warn('av sync', e); }
     afterQueue();
   } catch (e) {
@@ -1304,26 +1305,112 @@ function routeChannels() {
   $('bCh').textContent = CH_LABEL[S.ch];
   const out = S.vcd?.audioOut; if (!out) return;
   const c = out.context;
-  if (!out._kk) { out.gain.disconnect(); out._kk = { sp: c.createChannelSplitter(2), mg: c.createChannelMerger(2) }; out.gain.connect(out._kk.sp); out._kk.mg.connect(c.destination); }
+  if (!out._kk) { out.gain.disconnect(); out._kk = { sp: c.createChannelSplitter(2), mg: c.createChannelMerger(2) }; out.gain.connect(out._kk.sp); out._kk.mg.connect(document.hidden && bgDest && bgDest.context === c ? bgDest : c.destination); }
   const { sp, mg } = out._kk; sp.disconnect();
   const L = S.ch === 'R' ? 1 : 0, R = S.ch === 'L' ? 0 : 1;
   sp.connect(mg, L, 0); sp.connect(mg, R, 1);
 }
 $('bCh').addEventListener('click', () => cycleVocal());
+// ---------- keep singing with the screen off ----------
+// ปิดจอ/สลับแอป: เบราว์เซอร์หยุดวาดภาพ ตัวเล่นจึงเดินเสียงต่อด้วยตัวจับเวลาแทน และส่งเสียงออกทาง <audio>
+// (Android ยอมให้เล่นเบื้องหลังได้) เปิดจอกลับมา → ปรับภาพให้ตรงกับเสียงแล้วเล่นต่อ
+const bgAudio = new Audio(); bgAudio.setAttribute('playsinline', '');
+let bgDest = null;
+function reroute() {
+  const c = S.ctx; if (!c) return;
+  if (document.hidden && !bgDest) { try { bgDest = c.createMediaStreamDestination(); bgAudio.srcObject = bgDest.stream; } catch (e) { console.warn(e); } }
+  const tgt = document.hidden && bgDest ? bgDest : c.destination;
+  const out = S.vcd && S.vcd.audioOut;
+  if (out && out._kk) { try { out._kk.mg.disconnect(); } catch {} out._kk.mg.connect(tgt); }
+  if (S.gain) { try { S.gain.disconnect(); } catch {} S.gain.connect(tgt); }
+  if (document.hidden && bgDest) bgAudio.play().catch(() => {}); else bgAudio.pause();
+}
+function pumpHidden() {
+  const p = S.vcd;
+  if (!document.hidden || !p || !p.wantsToPlay || !p.source || !p.source.established) return;
+  try {
+    const a = p.audio;
+    if (!p.isPlaying) { p.isPlaying = true; p.startTime = performance.now() / 1000 - p.currentTime; }
+    if (!a || !a.canPlay) { p.updateForStaticFile(); return; }
+    let end = false;
+    while (a.decodedTime - a.currentTime < 2) { if (!a.decode()) { end = true; break; } } // เสียงล่วงหน้า 2 วินาที กันสะดุดตอนจอดับ
+    const v = p.video; // ถอดรหัสภาพตามไปด้วย (ไม่ต้องแสดง) เปิดจอกลับมาภาพจะตรงกับเสียงทันที
+    if (v) for (let i = 0; i < 30 && v.currentTime < a.currentTime - avDelay(); i++) if (!v.decode()) break;
+    p.source.resume(p.demuxer.currentTime - a.currentTime);
+    if (end && p.source.completed && a.decodedTime - a.currentTime < 0.05 && S.playing && !S.busy) next();
+  } catch (e) { console.warn('bg pump', e); }
+}
+setInterval(pumpHidden, 200);
+document.addEventListener('visibilitychange', () => {
+  reroute();
+});
+// ชื่อเพลงบนหน้าจอล็อก + ปุ่มเล่น/หยุด/ถัดไป
+function mediaInfo(title, artist) {
+  if (!('mediaSession' in navigator)) return;
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: title || '', artist: artist || '', album: 'คาราโอเกะ' }); } catch {}
+}
+if ('mediaSession' in navigator) {
+  try {
+    navigator.mediaSession.setActionHandler('nexttrack', () => { S.started = true; next(); });
+    navigator.mediaSession.setActionHandler('play', () => { if (!S.playing) togglePlay(); });
+    navigator.mediaSession.setActionHandler('pause', () => { if (S.playing) togglePlay(); });
+  } catch {}
+}
 // ---------- picture/sound sync (Bluetooth speakers play sound late) ----------
 // หน่วงภาพ = ค่าหน่วงเสียงที่เบราว์เซอร์รายงาน + ค่าที่ผู้ใช้ปรับเอง (ปุ่ม − / + ทีละ 50 มิลลิวินาที)
 function avDelay() { const c = S.ctx; const auto = c ? (c.outputLatency || 0) + (c.baseLatency || 0) : 0; return Math.max(0, auto + (cfg.av || 0) / 1000); }
+// หยุด/เล่นต่อ/เลื่อนตำแหน่งของวิดีโอ VCD
+// (ของเดิมใน JSMpeg จะกระโดดไปกลางเฟรมเสียง ทำให้ตัวถอดรหัสเสียงหยุด และเพลงถูกนับว่าจบ)
+function vcdPause(p) {
+  cancelAnimationFrame(p.animationId); p.animationId = null;
+  p.wantsToPlay = false; p.isPlaying = false; p.paused = true;
+  try { p.audioOut.stop(); } catch {}
+}
+function vcdResume(p) {
+  p.paused = false; p.wantsToPlay = true;
+  if (!p.animationId) p.animationId = requestAnimationFrame(p.update.bind(p));
+}
+function alignAudio(a) { // เลื่อนไปต้นเฟรมเสียง MP2 ถัดไป
+  const bb = a && a.bits; if (!bb || !bb.bytes) return;
+  const B = bb.bytes, end = bb.byteLength || B.length;
+  const h0 = B[0], h1 = B[1], h2 = B[2] & 0xFC;
+  for (let i = bb.index + 7 >> 3; i + 2 < end; i++) {
+    if (B[i] === h0 && B[i + 1] === h1 && (B[i + 2] & 0xFC) === h2) { bb.index = i << 3; return; }
+  }
+}
+function alignVideo(v) { // เลื่อนไปภาพหลัก (I-frame) ถัดไป ให้ตัวถอดรหัสภาพเริ่มต่อได้
+  const bb = v && v.bits; if (!bb || !bb.bytes) return;
+  const B = bb.bytes, end = bb.byteLength || B.length;
+  for (let i = bb.index + 7 >> 3; i + 5 < end; i++) {
+    if (B[i] === 0 && B[i + 1] === 0 && B[i + 2] === 1 && B[i + 3] === 0 && ((B[i + 5] >> 3) & 7) === 1) { bb.index = i << 3; return; }
+  }
+}
+function vcdSeek(p, t) {
+  try { p.audioOut.stop(); } catch {}
+  p.seek(t);
+  if (p.audio) alignAudio(p.audio);
+  if (p.video) alignVideo(p.video);
+}
 function syncVideoToAudio(p) {
   const v = p && p.video, a = p && p.audio; if (!v || !a) return;
   const dec = v.decode.bind(v), upd = p.updateForStaticFile.bind(p);
   let inLoop = false;
   // หน่วงเฉพาะตอนเล่นปกติ (ไม่ยุ่งกับการเลื่อนตำแหน่งเพลง)
   p.updateForStaticFile = function () { inLoop = true; try { return upd(); } finally { inLoop = false; } };
+  // ตัวถอดรหัสภาพตอบ "ไม่มีข้อมูล" ทุกครั้งที่เจอหัว GOP (ทุก ~ครึ่งวินาที) ถ้าไฟล์โหลดครบแล้วตัวเล่นจะนึกว่าเพลงจบ
+  // → ถ้ายังมีข้อมูลเหลือให้ลองถอดรหัสต่อทันที
+  const decMore = () => {
+    for (let i = 0; i < 400; i++) {
+      if (dec()) return true;
+      const bb = v.bits; if (!bb || (bb.index >> 3) >= bb.byteLength - 4) return false;
+    }
+    return false;
+  };
   v.decode = function () {
     // เสียงหมดแล้ว (ท้ายเพลง) → ไม่ต้องรอ ปล่อยภาพที่เหลือออกไป ให้ตัวเล่นรู้ว่าเพลงจบ
     const audioDone = p.source.completed && a.decodedTime - a.currentTime < 0.01;
     if (inLoop && a.canPlay && !audioDone && v.currentTime >= a.currentTime - avDelay()) return true; // ภาพนี้ยังไม่ถึงเวลา รอเสียงก่อน
-    return dec();
+    return decMore();
   };
 }
 function showAv() { $('avVal').textContent = 'ภาพ ' + (cfg.av > 0 ? '+' : '') + (cfg.av || 0) + ' ms'; }
@@ -1342,7 +1429,7 @@ async function togglePlay() {
   ctxNow();
   if (S.yton && S.yt) { if (S.yt.getPlayerState() === 1) { S.yt.pauseVideo(); S.playing = false; $('bPlay').textContent = '▶'; } else { S.yt.playVideo(); S.playing = true; $('bPlay').textContent = '⏸'; } return; }
   if (S.frame) { toast('ใช้ปุ่มเล่น/หยุดในวิดีโอ'); return; }
-  if (S.vcd) { if (S.vcd.paused) { S.vcd.play(); S.playing = true; $('bPlay').textContent = '⏸'; } else { S.vcd.pause(); S.playing = false; $('bPlay').textContent = '▶'; } return; }
+  if (S.vcd) { if (S.vcd.paused) { vcdResume(S.vcd); S.playing = true; $('bPlay').textContent = '⏸'; } else { vcdPause(S.vcd); S.playing = false; $('bPlay').textContent = '▶'; } return; }
   if (!S.cur) { S.started = true; if (S.queue.length) next(); else toast('เลือกเพลงก่อน'); return; }
   await S.ctx.resume();
   if (S.seq.paused) { S.seq.play(); S.playing = true; $('bPlay').textContent = '⏸'; } else { S.seq.pause(); S.playing = false; $('bPlay').textContent = '▶'; }
@@ -1355,7 +1442,7 @@ $('sDn').addEventListener('click', () => { S.speed = Math.max(0.5, +(S.speed - 0
 $('vol').addEventListener('input', (e) => { S.vol = +e.target.value; if (S.gain) S.gain.gain.value = S.vol; if (S.vcd) S.vcd.volume = S.vol; if (S.yt) try { S.yt.setVolume(Math.round(Math.min(1, S.vol / 1.5) * 100)); } catch {} });
 $('seek').addEventListener('input', (e) => {
   if (S.yton && S.yt) { const d = S.yt.getDuration?.() || 0; if (d) S.yt.seekTo(e.target.value / 100 * d, true); return; }
-  if (S.vcd && S.vcdDur) { const maxT = S.vcdDur * S.vcdLoaded / (S.vcdSize || 1) - 2; S.vcd.currentTime = Math.max(0, Math.min(maxT, e.target.value / 100 * S.vcdDur)); return; }
+  if (S.vcd && S.vcdDur) { const maxT = S.vcdDur * S.vcdLoaded / (S.vcdSize || 1) - 2; vcdSeek(S.vcd, Math.max(0, Math.min(maxT, e.target.value / 100 * S.vcdDur))); return; }
   if (S.seq && S.seq.duration && !S.frame) { S.seq.currentTime = e.target.value / 100 * S.seq.duration; S.mode = null; }
 });
 // ---------- full screen: only the video/lyrics, no menus ----------
