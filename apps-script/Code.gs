@@ -384,9 +384,9 @@ function newPin(key) {
 // ---------------- Cache ก้อนใหญ่ (แบ่งเป็นชิ้น) ----------------
 function putBig_(cache, name, obj, ttl) {
   const s = JSON.stringify(obj);
-  const n = Math.ceil(s.length / 90000);
+  const n = Math.ceil(s.length / 30000); // ภาษาไทยใช้ 3 ไบต์ต่อตัวอักษร; Cache รับได้ไม่เกิน 100 KB ต่อค่า
   const m = {};
-  for (let i = 0; i < n; i++) m[name + '_' + i] = s.slice(i * 90000, (i + 1) * 90000);
+  for (let i = 0; i < n; i++) m[name + '_' + i] = s.slice(i * 30000, (i + 1) * 30000);
   m[name + '_n'] = String(n);
   cache.putAll(m, ttl);
 }
