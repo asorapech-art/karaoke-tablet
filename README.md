@@ -23,21 +23,25 @@
 ## โครงสร้าง
 
 ```
-apps-script/      ไฟล์สำหรับวางในโปรเจกต์ Apps Script (คัดลอกได้ทันที)
-  Code.gs
-  index.html      หน้าแท็บเล็ต (สร้างจาก source/ ด้วย build.py)
-  remote.html     หน้ามือถือ (แขก/ผู้ควบคุม)
+apps-script/      ไฟล์สำหรับวางในโปรเจกต์ Apps Script (6 ไฟล์ คัดลอกได้ทันที)
   appsscript.json เปิดบริการ YouTube Data API v3 + ตั้งค่าเว็บแอป
+  Code.gs         ฝั่งเซิร์ฟเวอร์: รายชื่อเพลง, อ่านไฟล์ Drive, YouTube, คิว
+  index.html      หน้าแท็บเล็ต (HTML + CSS) ดึง core และ app ด้วย include
+  core.html       ตัวอ่าน ZIP/DBF/MIDI/NCN, ตัวแปลง VCD → MPEG-TS, Drive
+  app.html        โค้ดหน้าแท็บเล็ต: คิว, ตัวเล่น, YouTube, QR
+  remote.html     หน้ามือถือ (แขก/ผู้ควบคุม)
 source/
-  core.js         ตัวอ่าน ZIP/DBF/MIDI/NCN และตัวแปลง VCD → MPEG-TS
-  app.html        หน้าแท็บเล็ต (ยังไม่รวม core.js)
-build.py          python3 build.py → สร้าง apps-script/index.html
+  core.js         ต้นฉบับของ core.html
+  app.html        ต้นฉบับหน้าแท็บเล็ตทั้งหน้า
+web/index.html    หน้าแท็บเล็ตแบบไฟล์เดียว (เปิดนอก Apps Script ได้ แต่ไม่มี Drive/คิวกลาง)
+build.py          python3 build.py → สร้างไฟล์ใน apps-script/ และ web/ จาก source/
 ```
 
 ## ติดตั้ง (บัญชี a.sorapech@gmail.com)
 
 1. แชร์โฟลเดอร์ **VIDEO** และชีต **SONG.DBF** ให้บัญชีที่จะติดตั้ง (สิทธิ์ผู้มีสิทธิ์อ่าน)
-2. สร้างโปรเจกต์ใหม่ที่ script.google.com แล้ววางไฟล์ทั้ง 4 ไฟล์จาก `apps-script/`
+2. สร้างโปรเจกต์ใหม่ที่ script.google.com แล้ววางไฟล์ทั้ง 6 ไฟล์จาก `apps-script/`
+   (ไฟล์ HTML ตั้งชื่อ `index`, `core`, `app`, `remote` — ไม่ต้องพิมพ์ .html)
    (เปิด “แสดงไฟล์ manifest appsscript.json” ในการตั้งค่าโปรเจกต์ก่อน)
 3. รันฟังก์ชัน `authorize` แล้วกดอนุญาต
 4. รันฟังก์ชัน `linkFilesNow` เพื่อจับคู่ไฟล์วิดีโอกับรหัสเพลง

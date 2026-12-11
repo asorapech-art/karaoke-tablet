@@ -26,10 +26,15 @@ const VIDEO_EXT = ['dat', 'mpg', 'mpeg', 'vob', 'avi', 'wmv', 'mp4', 'mkv', 'mov
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const page = (p.room || p.ctl) ? 'remote' : 'index';
-  return HtmlService.createHtmlOutputFromFile(page)
+  return HtmlService.createTemplateFromFile(page).evaluate()
     .setTitle(p.room ? 'จองเพลงคาราโอเกะ' : 'คาราโอเกะแท็บเล็ต')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** ใช้ในหน้า index: <?!= include('core') ?> */
+function include(name) {
+  return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
 /** รันในตัวแก้ไขสคริปต์ (หลัง Deploy แล้ว) เพื่อดูลิงก์ */
