@@ -12,7 +12,7 @@ const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\
 
 const S = { libs:new Map(), songs:[], byCode:new Map(), sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
-let cfg = { off:0, head:'', nl:'', sc:'', ch:'st' };
+let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
@@ -237,20 +237,97 @@ function afterQueue() {
   const n = S.queue[0];
   $('upnext').classList.toggle('hide', !n || !S.cur);
   if (n) $('upnext').innerHTML = `ถัดไป: <b>${esc(n.title)}</b>${n.by ? ' · ' + esc(n.by) : ''}`;
-  warmNext(n);
+  syncDownloads();
   maybeAutoStart();
 }
-// warm up the next Drive song (file info + first 1 MB) so it starts without waiting
-async function warmNext(n) {
-  if (!GAS || !n || n.src === 'yt' || !S.cur || S.warmed === n.qid) return;
-  const song = S.byCode.get(n.code);
-  if (!song || song.kind !== 'drive' || !song.fileId) return;
-  S.warmed = n.qid;
-  try {
-    const meta = await driveMeta(song.fileId);
-    if (/\.(dat|mpg|mpeg|vob|m1v)$/i.test(meta.name)) K.prefetch(new K.DriveSource(song.fileId, meta.size, meta.name, S.adminKey), 0, 1048576);
-  } catch (e) { S.warmed = null; }
+// ---------- download queued Drive songs to the tablet, delete after they are sung ----------
+// ดาวน์โหลดเพลงในคิว (สูงสุด DL_AHEAD เพลงแรก) ลงพื้นที่ของแท็บเล็ต เพื่อเล่นจากเครื่องไม่ต้องรอเน็ต
+// ร้องเสร็จหรือถูกลบออกจากคิว → ลบไฟล์ทิ้งอัตโนมัติ
+const DL_AHEAD = 3, VCD_EXT = /\.(dat|mpg|mpeg|vob|m1v)$/i;
+const DL = new Map(); // fileId -> { st:'wait'|'dl'|'ok'|'er', got, size, file }
+async function cacheDir() { const d = await opfs(); return d ? d.getDirectoryHandle('songcache', { create: true }) : null; }
+async function driveToken() {
+  if (S.tok && S.tok.exp > Date.now() + 60000) return S.tok.token;
+  S.tok = await gs('getDriveToken', S.adminKey);
+  return S.tok.token;
 }
+// read a byte range straight from Google Drive (fast); falls back to Apps Script if that fails
+class FastDrive {
+  constructor(id, size, name) { this.id = id; this.size = size; this.name = name; this.slow = new K.DriveSource(id, size, name, S.adminKey); }
+  async read(start, len) {
+    len = Math.max(0, Math.min(len, this.size - start)); if (!len) return new Uint8Array(0);
+    if (!S.noFast) try {
+      const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(this.id) + '?alt=media&supportsAllDrives=true',
+        { headers: { Authorization: 'Bearer ' + await driveToken(), Range: `bytes=${start}-${start + len - 1}` } });
+      if (r.status === 206 || r.status === 200) { let u = new Uint8Array(await r.arrayBuffer()); if (r.status === 200) u = u.slice(start, start + len); return u; }
+      if (r.status === 401) S.tok = null;
+      throw new Error('HTTP ' + r.status);
+    } catch (e) { console.warn('fast read', e); S.fastFail = (S.fastFail || 0) + 1; if (S.fastFail >= 3) S.noFast = true; }
+    return this.slow.read(start, len);
+  }
+}
+function songOf(it) { if (!it || it.src === 'yt') return null; const s = S.byCode.get(it.code); return s && s.kind === 'drive' && s.fileId ? s : null; }
+async function syncDownloads() {
+  if (!GAS || !S.adminKey || S.syncing) { S.syncAgain = !!S.syncing; return; }
+  S.syncing = true;
+  try {
+    const keep = new Set();
+    const nowSong = songOf(S.now); if (nowSong) keep.add(nowSong.fileId);
+    for (const it of S.queue) { const s = songOf(it); if (s) keep.add(s.fileId); }
+    // delete songs that were sung or removed from the queue
+    const dir = await cacheDir();
+    if (dir) for await (const [name] of dir.entries()) {
+      if (!keep.has(name) && !(S.playingId === name)) { try { await dir.removeEntry(name); } catch {} DL.delete(name); }
+    }
+    for (const id of [...DL.keys()]) if (!keep.has(id) && S.playingId !== id) DL.delete(id);
+    // download the next few queued songs, one at a time
+    const want = [];
+    for (const it of S.queue) { const s = songOf(it); if (s && !want.includes(s.fileId)) want.push(s.fileId); if (want.length >= DL_AHEAD) break; }
+    for (const id of want) {
+      const d = DL.get(id);
+      if (d && (d.st === 'ok' || d.st === 'dl')) continue;
+      if (d && d.st === 'er' && d.tries >= 2) continue;
+      await download(id);
+    }
+  } catch (e) { console.warn(e); }
+  finally { S.syncing = false; if (S.syncAgain) { S.syncAgain = false; setTimeout(syncDownloads, 100); } }
+}
+async function download(id) {
+  const d = DL.get(id) || { st: 'wait', got: 0, size: 0, tries: 0 };
+  DL.set(id, d);
+  try {
+    const meta = await driveMeta(id);
+    if (!VCD_EXT.test(meta.name)) { DL.delete(id); return; } // AVI/WMV เล่นผ่านตัวเล่นของ Drive ไม่ต้องโหลด
+    d.size = meta.size; d.st = 'dl'; d.got = 0; showDl();
+    const dir = await cacheDir();
+    const est = await navigator.storage.estimate?.().catch(() => null);
+    if (est && est.quota && est.quota - est.usage < meta.size * 1.2) throw new Error('พื้นที่แท็บเล็ตไม่พอ');
+    const src = new FastDrive(id, meta.size, meta.name);
+    const CH = 4 * 1048576;
+    if (dir) {
+      const fh = await dir.getFileHandle(id, { create: true });
+      const w = await fh.createWritable();
+      try { for (let o = 0; o < meta.size; o += CH) { if (!DL.has(id)) throw new Error('ยกเลิก'); await w.write(await src.read(o, Math.min(CH, meta.size - o))); d.got = Math.min(meta.size, o + CH); showDl(); } await w.close(); }
+      catch (e) { try { await w.abort(); } catch {} try { await dir.removeEntry(id); } catch {} throw e; }
+      d.file = await fh.getFile();
+    } else {
+      const parts = [];
+      for (let o = 0; o < meta.size; o += CH) { parts.push(await src.read(o, Math.min(CH, meta.size - o))); d.got = Math.min(meta.size, o + CH); showDl(); }
+      d.file = new Blob(parts);
+    }
+    if (!DL.has(id)) return;
+    d.st = 'ok'; showDl();
+  } catch (e) { console.warn('download', id, e); d.st = 'er'; d.tries = (d.tries || 0) + 1; d.err = e.message || String(e); showDl(); }
+}
+function dlTag(it) {
+  const s = songOf(it); if (!s) return '';
+  const d = DL.get(s.fileId); if (!d) return '';
+  if (d.st === 'ok') return '<span class="dl ok">✓ โหลดแล้ว</span>';
+  if (d.st === 'dl') return `<span class="dl">⬇ ${d.size ? Math.floor(d.got / d.size * 100) : 0}%</span>`;
+  if (d.st === 'er') return '<span class="dl er">โหลดไม่ได้ จะเล่นจากเน็ต</span>';
+  return '';
+}
+function showDl() { clearTimeout(showDl.h); showDl.h = setTimeout(() => { if (S.view === 'queue') render(); }, 300); }
 async function driveMeta(id) {
   if (!S.metaCache.has(id)) { const p = gs('getFileMeta', S.adminKey, id); p.catch(() => S.metaCache.delete(id)); S.metaCache.set(id, p); }
   return S.metaCache.get(id);
@@ -265,9 +342,9 @@ async function poll() {
 function stopCurrent() {
   try { S.seq?.pause(); S.synth?.stopAll(true); } catch {}
   if (S.vcd) { try { S.vcd.destroy(); } catch {} S.vcd = null; }
-  S.frame = false;
+  S.frame = false; S.playingId = null;
   if (S.yton) { try { S.yt.stopVideo(); } catch {} S.yton = false; $('ytwrap').classList.add('hide'); }
-  $('vid').classList.add('hide'); $('vid').innerHTML = ''; $('lyr').classList.remove('hide'); $('bCh').classList.add('hide');
+  $('vid').classList.add('hide'); $('vid').innerHTML = ''; $('lyr').classList.remove('hide'); $('bCh').classList.add('hide'); $('gAv').classList.add('hide');
   $('gKey').classList.remove('hide'); $('gSpd').classList.remove('hide');
 }
 async function next() {
@@ -338,7 +415,11 @@ async function playDrive(song, by) {
   try {
     const meta = await driveMeta(song.fileId);
     const ext = K.extOf(meta.name);
-    const src = new K.DriveSource(song.fileId, meta.size, meta.name, S.adminKey);
+    const d = DL.get(song.fileId);
+    const local = d && d.st === 'ok' && d.file;
+    const src = local ? new K.BlobSource(d.file, meta.name) : new FastDrive(song.fileId, meta.size, meta.name);
+    S.playingId = song.fileId;
+    if (!local && d && d.st === 'dl') toast('เพลงนี้ยังโหลดไม่เสร็จ เล่นจากเน็ตไปก่อน', 3500);
     if (['dat', 'mpg', 'mpeg', 'vob', 'm1v'].includes(ext) || /vcd/i.test(song.sub || '')) {
       const ok = await playVcd({ src, size: meta.size, fallback: () => playFrame(song, 'ไฟล์นี้เป็น MPEG-2 จึงเปิดด้วยตัวเล่นของ Drive') });
       if (ok !== false) return;
@@ -474,12 +555,13 @@ async function playVcd(v) {
     }
     const canvas = document.createElement('canvas');
     $('vid').innerHTML = ''; $('vid').append(canvas);
-    $('vid').classList.remove('hide'); $('lyr').classList.add('hide'); $('bCh').classList.remove('hide');
+    $('vid').classList.remove('hide'); $('lyr').classList.add('hide'); $('bCh').classList.remove('hide'); $('gAv').classList.remove('hide');
     $('gKey').classList.add('hide'); $('gSpd').classList.add('hide');
     S.kar = null; S.lyrLines = null;
     S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, onEnded: () => { if (S.playing) next(); } });
     S.vcd.volume = S.vol;
     routeChannels();
+    syncVideoToAudio(S.vcd);
     afterQueue();
   } catch (e) { console.error(e); toast('เล่นวิดีโอไม่ได้: ' + (e.message || e), 6000); if (v.fallback) { v.fallback(); return true; } setTimeout(next, 2000); }
 }
@@ -494,6 +576,24 @@ function routeChannels() {
   sp.connect(mg, L, 0); sp.connect(mg, R, 1);
 }
 $('bCh').addEventListener('click', () => cycleVocal());
+// ---------- picture/sound sync (Bluetooth speakers play sound late) ----------
+// หน่วงภาพ = ค่าหน่วงเสียงที่เบราว์เซอร์รายงาน + ค่าที่ผู้ใช้ปรับเอง (ปุ่ม − / + ทีละ 50 มิลลิวินาที)
+function avDelay() { const c = S.ctx; const auto = c ? (c.outputLatency || 0) + (c.baseLatency || 0) : 0; return Math.max(0, auto + (cfg.av || 0) / 1000); }
+function syncVideoToAudio(p) {
+  const v = p && p.video, a = p && p.audio; if (!v || !a) return;
+  const dec = v.decode.bind(v), upd = p.updateForStaticFile.bind(p);
+  let inLoop = false;
+  // หน่วงเฉพาะตอนเล่นปกติ (ไม่ยุ่งกับการเลื่อนตำแหน่งเพลง)
+  p.updateForStaticFile = function () { inLoop = true; try { return upd(); } finally { inLoop = false; } };
+  v.decode = function () {
+    if (inLoop && a.canPlay && v.currentTime >= a.currentTime - avDelay()) return true; // ภาพนี้ยังไม่ถึงเวลา รอเสียงก่อน
+    return dec();
+  };
+}
+function showAv() { $('avVal').textContent = 'ภาพ ' + (cfg.av > 0 ? '+' : '') + (cfg.av || 0) + ' ms'; }
+$('avUp').addEventListener('click', () => { cfg.av = Math.min(1500, (cfg.av || 0) + 50); saveCfg(); showAv(); toast('หน่วงภาพเพิ่ม (ใช้เมื่อภาพมาก่อนเสียง)', 2000); });
+$('avDn').addEventListener('click', () => { cfg.av = Math.max(-500, (cfg.av || 0) - 50); saveCfg(); showAv(); toast('หน่วงภาพลด (ใช้เมื่อเสียงมาก่อนภาพ)', 2000); });
+showAv();
 function cycleVocal() {
   S.ch = ({ st: 'L', L: 'R', R: 'st' })[S.ch]; cfg.ch = S.ch; saveCfg(); routeChannels();
   toast(S.ch === 'st' ? 'เปิดเสียงร้องนำ (สเตอริโอ)' : 'ปิดเสียงร้องนำ: ใช้เฉพาะช่อง' + (S.ch === 'L' ? 'ซ้าย' : 'ขวา') + ' ถ้ายังได้ยินเสียงร้อง กดอีกครั้ง');
@@ -609,7 +709,7 @@ function ytRow(r, i) {
   <div class="acts"><button data-yadd="${i}" aria-label="เพิ่มเข้าคิว">＋</button><button data-ynow="${i}" aria-label="ร้องเลย">▶</button></div></div>`;
 }
 function queueRow(q, i) {
-  return `<div class="row"><div><div class="t"><span class="n">${i + 1}</span>${q.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(q.title)}</div><div class="a">${esc(q.artist || '')}${q.by ? ' · <span class="by">' + esc(q.by) + '</span>' : ''}</div></div>
+  return `<div class="row"><div><div class="t"><span class="n">${i + 1}</span>${q.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(q.title)}</div><div class="a">${esc(q.artist || '')}${q.by ? ' · <span class="by">' + esc(q.by) + '</span>' : ''}${dlTag(q)}</div></div>
   <div class="acts"><button data-op="top" data-q="${esc(q.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(q.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(q.qid)}" aria-label="เลื่อนลง">↓</button><button data-op="del" data-q="${esc(q.qid)}" aria-label="ลบ">✕</button></div></div>`;
 }
 let shown = [];

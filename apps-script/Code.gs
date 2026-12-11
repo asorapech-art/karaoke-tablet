@@ -231,6 +231,14 @@ function readRange(id, start, len, key) {
   if (code === 200 && (start > 0 || bytes.length > len)) bytes = bytes.slice(start, start + len);
   return Utilities.base64Encode(bytes);
 }
+/**
+ * โทเค็นชั่วคราว (อายุราว 1 ชั่วโมง) ให้แท็บเล็ตดาวน์โหลดเพลงจาก Drive ได้ตรง ๆ เร็วกว่าส่งผ่าน Apps Script หลายเท่า
+ * ให้เฉพาะหน้าที่มีรหัสผู้ดูแล (ลิงก์ ?key=…) เท่านั้น
+ */
+function getDriveToken(key) {
+  requireAdmin_(key);
+  return { token: ScriptApp.getOAuthToken(), exp: Date.now() + 50 * 60 * 1000 };
+}
 function getUrls(key) {
   requireAdmin_(key);
   const exec = ScriptApp.getService().getUrl();
