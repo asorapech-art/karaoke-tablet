@@ -957,8 +957,9 @@ class FastDrive {
   async read(start, len) {
     len = Math.max(0, Math.min(len, this.size - start)); if (!len) return new Uint8Array(0);
     if (!S.noFast) try {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
       const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(this.id) + '?alt=media&supportsAllDrives=true',
-        { headers: { Authorization: 'Bearer ' + await driveToken(), Range: `bytes=${start}-${start + len - 1}` } });
+        { headers: { Authorization: 'Bearer ' + await driveToken(), Range: `bytes=${start}-${start + len - 1}` }, signal: ac.signal }).finally(() => clearTimeout(tm));
       if (r.status === 206 || r.status === 200) { let u = new Uint8Array(await r.arrayBuffer()); if (r.status === 200) u = u.slice(start, start + len); return u; }
       if (r.status === 401) S.tok = null;
       throw new Error('HTTP ' + r.status);
@@ -967,7 +968,27 @@ class FastDrive {
   }
 }
 function songOf(it) { if (!it || it.src === 'yt') return null; const s = S.byCode.get(it.code); return s && s.kind === 'drive' && s.fileId ? s : null; }
+// ถ้าเปิดแอปไว้หลายแท็บ ให้แท็บเดียวเป็นคนโหลด/ลบไฟล์ (กันแท็บแย่งเขียนไฟล์เดียวกันจนอ่านไม่ได้)
+S.cacheOwner = !navigator.locks;
+if (navigator.locks) navigator.locks.request('kk-songcache', () => { S.cacheOwner = true; syncDownloads(); return new Promise(() => {}); });
+setTimeout(() => { if (GAS && !S.cacheOwner) toast('มีหน้าแอปคาราโอเกะเปิดอยู่อีกแท็บ ปิดแท็บอื่นให้เหลือหน้าเดียว เพลงจะโหลดล่วงหน้าได้', 8000); }, 5000);
+// local copy that falls back to the network if the file can't be read
+class LocalOrNet {
+  constructor(file, net) { this.file = file; this.net = net; this.size = net.size; this.name = net.name; }
+  async read(start, len) {
+    if (this.file) try { return new Uint8Array(await this.file.slice(start, start + len).arrayBuffer()); }
+    catch (e) { console.warn('local read', e); this.file = null; toast('อ่านไฟล์ที่โหลดไว้ไม่ได้ เล่นจากเน็ตแทน', 3000); }
+    return this.net.read(start, len);
+  }
+}
+async function cachedFile(id, size) {
+  const d = DL.get(id);
+  if (d && d.st === 'ok' && d.file && d.file.size === size) return d.file;
+  try { const dir = await cacheDir(); const f = dir && await (await dir.getFileHandle(id)).getFile(); if (f && f.size === size) return f; } catch {}
+  return null;
+}
 async function syncDownloads() {
+  if (!S.cacheOwner) return;
   if (!GAS || !S.adminKey || S.syncing) { S.syncAgain = !!S.syncing; return; }
   S.syncing = true;
   try {
@@ -1116,12 +1137,13 @@ async function playDrive(song, by) {
     const meta = await driveMeta(song.fileId);
     const ext = K.extOf(meta.name);
     const d = DL.get(song.fileId);
-    const local = d && d.st === 'ok' && d.file;
-    const src = local ? new K.BlobSource(d.file, meta.name) : new FastDrive(song.fileId, meta.size, meta.name);
+    const local = VCD_EXT.test(meta.name) ? await cachedFile(song.fileId, meta.size) : null;
+    const net = new FastDrive(song.fileId, meta.size, meta.name);
+    const src = local ? new LocalOrNet(local, net) : net;
     S.playingId = song.fileId;
     if (!local && d && d.st === 'dl') toast('เพลงนี้ยังโหลดไม่เสร็จ เล่นจากเน็ตไปก่อน', 3500);
     if (['dat', 'mpg', 'mpeg', 'vob', 'm1v'].includes(ext) || /vcd/i.test(song.sub || '')) {
-      const ok = await playVcd({ src, size: meta.size, fallback: () => playFrame(song, 'ไฟล์นี้เป็น MPEG-2 จึงเปิดด้วยตัวเล่นของ Drive') });
+      const ok = await playVcd({ src, size: meta.size, local: !!local, fallback: (why) => playFrame(song, why || 'ไฟล์นี้เป็น MPEG-2 จึงเปิดด้วยตัวเล่นของ Drive'), noFrame: ext === 'dat' });
       if (ok !== false) return;
     }
     playFrame(song);
@@ -1233,6 +1255,7 @@ async function playVcd(v) {
     S.vcdLoaded = first.value.length;
     const firstTs = conv.push(first.value);
     if (conv.mpeg2 && v.fallback) { try { gen.return(); } catch {} v.fallback(); return true; }
+    if (conv.mpeg2) throw new Error('ไฟล์นี้เป็น MPEG-2 ตัวเล่นในแอปเปิดไม่ได้');
     if (conv.mode === 'ps') S.vcdDur = size / 176400; // plain MPEG-1 PS ~ VCD bitrate
     class VcdSource {
       constructor(url, o) { this.destination = null; this.streaming = false; this.completed = false; this.established = false; this.progress = 0; this.loading = false; this.hook = o.hookOnEstablished; }
@@ -1261,9 +1284,20 @@ async function playVcd(v) {
     S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, onEnded: () => { if (S.playing) next(); } });
     S.vcd.volume = S.vol;
     routeChannels();
-    syncVideoToAudio(S.vcd);
+    try { syncVideoToAudio(S.vcd); } catch (e) { console.warn('av sync', e); }
     afterQueue();
-  } catch (e) { console.error(e); toast('เล่นวิดีโอไม่ได้: ' + (e.message || e), 6000); if (v.fallback) { v.fallback(); return true; } setTimeout(next, 2000); }
+  } catch (e) {
+    console.error(e);
+    const msg = (e && (e.message || e.name)) || String(e);
+    dbgInfo({ error: msg, from: v.local ? 'ไฟล์ที่โหลดไว้ในแท็บเล็ต' : 'เน็ต', ch: S.vcdLoaded });
+    if (S.vcd) { try { S.vcd.destroy(); } catch {} S.vcd = null; }
+    if (v.fallback && !v.noFrame) { v.fallback('ตัวเล่นในแอปเปิดไม่ได้ (' + msg + ') จึงลองตัวเล่นของ Drive'); return true; }
+    // .DAT: ตัวเล่นของ Drive เปิดไม่ได้อยู่แล้ว (หมุนค้าง) จึงแจ้งสาเหตุบนจอ แล้วข้ามเพลง
+    $('vid').classList.add('hide'); $('lyr').classList.remove('hide');
+    $('lyr').innerHTML = `<div class="intro">เปิดเพลงนี้ไม่ได้<small>${esc(msg)}<br>(${v.local ? 'เล่นจากไฟล์ที่โหลดไว้' : 'เล่นจากเน็ต'}) · ข้ามไปเพลงถัดไปใน 8 วินาที</small></div>`; S.mode = 'intro';
+    setTimeout(() => { if (S.playing) next(); }, 8000);
+    return true;
+  }
 }
 const CH_LABEL = { st: 'เสียงร้อง: เปิด', L: 'เสียงร้อง: ปิด (ช่องซ้าย)', R: 'เสียงร้อง: ปิด (ช่องขวา)' };
 function routeChannels() {
