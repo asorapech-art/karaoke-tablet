@@ -620,7 +620,9 @@ function syncVideoToAudio(p) {
   // หน่วงเฉพาะตอนเล่นปกติ (ไม่ยุ่งกับการเลื่อนตำแหน่งเพลง)
   p.updateForStaticFile = function () { inLoop = true; try { return upd(); } finally { inLoop = false; } };
   v.decode = function () {
-    if (inLoop && a.canPlay && v.currentTime >= a.currentTime - avDelay()) return true; // ภาพนี้ยังไม่ถึงเวลา รอเสียงก่อน
+    // เสียงหมดแล้ว (ท้ายเพลง) → ไม่ต้องรอ ปล่อยภาพที่เหลือออกไป ให้ตัวเล่นรู้ว่าเพลงจบ
+    const audioDone = p.source.completed && a.decodedTime - a.currentTime < 0.01;
+    if (inLoop && a.canPlay && !audioDone && v.currentTime >= a.currentTime - avDelay()) return true; // ภาพนี้ยังไม่ถึงเวลา รอเสียงก่อน
     return dec();
   };
 }
@@ -720,6 +722,14 @@ function tick() {
   }
 }
 requestAnimationFrame(tick);
+// กันค้างท้ายเพลง: ไฟล์โหลดครบแล้วแต่เวลาไม่เดิน 6 วินาที → ไปเพลงถัดไป
+setInterval(() => {
+  const p = S.vcd;
+  if (!p || !S.playing || !p.source || !p.source.completed) { S.stuck = null; return; }
+  const t = p.currentTime || 0;
+  if (!S.stuck || Math.abs(S.stuck.t - t) > 0.05) { S.stuck = { t, at: Date.now() }; return; }
+  if (Date.now() - S.stuck.at > 6000) { S.stuck = null; next(); }
+}, 1000);
 
 // ---------- song book ----------
 let qTimer;
