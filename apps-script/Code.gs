@@ -11,8 +11,10 @@
  * ติดตั้งในบัญชีไหนก็ได้ที่เปิดชีตและโฟลเดอร์วิดีโอได้ (ไม่ต้องคัดลอกวิดีโอ เล่นจากโฟลเดอร์เดิมโดยตรง)
  * ระบบไม่แก้ไขชีตต้นฉบับ: ผลการจับคู่ไฟล์เก็บในไฟล์ "คาราโอเกะ_filemap.json" ใน Drive ของบัญชีที่ติดตั้ง
  *
- * ไฟล์นี้ไม่ต้องคัดลอกไปวาง: ตัวโหลด (gas-loader/Code.gs) ดึงจาก GitHub มาใช้เอง
- * ฟังก์ชันที่หน้าเว็บเรียกได้ต้องอยู่ในรายการ API ท้ายไฟล์
+ * Deploy: Deploy > New deployment > Web app
+ *   Execute as: Me   |   Who has access: Anyone
+ * แล้วรันฟังก์ชัน showLinks() เพื่อดูลิงก์สำหรับแท็บเล็ต (มีรหัสผู้ดูแล) และลิงก์สำหรับโทรศัพท์
+ * แก้โค้ดแล้วต้อง Deploy > Manage deployments > แก้ไข > New version ทุกครั้ง
  */
 
 const SHEET_ID = '163DH2Lmo8ukhqSREwQ3LkB2dMbBhtzGawf1EL1WL2rg';
@@ -21,13 +23,27 @@ const DEFAULT_FOLDER = 'https://drive.google.com/drive/folders/1aDi-CeE8Jwl9POCw
 const PROPS = PropertiesService.getScriptProperties();
 const VIDEO_EXT = ['dat', 'mpg', 'mpeg', 'vob', 'avi', 'wmv', 'mp4', 'mkv', 'mov', 'flv', '3gp', 'webm'];
 
+// ---------------- หน้าเว็บ ----------------
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const page = (p.room || p.ctl) ? 'remote' : 'index';
+  return HtmlService.createTemplateFromFile(page).evaluate()
+    .setTitle(p.room ? 'จองเพลงคาราโอเกะ' : 'คาราโอเกะแท็บเล็ต')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** ใช้ในหน้า index: <?!= include('core') ?> */
+function include(name) {
+  return HtmlService.createHtmlOutputFromFile(name).getContent();
+}
+
 /** รันในตัวแก้ไขสคริปต์ (หลัง Deploy แล้ว) เพื่อดูลิงก์ */
 function showLinks() {
   const url = ScriptApp.getService().getUrl();
   Logger.log('ลิงก์สำหรับแท็บเล็ต (เก็บไว้เป็นความลับ):\n' + url + '?key=' + adminKey_());
   Logger.log('รหัสห้องปัจจุบัน: ' + roomPin_());
   Logger.log('ลิงก์สำหรับโทรศัพท์จะขึ้นเป็น QR Code ในหน้าแท็บเล็ต (ปุ่ม "QR จองเพลง")');
-  Logger.log('ถ้าเพิ่งแก้โค้ดบน GitHub แล้วอยากให้ใช้ทันที เปิดลิงก์แท็บเล็ตแล้วต่อท้ายด้วย &refresh=1 หรือรันฟังก์ชัน updateNow');
 }
 
 // ---------------- ค่าตั้งค่า (อ่านผ่าน Cache เพื่อไม่ให้เกินโควตา Properties วันละ 50,000 ครั้ง) ----------------
@@ -448,13 +464,3 @@ function authorize() {
   try { YouTube.Search.list('id', { q: 'karaoke', maxResults: 1 }); } catch (e) { Logger.log('ยังไม่ได้เปิดบริการ YouTube Data API: ' + e.message); }
   Logger.log('ให้สิทธิ์เรียบร้อย');
 }
-
-// ---------------- รายการฟังก์ชันที่ตัวโหลดเปิดให้เรียก ----------------
-var API = {
-  // หน้าเว็บ
-  getLibrary: getLibrary, remoteSongs: remoteSongs, linkFiles: linkFiles, getFileMeta: getFileMeta, readRange: readRange,
-  getUrls: getUrls, ytSearch: ytSearch, ytInfo: ytInfo, getState: getState, qAdd: qAdd, qOp: qOp, qPlayNext: qPlayNext,
-  qSetNow: qSetNow, qCmd: qCmd, qStatus: qStatus, newPin: newPin,
-  // รันจากตัวแก้ไข
-  authorize: authorize, linkFilesNow: linkFilesNow, showLinks: showLinks
-};

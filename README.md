@@ -20,21 +20,13 @@
 | รหัสเพลง → ไฟล์ใน Drive | `คาราโอเกะ_filemap.json` ใน Drive ของบัญชีที่ติดตั้ง |
 | คิวเพลง, รหัสห้อง, รหัสผู้ดูแล | Script Properties + Cache |
 
-## ทำงานอย่างไร (ไม่ต้องคัดลอกโค้ดทุกครั้งที่แก้)
-
-โปรเจกต์ Apps Script มีแค่ **ตัวโหลด** (`gas-loader/`) วางครั้งเดียว ตัวโหลดดึงโค้ดจริงจากโฟลเดอร์ `app/` ใน repo นี้เอง
-แก้โค้ดแล้ว push ขึ้น `main` → แท็บเล็ตใช้โค้ดใหม่ภายใน 10 นาที
-(หรือทันทีเมื่อเปิดลิงก์ต่อท้าย `&refresh=1` / รันฟังก์ชัน `updateNow`) ถ้า GitHub ใช้ไม่ได้ชั่วคราว จะใช้โค้ดชุดล่าสุดที่ดึงได้ต่อไปอีก 6 ชั่วโมง
-
 ## โครงสร้าง
 
 ```
-gas-loader/       วางในโปรเจกต์ Apps Script ครั้งเดียว
-  Code.gs         ตัวโหลด: doGet, api(), authorize, linkFilesNow, showLinks, updateNow
-  appsscript.json สิทธิ์ (Sheets อ่าน, Drive, เชื่อมต่อภายนอก, YouTube) + บริการ YouTube Data API v3
-app/              ตัวโหลดดึงจาก GitHub (ไม่ต้องคัดลอก)
-  server.js       ฝั่งเซิร์ฟเวอร์: รายชื่อเพลง, อ่านไฟล์ Drive, YouTube, คิว (ฟังก์ชันที่เรียกได้อยู่ใน API ท้ายไฟล์)
-  index.html      หน้าแท็บเล็ต (HTML + CSS) ดึง core และ app
+apps-script/      วางในโปรเจกต์ Apps Script (6 ไฟล์ คัดลอกได้ทันที)
+  appsscript.json เปิดบริการ YouTube Data API v3 + ตั้งค่าเว็บแอป
+  Code.gs         ฝั่งเซิร์ฟเวอร์: รายชื่อเพลง, อ่านไฟล์ Drive, YouTube, คิว
+  index.html      หน้าแท็บเล็ต (HTML + CSS) ดึง core และ app ด้วย include
   core.html       ตัวอ่าน ZIP/DBF/MIDI/NCN, ตัวแปลง VCD → MPEG-TS, Drive  (สร้างจาก source/core.js)
   app.html        โค้ดหน้าแท็บเล็ต: คิว, ตัวเล่น, YouTube, QR            (สร้างจาก source/app.html)
   remote.html     หน้ามือถือ (แขก/ผู้ควบคุม)
@@ -45,14 +37,13 @@ web/index.html    หน้าแท็บเล็ตแบบไฟล์เ�
 ## ติดตั้ง (บัญชี a.sorapech@gmail.com)
 
 1. แชร์โฟลเดอร์ **VIDEO** และชีต **SONG.DBF** ให้บัญชีที่จะติดตั้ง (สิทธิ์ผู้มีสิทธิ์อ่าน)
-2. สร้างโทเค็น GitHub แบบ fine-grained: Repository access = เฉพาะ `karaoke-tablet`, Permissions → Contents = Read-only
-3. ในโปรเจกต์ Apps Script: วาง `gas-loader/Code.gs` และ `gas-loader/appsscript.json` แล้วลบไฟล์อื่นทิ้ง
-4. การตั้งค่าโปรเจกต์ → คุณสมบัติของสคริปต์ → เพิ่ม `GITHUB_TOKEN` = โทเค็นจากข้อ 2
-5. รันฟังก์ชัน `authorize` แล้วกดอนุญาต, รัน `linkFilesNow` ครั้งแรก
-6. Deploy → New deployment → Web app — Execute as: **Me**, Who has access: **Anyone**
-7. รัน `showLinks` แล้วเปิด “ลิงก์สำหรับแท็บเล็ต” บน Tab S10 (เก็บลิงก์นี้เป็นความลับ)
+2. สร้างโปรเจกต์ที่ script.google.com แล้ววางไฟล์ทั้ง 6 ไฟล์จาก `apps-script/`
+   (ไฟล์ HTML ตั้งชื่อ `index`, `core`, `app`, `remote` — ไม่ต้องพิมพ์ .html; เปิด “แสดงไฟล์ appsscript.json” ในการตั้งค่าโปรเจกต์ก่อน)
+3. รันฟังก์ชัน `authorize` แล้วกดอนุญาต จากนั้นรัน `linkFilesNow`
+4. Deploy → New deployment → Web app — Execute as: **Me**, Who has access: **Anyone**
+5. รัน `showLinks` แล้วเปิด “ลิงก์สำหรับแท็บเล็ต” บน Tab S10 (เก็บลิงก์นี้เป็นความลับ)
 
-เมื่อแก้ไฟล์ใน `gas-loader/` เท่านั้น จึงต้องวางใหม่และ Deploy เวอร์ชันใหม่ (ไม่บ่อย)
+แก้โค้ดแล้ว: วางไฟล์ที่เปลี่ยน → Deploy → Manage deployments → ✏️ → Version: New version
 
 ## ไลบรารีที่ใช้ (โหลดจาก CDN)
 
