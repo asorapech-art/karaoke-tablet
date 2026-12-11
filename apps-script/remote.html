@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จองเพลงคาราโอเกะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly party remote. IDEA: the song-request slip at a karaoke bar. PICTURE: the live "now singing" card at the top.
+   COLOUR: same night indigo + warm yellow as the tablet, YouTube red only as a small badge. TYPE: Mitr titles, IBM Plex Sans Thai body.
+   LAYOUT: one column, sticky search + tabs, controller bar pinned at the bottom for controllers. */
+:root{color-scheme:dark;--bg:#0c0b1d;--panel:#15142e;--line:#2a2850;--ink:#eceaff;--dim:#9a97c4;--hot:#ffd23f;--cool:#5ee0ff;--bad:#ff6b7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:var(--line);border:0;border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+button:disabled{opacity:.5}
+button.pri{background:var(--hot);color:#1a1400;font-weight:600}
+input[type=search],input[type=text]{background:#0e0d24;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:0 12px;font-size:16px;width:100%}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+header{padding:16px 16px 8px}
+h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
+.sub{color:var(--dim);font-size:14px}
+.role{display:inline-block;background:var(--cool);color:#00202a;font-size:12px;font-weight:600;border-radius:6px;padding:0 8px;margin-left:6px;vertical-align:3px}
+.now{margin:10px 16px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#2b1d5c,#1a1640)}
+.now .k{color:var(--dim);font-size:13px}
+.now .t{font:600 20px/1.25 Mitr,sans-serif;color:var(--hot)}
+.sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 16px;display:grid;gap:8px}
+.inl{display:flex;gap:8px}
+.seg{display:flex;gap:6px}.seg button{flex:1;background:transparent;border:1px solid var(--line);padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--hot)}
+.kara{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
+.kara input{width:20px;height:20px}
+.list{padding:0 10px 110px}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 8px;border-bottom:1px solid #1c1a3c}
+.row.yt{grid-template-columns:88px 1fr auto}
+.row.yt img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
+.t1{font-weight:600;overflow-wrap:anywhere}.a1{color:var(--dim);font-size:14px}
+.n{color:var(--hot);font-weight:600;margin-right:6px}
+.badge{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:2px;background:#ff3b3b;color:#fff}
+.by{color:var(--cool)}
+.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.empty{color:var(--dim);text-align:center;padding:30px 10px}
+.ctl{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#0b0a1cf2;border-top:1px solid var(--line);z-index:4}
+.ctl button{flex:1;font-weight:600}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:92%;z-index:5}
+.hide{display:none!important}
+.err{color:var(--bad);padding:20px 16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div></header>
+<div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div></div>
+<div class="sticky">
+  <input id="name" type="text" placeholder="ชื่อของคุณ (แสดงในคิว)" maxlength="30" autocomplete="nickname">
+  <div class="seg"><button id="tS" aria-pressed="true">คลังเพลง</button><button id="tY" aria-pressed="false">YouTube</button><button id="tQ" aria-pressed="false">คิว <span id="qc">0</span></button></div>
+  <div class="inl"><input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อเพลง / ศิลปิน" autocomplete="off" enterkeyhint="search"><button id="go" class="pri hide">ค้นหา</button></div>
+  <label class="kara hide" id="karaBox"><input type="checkbox" id="kara" checked> เติมคำว่า “คาราโอเกะ” ตอนค้นหา</label>
+</div>
+<div class="list" id="list"><div class="empty">กำลังโหลดรายชื่อเพลง…</div></div>
+<div class="ctl hide" id="ctl"><button id="cToggle">⏯ เล่น/หยุด</button><button id="cNext" class="pri">⏭ ข้ามเพลง</button></div>
+<div class="toast hide" id="toast"></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const run = (fn, ...a) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn](...a));
+const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/); return m ? m[1] : ''; };
+const R = { cred: {}, admin: false, songs: [], hay: [], yt: [], queue: [], now: null, ver: -1, view: 'songs' };
+function toast(m, ms = 2500) { const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hide'), ms); }
+try { $('name').value = localStorage.getItem('kk.name') || ''; } catch {}
+$('name').addEventListener('change', () => { try { localStorage.setItem('kk.name', $('name').value.trim()); } catch {} });
+const myName = () => $('name').value.trim() || 'แขก';
+
+function apply(st) {
+  if (!st) return;
+  R.ver = st.ver; R.queue = st.queue || []; R.now = st.now;
+  $('now').textContent = R.now ? R.now.title + (R.now.by ? ' · ' + R.now.by : '') : '—';
+  $('qc').textContent = R.queue.length;
+  if (R.view === 'queue') render();
+}
+function render() {
+  const L = $('list');
+  if (R.view === 'queue') {
+    L.innerHTML = R.queue.length ? R.queue.map((x, i) => `<div class="row"><div><div class="t1"><span class="n">${i + 1}</span>${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div><div class="a1">${esc(x.artist)}${x.by ? ' · <span class="by">' + esc(x.by) + '</span>' : ''}</div></div>
+      ${R.admin ? `<div class="acts"><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></div>` : '<span></span>'}</div>`).join('')
+      : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>';
+    return;
+  }
+  if (R.view === 'yt') {
+    L.innerHTML = R.yt.length ? R.yt.map((r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts"><button class="pri" data-yadd="${i}">จอง</button></div></div>`).join('')
+      : '<div class="empty">พิมพ์ชื่อเพลงแล้วกด “ค้นหา”<br>หรือแชร์ลิงก์จากแอป YouTube มาวางในช่องค้นหา</div>';
+    return;
+  }
+  const q = $('q').value.trim().toLowerCase();
+  if (!R.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีเพลงในคลัง ลองแท็บ YouTube</div>'; return; }
+  const out = [];
+  if (!q) { for (let i = 0; i < R.songs.length && out.length < 60; i++) out.push(i); }
+  else {
+    const w = q.split(/\s+/);
+    for (let i = 0; i < R.songs.length && out.length < 150; i++) if (w.every(x => R.hay[i].includes(x))) out.push(i);
+  }
+  L.innerHTML = out.length ? out.map(i => { const s = R.songs[i]; return `<div class="row"><div><div class="t1">${esc(s[1])}</div><div class="a1">${esc(s[0])} · ${esc(s[2])}${s[3] && s[3] !== s[2] ? ' · ' + esc(s[3]) : ''}</div></div><div class="acts"><button class="pri" data-add="${i}">จอง</button></div></div>`; }).join('')
+    + (!q ? '<div class="empty">พิมพ์ค้นหาเพื่อดูเพลงอื่น</div>' : '')
+    : '<div class="empty">ไม่พบเพลงในคลัง ลองแท็บ YouTube</div>';
+}
+function setView(v) {
+  R.view = v;
+  $('tS').setAttribute('aria-pressed', v === 'songs'); $('tY').setAttribute('aria-pressed', v === 'yt'); $('tQ').setAttribute('aria-pressed', v === 'queue');
+  $('go').classList.toggle('hide', v !== 'yt'); $('karaBox').classList.toggle('hide', v !== 'yt');
+  $('q').placeholder = v === 'yt' ? 'ค้นหาใน YouTube หรือวางลิงก์' : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
+  render();
+}
+let qt;
+$('q').addEventListener('input', () => {
+  if (R.view === 'queue') setView('songs');
+  if (R.view === 'yt') { if (ytIdOf($('q').value)) ytFind(); return; }
+  clearTimeout(qt); qt = setTimeout(render, 150);
+});
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && R.view === 'yt') { e.preventDefault(); ytFind(); } });
+$('go').addEventListener('click', ytFind);
+$('tS').addEventListener('click', () => setView('songs'));
+$('tY').addEventListener('click', () => setView('yt'));
+$('tQ').addEventListener('click', () => setView('queue'));
+async function ytFind() {
+  const q = $('q').value.trim(); if (!q) return;
+  $('list').innerHTML = '<div class="empty">กำลังค้นหา…</div>';
+  try {
+    R.yt = ytIdOf(q) ? [await run('ytInfo', R.cred, q)] : await run('ytSearch', R.cred, q, $('kara').checked);
+    render();
+  } catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
+}
+$('list').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.add) {
+      const s = R.songs[+b.dataset.add];
+      apply(await run('qAdd', R.cred, { code: s[0], title: s[1], artist: s[2], by: myName() }));
+      toast(`จองแล้ว: ${s[1]} (ลำดับที่ ${R.queue.length})`);
+    } else if (b.dataset.yadd) {
+      const r = R.yt[+b.dataset.yadd];
+      apply(await run('qAdd', R.cred, { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur, by: myName() }));
+      toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
+    } else if (b.dataset.op) apply(await run('qOp', R.cred, b.dataset.q, b.dataset.op));
+  } catch (err) { toast(err.message || String(err), 4000); }
+  finally { b.disabled = false; }
+});
+async function cmd(c, label) {
+  try { apply(await run('qCmd', R.cred, c)); toast(label); } catch (e) { toast(e.message || String(e), 4000); }
+}
+$('cNext').addEventListener('click', () => cmd('next', 'สั่งข้ามเพลงแล้ว'));
+$('cToggle').addEventListener('click', () => cmd('toggle', 'สั่งเล่น/หยุดแล้ว'));
+async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { $('sub').innerHTML = `<span style="color:var(--bad)">${esc(e.message || e)}</span>`; } }
+
+google.script.url.getLocation(async (loc) => {
+  const p = loc.parameter || {};
+  R.admin = !!p.ctl;
+  R.cred = R.admin ? { key: p.ctl } : { pin: p.room || '' };
+  $('sub').innerHTML = R.admin ? 'ผู้ควบคุม<span class="role">จัดคิวได้</span>' : 'ห้อง ' + esc(R.cred.pin) + ' · ค้นหาแล้วกด “จอง”';
+  $('ctl').classList.toggle('hide', !R.admin);
+  if (R.admin) $('toast').style.bottom = '84px';
+  try {
+    R.songs = await run('remoteSongs', R.cred);
+    R.hay = R.songs.map(s => (s[0] + ' ' + s[1] + ' ' + s[2] + ' ' + s[3]).toLowerCase());
+    render();
+    await poll();
+    setInterval(() => { if (!document.hidden) poll(); }, 4000);
+  } catch (e) { $('list').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; $('sub').textContent = 'เชื่อมต่อไม่ได้'; }
+});
+}
+</script>
+</body>
+</html>

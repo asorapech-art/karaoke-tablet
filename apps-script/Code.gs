@@ -1,0 +1,415 @@
+/**
+ * คาราโอเกะแท็บเล็ต — Google Apps Script
+ * - รายชื่อเพลงจาก Google Sheet "SONG.DBF" (แผ่นงาน SONG)
+ * - เปิดไฟล์วิดีโอจาก Google Drive ทีละส่วน (VCD .DAT / MPG) หรือผ่านตัวเล่นของ Drive (AVI / WMV)
+ * - เพลงจาก YouTube (ค้นหาหรือวางลิงก์) ต่อเข้าคิวเดียวกัน
+ * - คิวเพลงกลาง: แขกสแกน QR จองเพลง / ผู้ควบคุม (หลายจอพร้อมกันได้) เลื่อนคิว ข้ามเพลง หยุดชั่วคราว
+ * - ไม่ต้องสร้างชีตฐานข้อมูลเพิ่ม: คิวเก็บใน Script Properties + Cache, รายชื่อเพลงอ่านจากชีต SONG.DBF
+ *
+ * ต้องเปิดบริการ YouTube Data API v3 (ตัวแก้ไข > บริการ + > YouTube Data API v3) — มีใน appsscript.json แล้ว
+ *
+ * ติดตั้งในบัญชีไหนก็ได้ที่เปิดชีตและโฟลเดอร์วิดีโอได้ (ไม่ต้องคัดลอกวิดีโอ เล่นจากโฟลเดอร์เดิมโดยตรง)
+ * ระบบไม่แก้ไขชีตต้นฉบับ: ผลการจับคู่ไฟล์เก็บในไฟล์ "คาราโอเกะ_filemap.json" ใน Drive ของบัญชีที่ติดตั้ง
+ *
+ * Deploy: Deploy > New deployment > Web app
+ *   Execute as: Me   |   Who has access: Anyone
+ * แล้วรันฟังก์ชัน showLinks() เพื่อดูลิงก์สำหรับแท็บเล็ต (มีรหัสผู้ดูแล) และลิงก์สำหรับโทรศัพท์
+ */
+
+const SHEET_ID = '163DH2Lmo8ukhqSREwQ3LkB2dMbBhtzGawf1EL1WL2rg';
+const SHEET_NAME = 'SONG';
+const DEFAULT_FOLDER = 'https://drive.google.com/drive/folders/1aDi-CeE8Jwl9POCwt8ScRtTArVPaZCJn';
+const PROPS = PropertiesService.getScriptProperties();
+const VIDEO_EXT = ['dat', 'mpg', 'mpeg', 'vob', 'avi', 'wmv', 'mp4', 'mkv', 'mov', 'flv', '3gp', 'webm'];
+
+// ---------------- หน้าเว็บ ----------------
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const page = (p.room || p.ctl) ? 'remote' : 'index';
+  return HtmlService.createHtmlOutputFromFile(page)
+    .setTitle(p.room ? 'จองเพลงคาราโอเกะ' : 'คาราโอเกะแท็บเล็ต')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** รันในตัวแก้ไขสคริปต์ (หลัง Deploy แล้ว) เพื่อดูลิงก์ */
+function showLinks() {
+  const url = ScriptApp.getService().getUrl();
+  Logger.log('ลิงก์สำหรับแท็บเล็ต (เก็บไว้เป็นความลับ):\n' + url + '?key=' + adminKey_());
+  Logger.log('รหัสห้องปัจจุบัน: ' + roomPin_());
+  Logger.log('ลิงก์สำหรับโทรศัพท์จะขึ้นเป็น QR Code ในหน้าแท็บเล็ต (ปุ่ม "QR จองเพลง")');
+}
+
+// ---------------- สิทธิ์ ----------------
+function adminKey_() {
+  let k = PROPS.getProperty('ADMIN_KEY');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, ''); PROPS.setProperty('ADMIN_KEY', k); }
+  return k;
+}
+function roomPin_() {
+  let p = PROPS.getProperty('ROOM_PIN');
+  if (!p) { p = String(Math.floor(1000 + Math.random() * 9000)); PROPS.setProperty('ROOM_PIN', p); }
+  return p;
+}
+function requireAdmin_(key) {
+  if (!key || key !== adminKey_()) throw new Error('รหัสผู้ดูแลไม่ถูกต้อง เปิดหน้านี้ใหม่ด้วยลิงก์จาก showLinks()');
+}
+/** cred = {key} (แท็บเล็ต) หรือ {pin} (โทรศัพท์) */
+function requireRoom_(cred) {
+  cred = cred || {};
+  if (cred.key && cred.key === adminKey_()) return 'admin';
+  if (cred.pin && String(cred.pin) === roomPin_()) return 'guest';
+  throw new Error('รหัสห้องไม่ถูกต้องหรือถูกเปลี่ยนแล้ว ให้สแกน QR ใหม่');
+}
+
+// ---------------- รายชื่อเพลง ----------------
+function readSongs_() {
+  const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
+  const values = sh.getDataRange().getDisplayValues();
+  const head = values[0].map(function (h) { return String(h).trim().toUpperCase(); });
+  const col = function (name) { return head.indexOf(name); };
+  const c = { code: col('CODE'), title: col('TITLE'), author: col('AUTHOR'), album: col('ALBUM'), sub: col('SUB_TYPE'), url: col('FILE_URL') };
+  const rows = [];
+  for (let i = 1; i < values.length; i++) {
+    const r = values[i];
+    const code = String(r[c.code] || '').trim();
+    if (!code) continue;
+    rows.push([code, r[c.title] || '', c.author >= 0 ? r[c.author] : '', c.album >= 0 ? r[c.album] : '',
+      c.sub >= 0 ? r[c.sub] : '', c.url >= 0 ? fileId_(r[c.url]) : '']);
+  }
+  return { sheet: sh, head: head, values: values, c: c, rows: rows };
+}
+function fileId_(s) {
+  s = String(s || '').trim();
+  if (!s) return '';
+  const m = s.match(/[-\w]{25,}/);
+  return m ? m[0] : '';
+}
+
+/** แท็บเล็ต: รายชื่อเพลงพร้อม file ID */
+function getLibrary(key) {
+  requireAdmin_(key);
+  return { songs: songsWithFiles_(), folder: PROPS.getProperty('VIDEO_FOLDER') || DEFAULT_FOLDER, mapped: !!loadMap_() };
+}
+function songsWithFiles_() {
+  const map = loadMap_() || {};
+  return readSongs_().rows.map(function (r) {
+    if (!r[5]) r[5] = map[norm_(r[0])] || '';
+    return r;
+  });
+}
+
+/** โทรศัพท์: รายชื่อเพลงเฉพาะที่มีไฟล์ (ไม่ส่ง file ID ออกไป) */
+function remoteSongs(cred) {
+  requireRoom_(typeof cred === 'object' ? cred : { pin: cred });
+  const cache = CacheService.getScriptCache();
+  const hit = getBig_(cache, 'songs_remote');
+  if (hit) return hit;
+  const list = songsWithFiles_().filter(function (r) { return r[5]; })
+    .map(function (r) { return [r[0], r[1], r[2], r[3]]; });
+  putBig_(cache, 'songs_remote', list, 600);
+  return list;
+}
+
+/**
+ * จับคู่ไฟล์ในโฟลเดอร์ Drive กับรหัสเพลง (ชื่อไฟล์ไม่รวมนามสกุล = CODE เช่น หนู610.DAT)
+ * ค้นทุกโฟลเดอร์ย่อย แล้วเก็บผลไว้ในไฟล์ JSON ใน Drive ของบัญชีที่ติดตั้ง (ไม่แก้ไขชีตต้นฉบับ)
+ */
+function linkFiles(key, folderUrl) {
+  requireAdmin_(key);
+  return linkFiles_(folderUrl || PROPS.getProperty('VIDEO_FOLDER') || DEFAULT_FOLDER);
+}
+/** รันในตัวแก้ไขสคริปต์ได้เลย (ใช้โฟลเดอร์ DEFAULT_FOLDER) */
+function linkFilesNow() {
+  const r = linkFiles_(PROPS.getProperty('VIDEO_FOLDER') || DEFAULT_FOLDER);
+  Logger.log('พบไฟล์วิดีโอ ' + r.files + ' ไฟล์ · จับคู่กับรหัสเพลงได้ ' + r.total + ' เพลง');
+  if (r.unmatched.length) Logger.log('ตัวอย่างไฟล์ที่ไม่ตรงรหัสในชีต: ' + r.unmatched.join(', '));
+}
+function linkFiles_(folderUrl) {
+  const fid = fileId_(folderUrl);
+  if (!fid) throw new Error('ลิงก์โฟลเดอร์ไม่ถูกต้อง');
+  PROPS.setProperty('VIDEO_FOLDER', folderUrl);
+  const map = {};
+  let files = 0;
+  const stack = [fid];
+  while (stack.length) {
+    const id = stack.pop();
+    let token = '';
+    do {
+      const url = 'https://www.googleapis.com/drive/v3/files?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true' +
+        '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType)') +
+        '&q=' + encodeURIComponent("'" + id + "' in parents and trashed=false") +
+        (token ? '&pageToken=' + encodeURIComponent(token) : '');
+      const res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      if (res.getResponseCode() !== 200) throw new Error('อ่านโฟลเดอร์ไม่ได้ (HTTP ' + res.getResponseCode() + ') ตรวจว่าบัญชีนี้เปิดโฟลเดอร์ได้');
+      const j = JSON.parse(res.getContentText());
+      (j.files || []).forEach(function (f) {
+        if (f.mimeType === 'application/vnd.google-apps.folder') { stack.push(f.id); return; }
+        const dot = f.name.lastIndexOf('.');
+        const ext = dot > 0 ? f.name.slice(dot + 1).toLowerCase() : '';
+        if (VIDEO_EXT.indexOf(ext) < 0) return;
+        files++;
+        const stem = norm_(dot > 0 ? f.name.slice(0, dot) : f.name);
+        if (!map[stem]) map[stem] = f.id;
+      });
+      token = j.nextPageToken || '';
+    } while (token);
+  }
+  saveMap_(map);
+  const codes = {};
+  readSongs_().rows.forEach(function (r) { codes[norm_(r[0])] = true; });
+  let total = 0;
+  Object.keys(codes).forEach(function (c) { if (map[c]) total++; });
+  const unmatched = Object.keys(map).filter(function (k) { return !codes[k]; }).slice(0, 8);
+  return { files: files, matched: total, total: total, unmatched: unmatched };
+}
+function saveMap_(map) {
+  const json = JSON.stringify(map);
+  const id = PROPS.getProperty('MAP_FILE');
+  let done = false;
+  if (id) { try { DriveApp.getFileById(id).setContent(json); done = true; } catch (e) { /* สร้างใหม่ */ } }
+  if (!done) PROPS.setProperty('MAP_FILE', DriveApp.createFile('คาราโอเกะ_filemap.json', json, 'application/json').getId());
+  const cache = CacheService.getScriptCache();
+  putBig_(cache, 'fmap', map, 21600);
+  cache.remove('songs_remote_n');
+}
+function loadMap_() {
+  const cache = CacheService.getScriptCache();
+  const hit = getBig_(cache, 'fmap');
+  if (hit) return hit;
+  const id = PROPS.getProperty('MAP_FILE');
+  if (!id) return null;
+  try {
+    const map = JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString());
+    putBig_(cache, 'fmap', map, 21600);
+    return map;
+  } catch (e) { return null; }
+}
+function norm_(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ''); }
+
+// ---------------- ไฟล์จาก Drive ----------------
+function getFileMeta(key, id) {
+  requireAdmin_(key);
+  const f = DriveApp.getFileById(id);
+  return { name: f.getName(), size: f.getSize(), mime: f.getMimeType() };
+}
+function readRange(id, start, len, key) {
+  requireAdmin_(key);
+  start = Math.max(0, Math.floor(start));
+  len = Math.max(1, Math.min(Math.floor(len), 8 * 1024 * 1024));
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + start + '-' + (start + len - 1) },
+    muteHttpExceptions: true
+  });
+  const code = res.getResponseCode();
+  if (code !== 206 && code !== 200) throw new Error('อ่านไฟล์จาก Drive ไม่ได้ (HTTP ' + code + ')');
+  let bytes = res.getContent();
+  if (code === 200 && (start > 0 || bytes.length > len)) bytes = bytes.slice(start, start + len);
+  return Utilities.base64Encode(bytes);
+}
+function getUrls(key) {
+  requireAdmin_(key);
+  const exec = ScriptApp.getService().getUrl();
+  return { exec: exec, guest: exec + '?room=' + roomPin_(), ctl: exec + '?ctl=' + key };
+}
+
+// ---------------- YouTube ----------------
+/** ค้นหาใน YouTube (ใช้โควตา ~100 หน่วยต่อครั้ง วันละ 10,000 หน่วย) เก็บผลซ้ำไว้ 6 ชั่วโมง */
+function ytSearch(cred, q, karaoke) {
+  requireRoom_(cred);
+  q = String(q || '').trim().slice(0, 100);
+  if (!q) return [];
+  const query = karaoke && !/karaoke|คาราโอเกะ/i.test(q) ? q + ' คาราโอเกะ' : q;
+  const cache = CacheService.getScriptCache();
+  const ck = 'yt_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, query, Utilities.Charset.UTF_8));
+  const hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  let res;
+  try {
+    res = YouTube.Search.list('snippet', { q: query, type: 'video', maxResults: 15, videoEmbeddable: 'true', regionCode: 'TH', relevanceLanguage: 'th', safeSearch: 'moderate' });
+  } catch (e) {
+    if (/quota/i.test(String(e))) throw new Error('โควตาค้นหา YouTube ของวันนี้หมดแล้ว ใช้วิธีวางลิงก์แทนได้');
+    throw new Error('ค้นหา YouTube ไม่ได้: ' + e.message);
+  }
+  const items = (res.items || []).filter(function (it) { return it.id && it.id.videoId; });
+  const durs = {};
+  if (items.length) {
+    try {
+      const v = YouTube.Videos.list('contentDetails', { id: items.map(function (it) { return it.id.videoId; }).join(',') });
+      (v.items || []).forEach(function (x) { durs[x.id] = isoDur_(x.contentDetails.duration); });
+    } catch (e) { /* ไม่มีความยาวก็ได้ */ }
+  }
+  const out = items.map(function (it) {
+    const sn = it.snippet;
+    return { vid: it.id.videoId, title: decodeHtml_(sn.title), artist: decodeHtml_(sn.channelTitle), thumb: (sn.thumbnails && (sn.thumbnails.medium || sn.thumbnails.default) || {}).url || '', dur: durs[it.id.videoId] || '' };
+  });
+  cache.put(ck, JSON.stringify(out), 21600);
+  return out;
+}
+/** ข้อมูลคลิปจากลิงก์ (ไม่ใช้โควตา) */
+function ytInfo(cred, url) {
+  requireRoom_(cred);
+  const vid = ytId_(url);
+  if (!vid) throw new Error('ไม่พบรหัสวิดีโอในลิงก์นี้');
+  const r = UrlFetchApp.fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('เปิดคลิปนี้ไม่ได้ (อาจเป็นคลิปส่วนตัวหรือถูกลบ)');
+  const j = JSON.parse(r.getContentText());
+  return { vid: vid, title: j.title || vid, artist: j.author_name || '', thumb: j.thumbnail_url || '', dur: '' };
+}
+function ytId_(s) {
+  s = String(s || '').trim();
+  let m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
+  if (m) return m[1];
+  m = s.match(/^[\w-]{11}$/);
+  return m ? m[0] : '';
+}
+function isoDur_(d) {
+  const m = String(d || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return '';
+  const h = +(m[1] || 0), mi = +(m[2] || 0), se = +(m[3] || 0);
+  const pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  return h ? h + ':' + pad(mi) + ':' + pad(se) : mi + ':' + pad(se);
+}
+function decodeHtml_(s) {
+  return String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+// ---------------- คิวเพลง ----------------
+function loadQ_() {
+  const cache = CacheService.getScriptCache();
+  const raw = cache.get('KQ') || PROPS.getProperty('KQ');
+  const st = raw ? JSON.parse(raw) : { ver: 0, queue: [], now: null };
+  st.pin = roomPin_();
+  return st;
+}
+function saveQ_(st) {
+  st.ver = (st.ver || 0) + 1;
+  const raw = JSON.stringify({ ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null });
+  CacheService.getScriptCache().put('KQ', raw, 21600);
+  PROPS.setProperty('KQ', raw);
+  st.pin = roomPin_();
+  return st;
+}
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function publicState_(st, role) {
+  const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, role: role };
+  if (role === 'admin') s.pin = st.pin;
+  return s;
+}
+
+function getState(cred) {
+  const role = requireRoom_(cred);
+  return publicState_(loadQ_(), role);
+}
+function qAdd(cred, item) {
+  const role = requireRoom_(cred);
+  item = item || {};
+  const yt = item.src === 'yt';
+  const vid = yt ? String(item.vid || '').replace(/[^\w-]/g, '').slice(0, 20) : '';
+  if (yt && vid.length !== 11) throw new Error('ลิงก์ YouTube ไม่ถูกต้อง');
+  return withLock_(function () {
+    const st = loadQ_();
+    if (st.queue.length >= 300) throw new Error('คิวเต็มแล้ว');
+    const dup = st.queue.findIndex(function (x) { return yt ? x.vid === vid : (!x.vid && x.code === String(item.code)); });
+    if (dup >= 0) throw new Error('เพลงนี้อยู่ในคิวแล้ว (ลำดับที่ ' + (dup + 1) + ')');
+    const q = {
+      qid: Utilities.getUuid().slice(0, 8),
+      src: yt ? 'yt' : 'drive',
+      code: yt ? 'YT:' + vid : String(item.code || '').slice(0, 40),
+      title: String(item.title || '').slice(0, 150),
+      artist: String(item.artist || '').slice(0, 120),
+      by: String(item.by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30)
+    };
+    if (yt) { q.vid = vid; q.dur = String(item.dur || '').slice(0, 10); }
+    st.queue.push(q);
+    return publicState_(saveQ_(st), role);
+  });
+}
+/** op: up | down | top | del */
+function qOp(cred, qid, op) {
+  const role = requireRoom_(cred);
+  if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุมที่จัดลำดับคิวได้');
+  return withLock_(function () {
+    const st = loadQ_();
+    const i = st.queue.findIndex(function (x) { return x.qid === qid; });
+    if (i >= 0) {
+      const x = st.queue.splice(i, 1)[0];
+      if (op === 'up') st.queue.splice(Math.max(0, i - 1), 0, x);
+      else if (op === 'down') st.queue.splice(Math.min(st.queue.length, i + 1), 0, x);
+      else if (op === 'top') st.queue.unshift(x);
+      // del: ไม่ใส่กลับ
+    }
+    return publicState_(saveQ_(st), role);
+  });
+}
+function qPlayNext(key) {
+  requireAdmin_(key);
+  return withLock_(function () {
+    const st = loadQ_();
+    const item = st.queue.shift() || null;
+    st.now = item;
+    return { item: item, state: publicState_(saveQ_(st), 'admin') };
+  });
+}
+function qSetNow(key, item) {
+  requireAdmin_(key);
+  return withLock_(function () {
+    const st = loadQ_();
+    st.now = item || null;
+    return publicState_(saveQ_(st), 'admin');
+  });
+}
+/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle */
+function qCmd(cred, c) {
+  const role = requireRoom_(cred);
+  if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุม');
+  if (['next', 'toggle'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
+  return withLock_(function () {
+    const st = loadQ_();
+    st.cmd = { id: Utilities.getUuid().slice(0, 8), c: c, t: Date.now() };
+    return publicState_(saveQ_(st), role);
+  });
+}
+function newPin(key) {
+  requireAdmin_(key);
+  PROPS.deleteProperty('ROOM_PIN');
+  roomPin_();
+  return publicState_(loadQ_(), 'admin');
+}
+
+// ---------------- Cache ก้อนใหญ่ (แบ่งเป็นชิ้น) ----------------
+function putBig_(cache, name, obj, ttl) {
+  const s = JSON.stringify(obj);
+  const n = Math.ceil(s.length / 90000);
+  const m = {};
+  for (let i = 0; i < n; i++) m[name + '_' + i] = s.slice(i * 90000, (i + 1) * 90000);
+  m[name + '_n'] = String(n);
+  cache.putAll(m, ttl);
+}
+function getBig_(cache, name) {
+  const n = +cache.get(name + '_n');
+  if (!n) return null;
+  const keys = [];
+  for (let i = 0; i < n; i++) keys.push(name + '_' + i);
+  const got = cache.getAll(keys);
+  let s = '';
+  for (let i = 0; i < n; i++) { if (got[keys[i]] == null) return null; s += got[keys[i]]; }
+  return JSON.parse(s);
+}
+
+/** กดรันครั้งแรกในตัวแก้ไข เพื่อให้สิทธิ์ Sheet + Drive */
+function authorize() {
+  SpreadsheetApp.openById(SHEET_ID).getName();
+  DriveApp.getFolderById(fileId_(DEFAULT_FOLDER)).getName();
+  DriveApp.getRootFolder().getName();
+  UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+  });
+  adminKey_(); roomPin_();
+  try { YouTube.Search.list('id', { q: 'karaoke', maxResults: 1 }); } catch (e) { Logger.log('ยังไม่ได้เปิดบริการ YouTube Data API: ' + e.message); }
+  Logger.log('ให้สิทธิ์เรียบร้อย');
+}
