@@ -96,6 +96,11 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .prog{flex:1 1 180px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
 .prog input{flex:1;min-height:30px;padding:0;accent-color:var(--hot);border:0;background:none}
 .vol{width:110px;accent-color:var(--hot);border:0;background:none;padding:0}
+.theater .app{grid-template-columns:1fr;grid-template-rows:100dvh}
+.theater .book,.theater .now,.theater .bar,.theater .upnext{display:none!important}
+.theater .stage{background:#000}
+.theater .lyr{padding:0 3vw}
+.theater .ln{font-size:clamp(34px,5.6vw,84px)}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:90%;transition:opacity .3s;z-index:5}
 </style>
 <main class="stage" id="stage">
@@ -912,11 +917,12 @@ function runCmd(c) {
   if (c === 'next') { S.started = true; next(); toast('ผู้ควบคุมสั่งข้ามไปเพลงถัดไป'); }
   else if (c === 'toggle') togglePlay();
   else if (c === 'vocal') { if (S.vcd) cycleVocal(); else toast('เพลงนี้ปิดเสียงร้องนำไม่ได้'); }
+  else if (c === 'full') setTheater(!isTheater());
 }
 // let controller phones see the vocal setting and play/pause state
 setInterval(() => {
   if (!GAS || !S.adminKey) return;
-  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing };
+  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater() };
   const k = JSON.stringify(st);
   if (k === S.lastStatus || S.statusBusy) return;
   S.statusBusy = true;
@@ -1213,7 +1219,19 @@ $('seek').addEventListener('input', (e) => {
   if (S.vcd && S.vcdDur) { const maxT = S.vcdDur * S.vcdLoaded / (S.vcdSize || 1) - 2; S.vcd.currentTime = Math.max(0, Math.min(maxT, e.target.value / 100 * S.vcdDur)); return; }
   if (S.seq && S.seq.duration && !S.frame) { S.seq.currentTime = e.target.value / 100 * S.seq.duration; S.mode = null; }
 });
-$('bFull').addEventListener('click', async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await $('stage').requestFullscreen(); } catch { toast('เปิดเต็มจอไม่ได้ในหน้านี้'); } });
+// ---------- full screen: only the video/lyrics, no menus ----------
+function isTheater() { return document.body.classList.contains('theater'); }
+async function setTheater(on, fromTap) {
+  document.body.classList.toggle('theater', on);
+  try {
+    if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (!on && document.fullscreenElement) await document.exitFullscreen();
+  } catch { /* คำสั่งจากรีโมทเปิดเต็มจอของเบราว์เซอร์ไม่ได้ (ต้องแตะที่แท็บเล็ต) แต่ซ่อนเมนูให้แล้ว */ }
+  if (on && fromTap) toast('แตะสองครั้งที่จอเพื่อออกจากเต็มจอ', 2500);
+}
+$('bFull').addEventListener('click', () => setTheater(!isTheater(), true));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isTheater()) document.body.classList.remove('theater'); });
+$('stage').addEventListener('dblclick', () => { if (isTheater()) setTheater(false); });
 
 // ---------- lyrics rendering (MIDI) ----------
 function drawIntro(done) {

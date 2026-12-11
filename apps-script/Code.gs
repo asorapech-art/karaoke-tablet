@@ -404,24 +404,24 @@ function qSetNow(key, item) {
     return publicState_(saveQ_(st), 'admin');
   });
 }
-/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle | vocal (สลับเสียงร้องนำ) */
+/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle | vocal (สลับเสียงร้องนำ) | full (เต็มจอ เปิด/ปิด) */
 function qCmd(cred, c) {
   const role = requireRoom_(cred);
   if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุม');
-  if (['next', 'toggle', 'vocal'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
+  if (['next', 'toggle', 'vocal', 'full'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
   return withLock_(function () {
     const st = loadQ_();
     st.cmd = { id: Utilities.getUuid().slice(0, 8), c: c, t: Date.now() };
     return publicState_(saveQ_(st), role);
   });
 }
-/** แท็บเล็ตแจ้งสถานะให้รีโมทเห็น: { ch: 'st'|'L'|'R', vocal: true/false (เพลงนี้สลับเสียงร้องได้ไหม), paused } */
+/** แท็บเล็ตแจ้งสถานะให้รีโมทเห็น: { ch: 'st'|'L'|'R', vocal: true/false (เพลงนี้สลับเสียงร้องได้ไหม), paused, full } */
 function qStatus(key, status) {
   requireAdmin_(key);
   status = status || {};
   return withLock_(function () {
     const st = loadQ_();
-    st.status = { ch: String(status.ch || 'st').slice(0, 2), vocal: !!status.vocal, paused: !!status.paused };
+    st.status = { ch: String(status.ch || 'st').slice(0, 2), vocal: !!status.vocal, paused: !!status.paused, full: !!status.full };
     return publicState_(saveQ_(st), 'admin');
   });
 }
