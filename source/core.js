@@ -8,7 +8,8 @@ class BlobSource {
   async read(start, len) { return new Uint8Array(await this.blob.slice(start, start + len).arrayBuffer()); }
 }
 function gsRun(fn, ...args) {
-  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  // ทุกคำสั่งผ่านฟังก์ชัน api ของตัวโหลด (gas-loader/Code.gs) ซึ่งดึงโค้ดฝั่งเซิร์ฟเวอร์จาก GitHub
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(fn, args));
 }
 function b64ToU8(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 class DriveSource {
