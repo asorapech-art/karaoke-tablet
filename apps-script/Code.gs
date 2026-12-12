@@ -625,7 +625,11 @@ function qSetStart(cred, qid, sec) {
 /** เสียงเชียร์จากโทรศัพท์: clap | party | laugh | love */
 function qCheer(cred, k, by) {
   const r = requireRoom_(cred);
-  if (['clap', 'party', 'laugh', 'love'].indexOf(k) < 0) throw new Error('ไม่รู้จักเสียงนี้');
+  k = String(k || '');
+  if (STICKERS.indexOf(k) < 0) {
+    const id = k.replace(/^c:/, '');
+    if (k.indexOf('c:') !== 0 || !stickerList({ key: adminKey_() }).some(function (x) { return x.id === id; })) throw new Error('ไม่รู้จักสติกเกอร์นี้');
+  }
   return withLock_(function () {
     const st = loadQ_(r.room);
     const now = Date.now();
@@ -642,8 +646,53 @@ const LOG_TABS = {
   vocal: ['ช่องเสียงร้อง', ['รหัสเพลง', 'ช่องเสียง', 'ชื่อเพลง', 'แก้ล่าสุด'], 'A:A'],
   bad: ['เพลงเสีย', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'อาการ', 'รายละเอียด', 'ผู้แจ้ง', 'สถานะ'], 'B:B'],
   hist: ['ประวัติการร้อง', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'ศิลปิน', 'ผู้จอง', 'แหล่ง', 'YouTube'], 'B:B'],
-  pl: ['เพลย์ลิสต์', ['รหัสลิสต์', 'ชื่อ', 'ห้อง', 'จำนวนเพลง', 'แก้ล่าสุด', 'ข้อมูล (อย่าแก้)'], 'A:A']
+  pl: ['เพลย์ลิสต์', ['รหัสลิสต์', 'ชื่อ', 'ห้อง', 'จำนวนเพลง', 'แก้ล่าสุด', 'ข้อมูล (อย่าแก้)'], 'A:A'],
+  stk: ['สติกเกอร์', ['รหัส', 'ข้อความ/อีโมจิ', 'เสียง', 'รูป (อย่าแก้)'], 'A:A']
 };
+// ---------------- สติกเกอร์ (เสียงเชียร์) ----------------
+const STICKERS = ['clap', 'party', 'laugh', 'love', 'fire', 'like', 'wow', 'cry', 'beer', 'mic', 'hundred', 'pray'];
+const STICKER_SOUNDS = ['clap', 'party', 'laugh', 'love', 'pop', 'whoosh', 'wow', 'sad', 'clink', 'drum', 'ding', 'none'];
+/** สติกเกอร์ที่เจ้าของเพิ่มเอง (ทุกห้องใช้ร่วมกัน) */
+function stickerList(cred) {
+  requireRoom_(cred);
+  const cache = CacheService.getScriptCache();
+  const hit = getBig_(cache, 'stk');
+  if (hit) return hit;
+  const out = [];
+  if (getProp_('LOG_SHEET')) {
+    const v = logTab_('stk').getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) if (v[i][0]) out.push({ id: String(v[i][0]), label: String(v[i][1]), sound: String(v[i][2] || 'pop'), img: String(v[i][3] || '') });
+  }
+  try { putBig_(cache, 'stk', out, 3600); } catch (e) { }
+  return out;
+}
+/** เพิ่มสติกเกอร์: label = อีโมจิหรือข้อความสั้น, img = รูปที่ย่อแล้ว (data:image/...) ไม่บังคับ */
+function stickerAdd(key, x) {
+  requireAdmin_(key);
+  x = x || {};
+  const label = String(x.label || '').trim().slice(0, 16);
+  const img = String(x.img || '');
+  if (!label && !img) throw new Error('ใส่อีโมจิ ข้อความ หรือรูปอย่างใดอย่างหนึ่ง');
+  if (img && (img.indexOf('data:image/') !== 0 || img.length > 45000)) throw new Error('รูปใหญ่เกินไป');
+  const sound = STICKER_SOUNDS.indexOf(x.sound) >= 0 ? x.sound : 'pop';
+  const safeLabel = /^[=+\-@]/.test(label) ? "'" + label : label; // กันชีตตีความเป็นสูตร
+  return withLock_(function () {
+    const sh = logTab_('stk');
+    if (sh.getLastRow() > 40) throw new Error('เพิ่มสติกเกอร์ได้ไม่เกิน 40 อัน');
+    sh.appendRow(['s' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), safeLabel, sound, img]);
+    CacheService.getScriptCache().remove('stk_n');
+    return stickerList({ key: key });
+  });
+}
+function stickerDel(key, id) {
+  requireAdmin_(key);
+  return withLock_(function () {
+    const sh = logTab_('stk'), v = sh.getDataRange().getValues();
+    for (let i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === id) sh.deleteRow(i + 1);
+    CacheService.getScriptCache().remove('stk_n');
+    return stickerList({ key: key });
+  });
+}
 function logBook_() {
   const id = getProp_('LOG_SHEET');
   if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { /* ถูกลบ → สร้างใหม่ */ } }

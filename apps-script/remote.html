@@ -46,8 +46,11 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .ctl button{flex:1;font-weight:600;padding:0 4px;font-size:14px;line-height:1.15;min-height:52px}
 .ctl button.on{background:var(--cool);color:#00202a}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:92%;z-index:5}
-.cheerrow{display:flex;gap:6px;margin-top:10px}
-.cheerrow button{flex:1;font-size:22px;min-height:46px;background:#0005}
+.cheerrow{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.cheerrow::-webkit-scrollbar{display:none}
+.cheerrow button{flex:0 0 auto;min-width:52px;font-size:24px;min-height:50px;background:#0005;padding:0 8px}
+.cheerrow button img{width:34px;height:34px;object-fit:contain;display:block}
+.cheerrow button small{font-size:13px;font-weight:600;white-space:nowrap}
 .cheerrow button:disabled{opacity:.4}
 .qnote{margin-top:8px;color:var(--cool);font-size:14px}
 .star{background:transparent;color:var(--dim);font-size:20px;min-width:40px;padding:0}
@@ -70,7 +73,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 <header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div></header>
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
   <div class="keyrow hide" id="keyRow"><span>คีย์</span><button id="kDn" aria-label="ลดคีย์">♭ ลด</button><b id="kVal">0</b><button id="kUp" aria-label="เพิ่มคีย์">♯ เพิ่ม</button></div>
-  <div class="cheerrow" id="cheerRow"><button data-ck="clap" aria-label="ปรบมือ">👏</button><button data-ck="party" aria-label="เฮ">🎉</button><button data-ck="laugh" aria-label="หัวเราะ">😂</button><button data-ck="love" aria-label="หัวใจ">❤️</button></div>
+  <div class="cheerrow" id="cheerRow"></div>
   <div class="qnote hide" id="quietNote">🌙 เวลาเงียบ ลดความดังแล้ว</div>
   <button id="repBtn" class="rep hide">⚠ แจ้งเพลงนี้เสีย</button>
   <div id="repBox" class="hide"><div class="reps" id="repOpts"><button>ภาพแตก / กระตุก</button><button>เสียงแตก / ไม่มีเสียง</button><button>ปิดเสียงร้องไม่ได้</button><button>เปิดไม่ได้ / ค้าง</button><button>เนื้อร้องไม่ตรง</button><button>อื่น ๆ</button></div>
@@ -279,12 +282,20 @@ $('list').addEventListener('click', async (e) => {
   } catch (err) { toast(err.message || String(err), 4000); }
   finally { b.disabled = false; }
 });
+// สติกเกอร์: ในตัว + ที่เจ้าของเพิ่มเอง
+const BUILTIN = [['clap', '👏'], ['party', '🎉'], ['laugh', '😂'], ['love', '❤️'], ['fire', '🔥'], ['like', '👍'], ['wow', '😮'], ['cry', '😭'], ['beer', '🍻'], ['mic', '🎤'], ['hundred', '💯'], ['pray', '🙏']];
+function renderCheers(custom) {
+  $('cheerRow').innerHTML = BUILTIN.map(([k, e]) => `<button data-ck="${k}">${e}</button>`).join('')
+    + (custom || []).map(x => `<button data-ck="c:${esc(x.id)}" aria-label="${esc(x.label)}">${x.img ? `<img src="${esc(x.img)}" alt="">` : `<small>${esc(x.label)}</small>`}</button>`).join('');
+}
+renderCheers([]);
+async function loadStickers() { try { renderCheers(await run('stickerList', R.cred)); } catch (e) { } }
 // เสียงเชียร์ (กดได้ทุกคน เว้นช่วง 2 วินาที)
 $('cheerRow').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const all = [...$('cheerRow').children]; all.forEach(x => x.disabled = true);
   setTimeout(() => all.forEach(x => x.disabled = false), 2000);
-  try { apply(await run('qCheer', R.cred, b.dataset.ck, myName())); toast(b.textContent + ' ส่งไปที่จอแล้ว', 1200); } catch (err) { toast(err.message || String(err), 3000); }
+  try { apply(await run('qCheer', R.cred, b.dataset.ck, myName())); toast((b.textContent.trim() || 'สติกเกอร์') + ' ส่งไปที่จอแล้ว', 1200); } catch (err) { toast(err.message || String(err), 3000); }
 });
 async function cmd(c, label) {
   try { apply(await run('qCmd', R.cred, c)); toast(label); } catch (e) { toast(e.message || String(e), 4000); }
@@ -316,6 +327,7 @@ google.script.url.getLocation(async (loc) => {
   $('ctl').classList.toggle('hide', !R.admin);
   if (R.admin) $('toast').style.bottom = '84px';
   try {
+    loadStickers();
     R.songs = await run('remoteSongs', R.cred);
     R.hay = R.songs.map(s => (s[0] + ' ' + s[1] + ' ' + s[2] + ' ' + s[3]).toLowerCase());
     render();

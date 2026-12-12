@@ -119,7 +119,14 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .frow.off{opacity:.5}
 .cheers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
 .cheer{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:center;animation:rise 3.2s ease-out forwards}
-.cheer b{font-size:clamp(48px,7vw,96px);line-height:1}
+.cheer b{font-size:clamp(48px,7vw,96px);line-height:1;display:flex;flex-direction:column;align-items:center}
+.cheer b img{width:clamp(80px,12vw,160px);height:auto}
+.cheer b i{font-style:normal;font:600 clamp(28px,4.4vw,60px)/1.1 Mitr,sans-serif;color:var(--hot);-webkit-text-stroke:1px #0008;text-shadow:0 3px 0 #0008;white-space:nowrap}
+.cheer b i.sm{font-size:clamp(18px,2.4vw,30px)}
+.skitem{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.skitem img{width:40px;height:40px;object-fit:contain}.skitem b{font-size:24px;min-width:40px;text-align:center}
+.skitem span{flex:1;font-size:13px;color:var(--dim)}.skitem button{min-height:34px;min-width:40px;padding:0 8px}
+.skadd{display:grid;gap:8px;margin-top:8px}.skadd label{display:flex;gap:8px;align-items:center;font-size:14px}
 .cheer span{font-size:clamp(14px,1.6vw,20px);color:#fff;background:#0008;border-radius:10px;padding:0 8px;margin-top:4px}
 @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20vh) scale(1.1)}100%{transform:translateY(-95vh) scale(1);opacity:0}}
 .quiet{color:var(--cool)}
@@ -243,6 +250,17 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
       <label>ความดังไม่เกิน<select id="qVol"><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option><option value="1">ไม่จำกัด</option></select></label>
     </div>
     <label class="chk"><input type="checkbox" id="qNoAdd"> ช่วงนี้งดรับจองเพลงเพิ่มจากโทรศัพท์แขก (เพลงที่จองไว้แล้วยังเล่นจนจบ)</label>
+  </div>
+  <div class="step" id="skStep">
+    <h3>สติกเกอร์ (เสียงเชียร์จากโทรศัพท์)</h3>
+    <div class="st">ในตัว: <span id="skBuilt"></span> <button id="skTry" style="min-height:32px;font-size:13px">ลองเล่น</button></div>
+    <div id="skList"></div>
+    <div class="skadd" id="skAddBox">
+      <input id="skLabel" maxlength="16" placeholder="อีโมจิหรือคำสั้น ๆ เช่น 🍺 หรือ สุดยอด!">
+      <input type="file" id="skImg" accept="image/*">
+      <label>เสียง <select id="skSound"><option value="pop">ป๊อป</option><option value="clap">ปรบมือ</option><option value="party">แตรปาร์ตี้</option><option value="laugh">หัวเราะ</option><option value="love">กริ๊ง</option><option value="whoosh">ฟู่ว</option><option value="wow">โอ้โห</option><option value="sad">เศร้า</option><option value="clink">ชนแก้ว</option><option value="drum">กลองรัว</option><option value="ding">ติ๊ง ๆ</option><option value="none">ไม่มีเสียง</option></select></label>
+      <button id="skAdd" class="pri">เพิ่มสติกเกอร์</button>
+    </div>
   </div>
   <div class="step hide" id="friendStep">
     <h3>ลิงก์สำหรับเพื่อน</h3>
