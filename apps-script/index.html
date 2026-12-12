@@ -104,6 +104,19 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .stage{background:#000}
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:clamp(34px,5.6vw,84px)}
+#dlgQr,#dlgRep{z-index:11}
+.tune1{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;margin-top:8px}
+.frow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.frow .fl{font-size:12px;color:var(--dim);overflow-wrap:anywhere;user-select:all}
+.frow .fa{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.frow .fa button{min-height:36px;font-size:13px;padding:0 10px}
+.frow.off{opacity:.5}
+.cheers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
+.cheer{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:center;animation:rise 3.2s ease-out forwards}
+.cheer b{font-size:clamp(48px,7vw,96px);line-height:1}
+.cheer span{font-size:clamp(14px,1.6vw,20px);color:#fff;background:#0008;border-radius:10px;padding:0 8px;margin-top:4px}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20vh) scale(1.1)}100%{transform:translateY(-95vh) scale(1);opacity:0}}
+.quiet{color:var(--cool)}
 .reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
 .reps button[aria-pressed=true]{background:var(--hot);color:#1a1400;font-weight:600}
 #dlgRep input{width:100%}
@@ -134,6 +147,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
     <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
     <button id="bFull" aria-label="เต็มจอ">⛶</button>
   </div>
+  <div class="cheers" id="cheers"></div>
   <div class="announce hide" id="announce"><div class="ak">เพลงต่อไป</div><div class="at" id="anT"></div><div class="aa" id="anA"></div><div class="ab" id="anB"></div><div class="ac"><span id="anN">5</span> · แตะเพื่อเริ่มเลย</div></div>
   <div class="toast hide" id="toast"></div>
 </main>
@@ -191,6 +205,24 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
   <p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “เริ่มใช้งาน”</p>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
+    <label class="tune1">เก็บเพลงฮิตไว้ในแท็บเล็ตถาวร (ร้องได้แม้เน็ตช้า)
+      <select id="optHits"><option value="0">ไม่เก็บ</option><option value="20">20 เพลง</option><option value="30">30 เพลง</option><option value="50">50 เพลง</option></select></label>
+    <div class="st" id="sHits"></div>
+  </div>
+  <div class="step">
+    <label class="chk"><input type="checkbox" id="optQuiet"> 🌙 เวลาเงียบ (เกรงใจเพื่อนบ้าน)</label>
+    <div class="tune">
+      <label>ตั้งแต่<input type="time" id="qFrom" value="22:00"></label>
+      <label>ถึง<input type="time" id="qTo" value="06:00"></label>
+      <label>ความดังไม่เกิน<select id="qVol"><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option><option value="1">ไม่จำกัด</option></select></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="qNoAdd"> ช่วงนี้งดรับจองเพลงเพิ่มจากโทรศัพท์แขก (เพลงที่จองไว้แล้วยังเล่นจนจบ)</label>
+  </div>
+  <div class="step hide" id="friendStep">
+    <h3>ลิงก์สำหรับเพื่อน</h3>
+    <div class="st">เพื่อนแต่ละคนได้ลิงก์ของตัวเอง เปิดเล่นเพลงจากคลังนี้ที่บ้านเพื่อนได้ มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ปิดหรือลบลิงก์ได้ทุกเมื่อ</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อเพื่อน เช่น ครูสมชาย"><button id="fAdd">สร้างลิงก์</button></div>
+    <div id="fList"></div>
   </div>
   <div class="step" id="sheetStep">
     <h3>คลังเพลงจาก Google Sheet + Drive</h3>

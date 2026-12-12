@@ -12,7 +12,7 @@ const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\
 
 const S = { libs:new Map(), songs:[], byCode:new Map(), sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
-let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true };
+let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
@@ -89,7 +89,14 @@ async function loadSheetLib() {
     const lib = { id: 'sheet', label: 'Google Sheet', songs };
     for (const s of songs) s.lib = lib;
     S.vocals = r.vocals || {};
+    S.owner = r.role !== 'friend'; S.roomName = r.name || '';
+    if (!S.owner) {
+      S.noFast = true; // เพื่อนอ่านไฟล์ผ่าน Apps Script เท่านั้น
+      $('sheetOn').classList.add('hide'); $('bLog').classList.add('hide');
+      $('setupIntro').textContent = 'ห้องของ ' + S.roomName + ' · เปิดด้วยลิงก์ที่เจ้าของคลังเพลงส่งให้ กด “เริ่มใช้งาน” ได้เลย';
+    } else { $('friendStep').classList.remove('hide'); loadFriends(); }
     S.libs.set('sheet', lib); rebuildLibrary();
+    loadHitsForCache();
     const withFile = songs.filter(s => s.ok).length;
     $('sSheet').innerHTML = `<span class="ok">โหลดแล้ว ${songs.length.toLocaleString()} เพลง</span> · มีลิงก์ไฟล์ ${withFile.toLocaleString()} เพลง`;
     if (r.folder && !$('fldUrl').value) $('fldUrl').value = r.folder;
@@ -162,7 +169,7 @@ async function ensureAudio() {
   S.Lib = await import(LIB.replace('/dist/', '/+esm'));
   await S.ctx.audioWorklet.addModule(LIB + 'spessasynth_processor.min.js');
   S.synth = new S.Lib.WorkletSynthesizer(S.ctx);
-  S.gain = S.ctx.createGain(); S.gain.gain.value = S.vol;
+  S.gain = S.ctx.createGain(); S.gain.gain.value = effVol();
   S.synth.connect(S.gain); S.gain.connect(S.ctx.destination);
   await loadFont();
   await S.synth.isReady;
@@ -215,6 +222,10 @@ function applyState(st) {
   if (c && S.lastCmd === null) S.lastCmd = c.id;
   else if (c && c.id !== S.lastCmd) { S.lastCmd = c.id; if (Date.now() - c.t < 30000) runCmd(c.c); }
   else if (!c && S.lastCmd === null) S.lastCmd = '';
+  // เสียงเชียร์จากโทรศัพท์
+  const ch = st.cheers || [];
+  if (!S.cheerSeen) S.cheerSeen = new Set(ch.map(x => x.id));
+  else for (const x of ch) if (!S.cheerSeen.has(x.id)) { S.cheerSeen.add(x.id); if (Date.now() - x.t < 15000) cheer(x.k, x.by); }
   afterQueue();
 }
 function runCmd(c) {
@@ -227,7 +238,7 @@ function runCmd(c) {
 // let controller phones see the vocal setting and play/pause state
 setInterval(() => {
   if (!GAS || !S.adminKey) return;
-  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk() };
+  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk(), quiet: !!S.quietNow, noAdd: !!(S.quietNow && cfg.qNoAdd) };
   const k = JSON.stringify(st);
   if (k === S.lastStatus || S.statusBusy) return;
   S.statusBusy = true;
@@ -269,6 +280,28 @@ class FastDrive {
     return this.slow.read(start, len);
   }
 }
+// รายการไฟล์เพลงฮิตที่จะเก็บถาวร
+function hitIds() {
+  const n = +cfg.hits || 0, t = S.hitList || [], out = [];
+  for (const r of t) {
+    if (out.length >= n) break;
+    if (r.src === 'yt') continue;
+    const s = S.byCode.get(r.code); if (s && s.kind === 'drive' && s.fileId && !out.includes(s.fileId)) out.push(s.fileId);
+  }
+  return out;
+}
+async function loadHitsForCache() {
+  if (!GAS || !S.adminKey || !(+cfg.hits)) { showHits(); return; }
+  try { const t = await gs('topSongs', { key: S.adminKey }); S.hitList = t.top; showHits(); syncDownloads(); } catch (e) { console.warn(e); }
+}
+setInterval(loadHitsForCache, 30 * 60 * 1000);
+function showHits() {
+  const ids = hitIds();
+  if (!(+cfg.hits)) { $('sHits').textContent = ''; return; }
+  if (!ids.length) { $('sHits').textContent = 'ยังไม่มีประวัติการร้องพอ ร้องไปสักพักแล้วจะเริ่มเก็บเอง'; return; }
+  const done = ids.filter(id => (DL.get(id) || {}).st === 'ok').length;
+  $('sHits').textContent = `เก็บแล้ว ${done} / ${ids.length} เพลง (โหลดเพิ่มตอนว่าง ไม่แย่งเพลงในคิว)`;
+}
 function songOf(it) { if (!it || it.src === 'yt') return null; const s = S.byCode.get(it.code); return s && s.kind === 'drive' && s.fileId ? s : null; }
 // ถ้าเปิดแอปไว้หลายแท็บ ให้แท็บเดียวเป็นคนโหลด/ลบไฟล์ (กันแท็บแย่งเขียนไฟล์เดียวกันจนอ่านไม่ได้)
 S.cacheOwner = !navigator.locks;
@@ -297,6 +330,7 @@ async function syncDownloads() {
     const keep = new Set();
     const nowSong = songOf(S.now); if (nowSong) keep.add(nowSong.fileId);
     for (const it of S.queue) { const s = songOf(it); if (s) keep.add(s.fileId); }
+    const hits = hitIds(); for (const id of hits) keep.add(id);
     // delete songs that were sung or removed from the queue
     const dir = await cacheDir();
     if (dir) for await (const [name] of dir.entries()) {
@@ -312,6 +346,15 @@ async function syncDownloads() {
       if (d && d.st === 'er' && d.tries >= 2) continue;
       await download(id);
     }
+    // ว่างแล้ว → ทยอยโหลดเพลงฮิตเก็บไว้ (ทีละเพลง และหยุดทันทีถ้ามีเพลงเข้าคิวใหม่)
+    for (const id of hits) {
+      if (S.syncAgain) break;
+      const d = DL.get(id);
+      if (d && (d.st === 'ok' || d.st === 'dl' || (d.st === 'er' && d.tries >= 2))) continue;
+      if (await cachedFile(id, (await driveMeta(id).catch(() => ({}))).size || -1)) { DL.set(id, { st: 'ok', got: 1, size: 1, hit: true }); continue; }
+      await download(id);
+    }
+    showHits();
   } catch (e) { console.warn(e); }
   finally { S.syncing = false; if (S.syncAgain) { S.syncAgain = false; setTimeout(syncDownloads, 100); } }
 }
@@ -401,6 +444,97 @@ function announce(it) {
   });
 }
 $('optAnn').checked = cfg.ann !== false;
+$('optHits').value = String(cfg.hits ?? 30);
+$('optHits').addEventListener('change', () => { cfg.hits = +$('optHits').value; saveCfg(); loadHitsForCache(); syncDownloads(); });
+// ---------- 🌙 เวลาเงียบ ----------
+for (const [id, k, kind] of [['optQuiet', 'quiet', 'chk'], ['qFrom', 'qFrom'], ['qTo', 'qTo'], ['qVol', 'qVol'], ['qNoAdd', 'qNoAdd', 'chk']]) {
+  const el = $(id);
+  if (kind === 'chk') el.checked = !!cfg[k]; else el.value = String(cfg[k]);
+  el.addEventListener('change', () => { cfg[k] = kind === 'chk' ? el.checked : el.value; saveCfg(); checkQuiet(); });
+}
+function inQuiet() {
+  if (!cfg.quiet) return false;
+  const m = (t) => { const [h, mi] = String(t || '0:0').split(':').map(Number); return h * 60 + (mi || 0); };
+  const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), a = m(cfg.qFrom), b = m(cfg.qTo);
+  return a <= b ? now >= a && now < b : now >= a || now < b; // ข้ามเที่ยงคืนได้
+}
+function checkQuiet() {
+  const q = inQuiet();
+  if (q !== S.quietNow) {
+    S.quietNow = q; applyVol();
+    if (q) toast('🌙 เริ่มเวลาเงียบ: ลดความดัง' + (cfg.qNoAdd ? ' และงดรับจองเพลงเพิ่ม' : ''), 5000);
+    else if (S.started) toast('หมดเวลาเงียบแล้ว', 3000);
+  }
+  $('libInfo').classList.toggle('quiet', q);
+}
+setInterval(checkQuiet, 30000); setTimeout(checkQuiet, 500);
+// ---------- เสียงเชียร์ ----------
+const CHEER = { clap: '👏', party: '🎉', laugh: '😂', love: '❤️' };
+function cheer(k, by) {
+  if (!CHEER[k]) return;
+  const box = $('cheers');
+  for (let i = 0; i < (k === 'clap' ? 3 : 2); i++) {
+    const el = document.createElement('div'); el.className = 'cheer';
+    el.style.left = (10 + Math.random() * 80) + '%'; el.style.animationDelay = (i * 0.25) + 's';
+    el.innerHTML = `<b>${CHEER[k]}</b>${i === 0 && by ? `<span>${esc(by)}</span>` : ''}`;
+    box.append(el); setTimeout(() => el.remove(), 4000);
+  }
+  if (!document.hidden) cheerSound(k);
+}
+function cheerSound(k) {
+  const c = ctxNow(), t0 = c.currentTime + 0.02;
+  const out = c.createGain(); out.gain.value = Math.min(0.6, 0.4 * effVol()); out.connect(c.destination);
+  const noise = (dur) => { const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; return s; };
+  const env = (node, t, a, d, peak) => { const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(out); return g; };
+  if (k === 'clap') { // เสียงปรบมือหลายคน
+    for (let i = 0; i < 28; i++) { const t = t0 + Math.random() * 1.6, s = noise(0.08), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1600; f.Q.value = 1.2; s.connect(f); env(f, t, 0.002, 0.07, 0.5 + Math.random() * 0.5); s.start(t); s.stop(t + 0.1); }
+  } else if (k === 'party') { // แตรปาร์ตี้
+    const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(320, t0); o.frequency.exponentialRampToValueAtTime(880, t0 + 0.35); o.frequency.setValueAtTime(880, t0 + 0.6);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; o.connect(f); env(f, t0, 0.03, 0.75, 0.35); o.start(t0); o.stop(t0 + 0.9);
+    for (let i = 0; i < 10; i++) { const t = t0 + 0.05 + Math.random() * 0.5, s = noise(0.05); env(s, t, 0.001, 0.05, 0.3); s.start(t); s.stop(t + 0.06); }
+  } else if (k === 'laugh') { // ฮ่า ๆ ๆ
+    for (let i = 0; i < 5; i++) { const t = t0 + i * 0.17, o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(260 - i * 12, t); const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 850; f.Q.value = 3; o.connect(f); env(f, t, 0.02, 0.12, 0.9); o.start(t); o.stop(t + 0.16); }
+  } else if (k === 'love') { // กริ๊ง
+    [880, 1320, 1760].forEach((fr, i) => { const t = t0 + i * 0.09, o = c.createOscillator(); o.type = 'sine'; o.frequency.value = fr; env(o, t, 0.005, 0.9, 0.35); o.start(t); o.stop(t + 1); });
+  }
+}
+// ---------- ลิงก์เพื่อน (เฉพาะเจ้าของ) ----------
+async function loadFriends(list) {
+  try { renderFriends(list || await gs('friendList', S.adminKey)); } catch (e) { $('fList').innerHTML = `<div class="st er">${esc(e.message || e)}</div>`; }
+}
+function renderFriends(list) {
+  S.friends = list;
+  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
+    <div class="fa"><button data-fc="${i}">คัดลอก</button><button data-fq="${i}">QR</button><button data-ft="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-fd="${i}">ลบ</button></div></div>`).join('')
+    : '<div class="st">ยังไม่มีลิงก์เพื่อน</div>';
+}
+$('fAdd').addEventListener('click', async () => {
+  const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อเพื่อนก่อน'); return; }
+  try { renderFriends(await gs('friendAdd', S.adminKey, n)); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + ' แล้ว กด “คัดลอก” แล้วส่งให้เพื่อนทาง LINE ได้เลย', 4000); }
+  catch (e) { toast(e.message || String(e), 4000); }
+});
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  try { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch { return false; }
+}
+$('fList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const f = S.friends[+(b.dataset.fc ?? b.dataset.fq ?? b.dataset.ft ?? b.dataset.fd)]; if (!f) return;
+  try {
+    if (b.dataset.fc) toast(await copyText(f.link) ? 'คัดลอกลิงก์ของ ' + f.name + ' แล้ว' : 'คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง', 3000);
+    else if (b.dataset.fq) showLinkQr('ลิงก์ของ ' + f.name, f.link, 'ให้เพื่อนสแกนด้วยแท็บเล็ตหรือโทรศัพท์ที่จะใช้เปิดเพลง ลิงก์นี้เปิดเพลงได้ อย่าแชร์ในกลุ่มใหญ่');
+    else if (b.dataset.ft) renderFriends(await gs('friendSet', S.adminKey, f.id, !f.on));
+    else if (b.dataset.fd) { if (confirmDel(f)) renderFriends(await gs('friendDel', S.adminKey, f.id)); }
+  } catch (err) { toast(err.message || String(err), 4000); }
+});
+function confirmDel(f) { if (S.delArm === f.id) { S.delArm = null; return true; } S.delArm = f.id; toast('กด “ลบ” อีกครั้งเพื่อยืนยัน ลิงก์ของ ' + f.name + ' จะใช้ไม่ได้อีก', 4000); setTimeout(() => { if (S.delArm === f.id) S.delArm = null; }, 5000); return false; }
+function showLinkQr(title, url, text) {
+  $('dlgQr').classList.remove('hide');
+  $('qrTitle').textContent = title; $('qrText').textContent = text; $('qrPinBox').classList.add('hide'); $('qrUrl').textContent = url;
+  $('qrGuest').parentElement.classList.add('hide'); $('bNewPin').classList.add('hide');
+  const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+  $('qrImg').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+}
 $('optAnn').addEventListener('change', () => { cfg.ann = $('optAnn').checked; saveCfg(); });
 function idle() {
   S.playing = false; S.cur = null; S.kar = null; $('bRep').classList.add('hide');
@@ -532,7 +666,7 @@ async function playYt(it) {
           } });
       });
     } else S.yt.loadVideoById(it.vid);
-    S.yt.setVolume(Math.round(Math.min(1, S.vol / 1.5) * 100));
+    S.yt.setVolume(Math.round(Math.min(1, effVol() / 1.5) * 100));
     clearTimeout(S.ytNudge);
     S.ytNudge = setTimeout(() => { if (S.yton && S.yt.getPlayerState?.() !== 1) toast('ถ้าวิดีโอยังไม่เริ่ม แตะที่วิดีโอหนึ่งครั้ง', 5000); }, 4000);
     afterQueue();
@@ -611,7 +745,7 @@ async function playVcd(v) {
     $('gKey').classList.remove('hide'); $('gSpd').classList.add('hide');
     S.kar = null; S.lyrLines = null;
     S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) next(); } });
-    S.vcd.volume = S.vol;
+    S.vcd.volume = effVol();
     const memo = S.cur && S.vocals && S.vocals[S.cur.code];
     S.ch = memo || cfg.ch || 'st';
     if (memo) toast(CH_LABEL[memo] + ' · ตามที่จำไว้ของเพลงนี้', 3000);
@@ -853,7 +987,15 @@ $('kUp').addEventListener('click', () => { S.key = Math.min(12, S.key + 1); appl
 $('kDn').addEventListener('click', () => { S.key = Math.max(-12, S.key - 1); applyKey(); });
 $('sUp').addEventListener('click', () => { S.speed = Math.min(1.5, +(S.speed + 0.05).toFixed(2)); applySpeed(); });
 $('sDn').addEventListener('click', () => { S.speed = Math.max(0.5, +(S.speed - 0.05).toFixed(2)); applySpeed(); });
-$('vol').addEventListener('input', (e) => { S.vol = +e.target.value; if (S.gain) S.gain.gain.value = S.vol; if (S.vcd) S.vcd.volume = S.vol; if (S.yt) try { S.yt.setVolume(Math.round(Math.min(1, S.vol / 1.5) * 100)); } catch {} });
+$('vol').addEventListener('input', (e) => { S.vol = +e.target.value; applyVol(); });
+// ความดังจริง = ที่ตั้งไว้ แต่ไม่เกินเพดานช่วงเวลาเงียบ
+function effVol() { return S.quietNow ? Math.min(S.vol, +cfg.qVol * 1.5) : S.vol; }
+function applyVol() {
+  const v = effVol();
+  if (S.gain) S.gain.gain.value = v;
+  if (S.vcd) S.vcd.volume = v;
+  if (S.yt) try { S.yt.setVolume(Math.round(Math.min(1, v / 1.5) * 100)); } catch {}
+}
 $('seek').addEventListener('input', (e) => {
   if (S.yton && S.yt) { const d = S.yt.getDuration?.() || 0; if (d) S.yt.seekTo(e.target.value / 100 * d, true); return; }
   if (S.vcd && S.vcdDur) { const maxT = S.vcdDur * S.vcdLoaded / (S.vcdSize || 1) - 2; vcdSeek(S.vcd, Math.max(0, Math.min(maxT, e.target.value / 100 * S.vcdDur))); return; }
@@ -1031,6 +1173,7 @@ $('list').addEventListener('click', async (e) => {
 let qrMode = 'guest';
 async function showQr() {
   $('dlgQr').classList.remove('hide');
+  $('qrGuest').parentElement.classList.remove('hide'); $('bNewPin').classList.remove('hide');
   $('qrGuest').setAttribute('aria-pressed', qrMode === 'guest'); $('qrCtl').setAttribute('aria-pressed', qrMode === 'ctl');
   $('qrPinBox').classList.toggle('hide', qrMode === 'ctl');
   $('qrTitle').textContent = qrMode === 'ctl' ? 'QR ผู้ควบคุม' : 'สแกนเพื่อจองเพลง';

@@ -46,6 +46,12 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .ctl button{flex:1;font-weight:600;padding:0 4px;font-size:14px;line-height:1.15;min-height:52px}
 .ctl button.on{background:var(--cool);color:#00202a}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:92%;z-index:5}
+.cheerrow{display:flex;gap:6px;margin-top:10px}
+.cheerrow button{flex:1;font-size:22px;min-height:46px;background:#0005}
+.cheerrow button:disabled{opacity:.4}
+.qnote{margin-top:8px;color:var(--cool);font-size:14px}
+.star{background:transparent;color:var(--dim);font-size:20px;min-width:40px;padding:0}
+.star.on{color:var(--hot)}
 .keyrow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .keyrow span{color:var(--dim);font-size:14px}
 .keyrow b{min-width:44px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
@@ -63,6 +69,8 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 <header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div></header>
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
   <div class="keyrow hide" id="keyRow"><span>คีย์</span><button id="kDn" aria-label="ลดคีย์">♭ ลด</button><b id="kVal">0</b><button id="kUp" aria-label="เพิ่มคีย์">♯ เพิ่ม</button></div>
+  <div class="cheerrow" id="cheerRow"><button data-ck="clap" aria-label="ปรบมือ">👏</button><button data-ck="party" aria-label="เฮ">🎉</button><button data-ck="laugh" aria-label="หัวเราะ">😂</button><button data-ck="love" aria-label="หัวใจ">❤️</button></div>
+  <div class="qnote hide" id="quietNote">🌙 เวลาเงียบ ลดความดังแล้ว</div>
   <button id="repBtn" class="rep hide">⚠ แจ้งเพลงนี้เสีย</button>
   <div id="repBox" class="hide"><div class="reps" id="repOpts"><button>ภาพแตก / กระตุก</button><button>เสียงแตก / ไม่มีเสียง</button><button>ปิดเสียงร้องไม่ได้</button><button>เปิดไม่ได้ / ค้าง</button><button>เนื้อร้องไม่ตรง</button><button>อื่น ๆ</button></div>
   <div class="inl"><input id="repNote" type="text" maxlength="200" placeholder="รายละเอียด (ไม่บังคับ)"><button id="repCancel">ยกเลิก</button></div></div>
@@ -87,12 +95,32 @@ function toast(m, ms = 2500) { const t = $('toast'); t.textContent = m; t.classL
 try { $('name').value = localStorage.getItem('kk.name') || ''; } catch {}
 $('name').addEventListener('change', () => { try { localStorage.setItem('kk.name', $('name').value.trim()); } catch {} });
 const myName = () => $('name').value.trim() || 'แขก';
+// ⭐ เพลงโปรด: เก็บในโทรศัพท์เครื่องนี้ ไม่ต้องล็อกอิน
+let FAV = []; try { FAV = JSON.parse(localStorage.getItem('kk.fav') || '[]'); } catch {}
+const favKey = (x) => x.src === 'yt' ? 'YT:' + x.vid : String(x.code);
+const isFav = (x) => FAV.some(f => favKey(f) === favKey(x));
+function toggleFav(x) {
+  if (isFav(x)) FAV = FAV.filter(f => favKey(f) !== favKey(x));
+  else FAV.unshift({ code: x.code, title: x.title, artist: x.artist || '', src: x.src || 'drive', vid: x.vid || '' });
+  FAV = FAV.slice(0, 200);
+  try { localStorage.setItem('kk.fav', JSON.stringify(FAV)); } catch {}
+}
+const starBtn = (x, ref) => `<button class="star${isFav(x) ? ' on' : ''}" data-fav="${ref}" aria-label="เพลงโปรด">${isFav(x) ? '★' : '☆'}</button>`;
+function itemOf(ref) {
+  const [k, i] = ref.split(':');
+  if (k === 'song') { const s = R.songs[+i]; return { code: s[0], title: s[1], artist: s[2], src: 'drive' }; }
+  if (k === 'yt') { const r = R.yt[+i]; return { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur }; }
+  if (k === 'fav') return FAV[+i];
+  return R.hit[k][+i];
+}
 
 function apply(st) {
   if (!st) return;
   R.ver = st.ver; R.queue = st.queue || []; R.now = st.now;
   $('now').textContent = R.now ? R.now.title + (R.now.by ? ' · ' + R.now.by : '') : '—';
   $('repBtn').classList.toggle('hide', !R.now);
+  $('quietNote').classList.toggle('hide', !(st.status && st.status.quiet));
+  if (st.status && st.status.quiet) $('quietNote').textContent = '🌙 เวลาเงียบ ลดความดังแล้ว' + (st.status.noAdd && !R.admin ? ' · งดรับจองเพลงเพิ่ม' : '');
   if (!R.now || (R.repFor && R.repFor !== R.now.code)) { $('repBox').classList.add('hide'); R.repFor = null; }
   $('qc').textContent = R.queue.length;
   if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
@@ -115,16 +143,16 @@ function render() {
     return;
   }
   if (R.view === 'hit') {
-    const t = R.hit;
-    if (!t) { L.innerHTML = '<div class="empty">กำลังโหลด…</div>'; return; }
-    const row = (r, i, k) => `<div class="row"><div><div class="t1">${r.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(r.title || r.code)}</div><div class="a1">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div><div class="acts"><button class="pri" data-hadd="${k}:${i}">จอง</button></div></div>`;
-    L.innerHTML = (t.top.length ? '<div class="sec">ร้องบ่อย</div>' + t.top.map((r, i) => row(r, i, 'top')).join('') : '')
+    const t = R.hit || { top: [], recent: [] };
+    const row = (r, i, k) => `<div class="row"><div><div class="t1">${r.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(r.title || r.code)}</div><div class="a1">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div><div class="acts">${starBtn(r, k + ':' + i)}<button class="pri" data-hadd="${k}:${i}">จอง</button></div></div>`;
+    L.innerHTML = (FAV.length ? '<div class="sec">⭐ เพลงโปรดของฉัน</div>' + FAV.map((r, i) => row(r, i, 'fav')).join('') : '<div class="sec">⭐ เพลงโปรดของฉัน</div><div class="empty">กด ☆ ข้างเพลงที่ชอบ แล้วจะมาอยู่ตรงนี้</div>')
+      + (t.top.length ? '<div class="sec">ร้องบ่อย</div>' + t.top.map((r, i) => row(r, i, 'top')).join('') : '')
       + (t.recent.length ? '<div class="sec">ร้องล่าสุด</div>' + t.recent.map((r, i) => row(r, i, 'recent')).join('') : '')
-      || '<div class="empty">ยังไม่มีประวัติการร้อง</div>';
+      + (!R.hit ? '<div class="empty">กำลังโหลด…</div>' : '');
     return;
   }
   if (R.view === 'yt') {
-    L.innerHTML = R.yt.length ? R.yt.map((r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts"><button class="pri" data-yadd="${i}">จอง</button></div></div>`).join('')
+    L.innerHTML = R.yt.length ? R.yt.map((r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts">${starBtn({ src: 'yt', vid: r.vid }, 'yt:' + i)}<button class="pri" data-yadd="${i}">จอง</button></div></div>`).join('')
       : '<div class="empty">พิมพ์ชื่อเพลงแล้วกด “ค้นหา”<br>หรือแชร์ลิงก์จากแอป YouTube มาวางในช่องค้นหา</div>';
     return;
   }
@@ -136,7 +164,7 @@ function render() {
     const w = q.split(/\s+/);
     for (let i = 0; i < R.songs.length && out.length < 150; i++) if (w.every(x => R.hay[i].includes(x))) out.push(i);
   }
-  L.innerHTML = out.length ? out.map(i => { const s = R.songs[i]; return `<div class="row"><div><div class="t1">${esc(s[1])}</div><div class="a1">${esc(s[0])} · ${esc(s[2])}${s[3] && s[3] !== s[2] ? ' · ' + esc(s[3]) : ''}</div></div><div class="acts"><button class="pri" data-add="${i}">จอง</button></div></div>`; }).join('')
+  L.innerHTML = out.length ? out.map(i => { const s = R.songs[i]; return `<div class="row"><div><div class="t1">${esc(s[1])}</div><div class="a1">${esc(s[0])} · ${esc(s[2])}${s[3] && s[3] !== s[2] ? ' · ' + esc(s[3]) : ''}</div></div><div class="acts">${starBtn({ code: s[0], src: 'drive' }, 'song:' + i)}<button class="pri" data-add="${i}">จอง</button></div></div>`; }).join('')
     + (!q ? '<div class="empty">พิมพ์ค้นหาเพื่อดูเพลงอื่น</div>' : '')
     : '<div class="empty">ไม่พบเพลงในคลัง ลองแท็บ YouTube</div>';
 }
@@ -175,6 +203,11 @@ async function ytFind() {
 }
 $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fav) {
+    const x = itemOf(b.dataset.fav); if (!x) return;
+    const was = isFav(x); toggleFav(x); render(); toast(was ? 'เอาออกจากเพลงโปรดแล้ว' : '⭐ เพิ่มในเพลงโปรดแล้ว (ดูได้ที่แท็บ ฮิต)', 2000);
+    return;
+  }
   b.disabled = true;
   try {
     if (b.dataset.add) {
@@ -186,12 +219,19 @@ $('list').addEventListener('click', async (e) => {
       apply(await run('qAdd', R.cred, { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur, by: myName() }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.hadd) {
-      const [k, i] = b.dataset.hadd.split(':'); const r = R.hit[k][+i];
+      const r = itemOf(b.dataset.hadd);
       apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName() } : { code: r.code, title: r.title, artist: r.artist, by: myName() }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.op) apply(await run('qOp', R.cred, b.dataset.q, b.dataset.op));
   } catch (err) { toast(err.message || String(err), 4000); }
   finally { b.disabled = false; }
+});
+// เสียงเชียร์ (กดได้ทุกคน เว้นช่วง 2 วินาที)
+$('cheerRow').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const all = [...$('cheerRow').children]; all.forEach(x => x.disabled = true);
+  setTimeout(() => all.forEach(x => x.disabled = false), 2000);
+  try { apply(await run('qCheer', R.cred, b.dataset.ck, myName())); toast(b.textContent + ' ส่งไปที่จอแล้ว', 1200); } catch (err) { toast(err.message || String(err), 3000); }
 });
 async function cmd(c, label) {
   try { apply(await run('qCmd', R.cred, c)); toast(label); } catch (e) { toast(e.message || String(e), 4000); }
