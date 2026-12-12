@@ -375,6 +375,78 @@ function ytSearch(cred, q, karaoke) {
   cache.put(ck, JSON.stringify(out), 21600);
   return out;
 }
+/** รหัสเพลย์ลิสต์จากลิงก์ (…?list=PLxxxx) */
+function ytListId_(s) {
+  s = String(s || '').trim();
+  const m = s.match(/[?&]list=([\w-]+)/);
+  if (m) return m[1];
+  return /^(PL|UU|OL|FL|LL)[\w-]{10,}$/.test(s) ? s : '';
+}
+/**
+ * ดึงรายการเพลงจากเพลย์ลิสต์ YouTube (ต้องเป็น "สาธารณะ" หรือ "ไม่เป็นสาธารณะ")
+ * ใช้โควตาน้อยมาก: 1 หน่วยต่อ 50 คลิป (ค้นหา 1 ครั้งใช้ 100 หน่วย) เก็บผลซ้ำไว้ 30 นาที
+ */
+function ytPlaylist(cred, url) {
+  requireRoom_(cred);
+  const id = ytListId_(url);
+  if (!id) throw new Error('ไม่พบรหัสเพลย์ลิสต์ในลิงก์ (ลิงก์ต้องมี list=…)');
+  if (/^RD/.test(id)) throw new Error('เพลย์ลิสต์แบบ "มิกซ์" ที่ YouTube สร้างให้อัตโนมัติ ดึงรายการไม่ได้ ให้กดบันทึกคลิปลงเพลย์ลิสต์ของตัวเองก่อน');
+  const cache = CacheService.getScriptCache(), ck = 'ypl_' + id;
+  const hit = getBig_(cache, ck);
+  if (hit) return hit;
+  let title = '', units = 0;
+  try { const pl = YouTube.Playlists.list('snippet', { id: id }); units++; if (pl.items && pl.items[0]) title = decodeHtml_(pl.items[0].snippet.title); } catch (e) { }
+  const items = []; let token = '';
+  try {
+    do {
+      const res = YouTube.PlaylistItems.list('snippet,contentDetails', { playlistId: id, maxResults: 50, pageToken: token || undefined });
+      units++;
+      (res.items || []).forEach(function (it) {
+        const vid = it.contentDetails && it.contentDetails.videoId, sn = it.snippet || {};
+        if (!vid || /^(Deleted|Private) video$/.test(sn.title || '')) return;
+        items.push({ vid: vid, title: decodeHtml_(sn.title), artist: decodeHtml_(sn.videoOwnerChannelTitle || '').replace(/ - Topic$/, ''),
+          thumb: (sn.thumbnails && (sn.thumbnails.medium || sn.thumbnails.default) || {}).url || '', dur: '' });
+      });
+      token = res.nextPageToken || '';
+    } while (token && items.length < 200);
+  } catch (e) {
+    if (/quota/i.test(String(e))) throw new Error('โควตา YouTube ของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.)');
+    throw new Error('เปิดเพลย์ลิสต์นี้ไม่ได้ ตรวจว่าตั้งค่าเป็น "สาธารณะ" หรือ "ไม่เป็นสาธารณะ" (แบบ "ส่วนตัว" ดึงไม่ได้)');
+  }
+  // ความยาว และคลิปที่เจ้าของไม่ให้เล่นนอก YouTube (ข้ามไปเลย)
+  for (let i = 0; i < items.length; i += 50) {
+    const part = items.slice(i, i + 50);
+    try {
+      const v = YouTube.Videos.list('contentDetails,status', { id: part.map(function (x) { return x.vid; }).join(',') });
+      units++;
+      const info = {};
+      (v.items || []).forEach(function (x) { info[x.id] = x; });
+      part.forEach(function (x) { const d = info[x.vid]; if (d) { x.dur = isoDur_(d.contentDetails.duration); if (d.status && d.status.embeddable === false) x.noEmbed = true; } });
+    } catch (e) { }
+  }
+  ytAdd_(units);
+  const out = { id: id, title: title, items: items.filter(function (x) { return !x.noEmbed; }), blocked: items.filter(function (x) { return x.noEmbed; }).length };
+  try { putBig_(cache, ck, out, 1800); } catch (e) { }
+  return out;
+}
+/** จองหลายเพลงพร้อมกัน (เพลย์ลิสต์ YouTube) — ผู้ควบคุมได้สูงสุด 200 เพลง แขก 20 เพลงต่อครั้ง ข้ามเพลงที่อยู่ในคิวแล้ว */
+function qAddMany(cred, items, by) {
+  const r = requireRoom_(cred), role = r.role;
+  items = (items || []).slice(0, role === 'admin' ? 200 : 20);
+  return withLock_(function () {
+    const st = loadQ_(r.room);
+    if (role === 'guest' && st.status && st.status.noAdd) throw new Error('ตอนนี้เป็นเวลาเงียบ งดรับจองเพลงเพิ่มครับ');
+    let added = 0, skipped = 0;
+    items.forEach(function (it) {
+      const vid = String(it.vid || '').replace(/[^\w-]/g, '').slice(0, 20);
+      if (vid.length !== 11 || st.queue.length >= 300 || st.queue.some(function (x) { return x.vid === vid; })) { skipped++; return; }
+      st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'yt', code: 'YT:' + vid, vid: vid, title: String(it.title || '').slice(0, 150),
+        artist: String(it.artist || '').slice(0, 120), dur: String(it.dur || '').slice(0, 10), by: String(by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30) });
+      added++;
+    });
+    return { added: added, skipped: skipped, state: publicState_(saveQ_(st), role) };
+  });
+}
 /** ข้อมูลคลิปจากลิงก์ (ไม่ใช้โควตา) */
 function ytInfo(cred, url) {
   requireRoom_(cred);
@@ -462,12 +534,17 @@ function qAdd(cred, item) {
     return publicState_(saveQ_(st), role);
   });
 }
-/** op: up | down | top | del */
+/** op: up | down | top | del | shuffle (สุ่มลำดับทั้งคิว) | clear (ล้างคิว) */
 function qOp(cred, qid, op) {
   const r = requireRoom_(cred), role = r.role;
   if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุมที่จัดลำดับคิวได้');
   return withLock_(function () {
     const st = loadQ_(r.room);
+    if (op === 'shuffle') {
+      for (let k = st.queue.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); const t = st.queue[k]; st.queue[k] = st.queue[j]; st.queue[j] = t; }
+      return publicState_(saveQ_(st), role);
+    }
+    if (op === 'clear') { st.queue = []; return publicState_(saveQ_(st), role); }
     const i = st.queue.findIndex(function (x) { return x.qid === qid; });
     if (i >= 0) {
       const x = st.queue.splice(i, 1)[0];

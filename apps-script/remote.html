@@ -137,9 +137,10 @@ function apply(st) {
 function render() {
   const L = $('list');
   if (R.view === 'queue') {
-    L.innerHTML = R.queue.length ? R.queue.map((x, i) => `<div class="row"><div><div class="t1"><span class="n">${i + 1}</span>${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div><div class="a1">${esc(x.artist)}${x.by ? ' · <span class="by">' + esc(x.by) + '</span>' : ''}</div></div>
+    const tools = R.admin && R.queue.length > 1 ? '<div class="inl" style="padding:4px 8px 6px"><button data-op="shuffle" style="flex:1">🔀 สุ่มลำดับ</button><button data-op="clear" style="flex:1">🗑 ล้างคิว</button></div>' : '';
+    L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="row"><div><div class="t1"><span class="n">${i + 1}</span>${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div><div class="a1">${esc(x.artist)}${x.by ? ' · <span class="by">' + esc(x.by) + '</span>' : ''}</div></div>
       ${R.admin ? `<div class="acts"><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></div>` : '<span></span>'}</div>`).join('')
-      : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>';
+      : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>');
     return;
   }
   if (R.view === 'hit') {
@@ -152,7 +153,8 @@ function render() {
     return;
   }
   if (R.view === 'yt') {
-    L.innerHTML = R.yt.length ? R.yt.map((r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts">${starBtn({ src: 'yt', vid: r.vid }, 'yt:' + i)}<button class="pri" data-yadd="${i}">จอง</button></div></div>`).join('')
+    const pl = R.pl ? `<div class="sec">📃 ${esc(R.pl.title)} · ${R.pl.n} เพลง</div><div style="padding:0 8px 8px"><button class="pri" data-yall="1" style="width:100%">จองทั้งหมด${!R.admin && R.pl.n > 20 ? ' (แขกจองได้ครั้งละ 20 เพลงแรก)' : ''}</button></div>` : '';
+    L.innerHTML = R.yt.length ? pl + R.yt.map((r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts">${starBtn({ src: 'yt', vid: r.vid }, 'yt:' + i)}<button class="pri" data-yadd="${i}">จอง</button></div></div>`).join('')
       : '<div class="empty">พิมพ์ชื่อเพลงแล้วกด “ค้นหา”<br>หรือแชร์ลิงก์จากแอป YouTube มาวางในช่องค้นหา</div>';
     return;
   }
@@ -173,13 +175,13 @@ function setView(v) {
   $('tS').setAttribute('aria-pressed', v === 'songs'); $('tY').setAttribute('aria-pressed', v === 'yt'); $('tQ').setAttribute('aria-pressed', v === 'queue'); $('tH').setAttribute('aria-pressed', v === 'hit');
   if (v === 'hit') loadHit();
   $('go').classList.toggle('hide', v !== 'yt'); $('karaBox').classList.toggle('hide', v !== 'yt');
-  $('q').placeholder = v === 'yt' ? 'ค้นหาใน YouTube หรือวางลิงก์' : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
+  $('q').placeholder = v === 'yt' ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์' : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
   render();
 }
 let qt;
 $('q').addEventListener('input', () => {
   if (R.view === 'queue' || R.view === 'hit') setView('songs');
-  if (R.view === 'yt') { if (ytIdOf($('q').value)) ytFind(); return; }
+  if (R.view === 'yt') { if (ytIdOf($('q').value) || /[?&]list=[\w-]+/.test($('q').value)) ytFind(); return; }
   clearTimeout(qt); qt = setTimeout(render, 150);
 });
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && R.view === 'yt') { e.preventDefault(); ytFind(); } });
@@ -197,7 +199,11 @@ async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
   $('list').innerHTML = '<div class="empty">กำลังค้นหา…</div>';
   try {
-    R.yt = ytIdOf(q) ? [await run('ytInfo', R.cred, q)] : await run('ytSearch', R.cred, q, $('kara').checked);
+    R.pl = null;
+    if (/[?&]list=[\w-]+/.test(q)) { // เพลย์ลิสต์ YouTube
+      const r = await run('ytPlaylist', R.cred, q);
+      R.yt = r.items; R.pl = { title: r.title || 'เพลย์ลิสต์ YouTube', n: r.items.length };
+    } else R.yt = ytIdOf(q) ? [await run('ytInfo', R.cred, q)] : await run('ytSearch', R.cred, q, $('kara').checked);
     render();
   } catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
@@ -210,7 +216,10 @@ $('list').addEventListener('click', async (e) => {
   }
   b.disabled = true;
   try {
-    if (b.dataset.add) {
+    if (b.dataset.yall) {
+      const r = await run('qAddMany', R.cred, R.yt, myName());
+      apply(r.state); toast(`จองแล้ว ${r.added} เพลง` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : ''), 3500);
+    } else if (b.dataset.add) {
       const s = R.songs[+b.dataset.add];
       apply(await run('qAdd', R.cred, { code: s[0], title: s[1], artist: s[2], by: myName() }));
       toast(`จองแล้ว: ${s[1]} (ลำดับที่ ${R.queue.length})`);
@@ -222,7 +231,11 @@ $('list').addEventListener('click', async (e) => {
       const r = itemOf(b.dataset.hadd);
       apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName() } : { code: r.code, title: r.title, artist: r.artist, by: myName() }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
-    } else if (b.dataset.op) apply(await run('qOp', R.cred, b.dataset.q, b.dataset.op));
+    } else if (b.dataset.op === 'clear') {
+      if (R.clearArm) { R.clearArm = false; apply(await run('qOp', R.cred, '', 'clear')); toast('ล้างคิวแล้ว'); }
+      else { R.clearArm = true; toast('กด “ล้างคิว” อีกครั้งเพื่อยืนยัน', 3000); setTimeout(() => { R.clearArm = false; }, 4000); }
+    } else if (b.dataset.op === 'shuffle') { apply(await run('qOp', R.cred, '', 'shuffle')); toast('สุ่มลำดับคิวแล้ว'); }
+    else if (b.dataset.op) apply(await run('qOp', R.cred, b.dataset.q, b.dataset.op));
   } catch (err) { toast(err.message || String(err), 4000); }
   finally { b.disabled = false; }
 });

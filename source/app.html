@@ -105,6 +105,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:clamp(34px,5.6vw,84px)}
 #dlgQr,#dlgRep{z-index:11}
+.qtools{display:flex;gap:6px;padding:0 8px 6px}.qtools button{flex:1;font-size:14px}
 .tune1{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;margin-top:8px}
 .frow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
 .frow .fl{font-size:12px;color:var(--dim);overflow-wrap:anywhere;user-select:all}
@@ -944,10 +945,14 @@ async function playYt(it) {
 async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
   const L = $('list');
-  const vid = ytIdOf(q);
+  const vid = ytIdOf(q), isList = /[?&]list=[\w-]+/.test(q);
   L.innerHTML = '<div class="empty">กำลังค้นหา…</div>';
+  S.ytPl = null;
   try {
-    if (vid) {
+    if (isList && GAS) { // เพลย์ลิสต์ YouTube
+      const r = await gs('ytPlaylist', { key: S.adminKey }, q);
+      S.ytRes = r.items; S.ytPl = { title: r.title || 'เพลย์ลิสต์ YouTube', n: r.items.length, blocked: r.blocked || 0 };
+    } else if (vid) {
       const r = GAS ? await gs('ytInfo', { key: S.adminKey }, q) : { vid, title: 'YouTube ' + vid, artist: '', thumb: '', dur: '' };
       S.ytRes = [r];
     } else {
@@ -1364,7 +1369,7 @@ function setTab() {
   $('tabSongs').setAttribute('aria-pressed', S.view === 'songs'); $('tabYt').setAttribute('aria-pressed', S.view === 'yt'); $('tabQueue').setAttribute('aria-pressed', S.view === 'queue'); $('tabTop').setAttribute('aria-pressed', S.view === 'top');
   const yt = S.view === 'yt';
   $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS);
-  $('q').placeholder = yt ? (GAS ? 'ค้นหาใน YouTube หรือวางลิงก์ แล้วกด Enter' : 'วางลิงก์ YouTube แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
+  $('q').placeholder = yt ? (GAS ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
 }
 function songRow(s, i) {
   const sub = [s.artist, s.album && s.album !== s.artist ? s.album : '', s.sub].filter(Boolean).join(' · ');
@@ -1384,6 +1389,7 @@ function render() {
   const L = $('list');
   if (S.view === 'queue') {
     L.innerHTML = (S.cur ? `<div class="nowbox">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
+      (S.queue.length > 1 ? `<div class="qtools"><button data-op="shuffle">🔀 สุ่มลำดับ</button><button data-op="clear">🗑 ล้างคิว</button></div>` : '') +
       (S.queue.length ? S.queue.map(queueRow).join('') : '<div class="empty">คิวว่าง</div>');
     return;
   }
@@ -1396,7 +1402,8 @@ function render() {
     return;
   }
   if (S.view === 'yt') {
-    L.innerHTML = S.ytRes.length ? S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : 'วางลิงก์ YouTube แล้วกด Enter'}</div>`;
+    const pl = S.ytPl ? `<div class="nowbox">📃 <b>${esc(S.ytPl.title)}</b> · ${S.ytPl.n} เพลง${S.ytPl.blocked ? ` (ข้าม ${S.ytPl.blocked} คลิปที่เจ้าของไม่ให้เล่นนอก YouTube)` : ''}<div style="margin-top:8px"><button class="pri" data-yall="1">➕ เพิ่มทั้งหมดเข้าคิว</button></div></div>` : '';
+    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : 'วางลิงก์ YouTube แล้วกด Enter'}</div>`;
     return;
   }
   if (!S.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีคลังเพลง กด “ตั้งค่า”</div>'; return; }
@@ -1417,7 +1424,11 @@ $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   ctxNow(); S.started = true;
   try {
-    if (b.dataset.yadd) { const r = S.ytRes[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
+    if (b.dataset.yall) {
+      const r = await gs('qAddMany', { key: S.adminKey }, S.ytRes, 'แท็บเล็ต');
+      applyState(r.state); toast(`เพิ่ม ${r.added} เพลงเข้าคิวแล้ว` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : '') + ' · จัดลำดับได้ที่แท็บ คิว', 4000);
+    }
+    else if (b.dataset.yadd) { const r = S.ytRes[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
     else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: 'แท็บเล็ต' }; if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
     else if (b.dataset.tadd || b.dataset.tnow) {
       const [kind, i] = (b.dataset.tadd || b.dataset.tnow).split(':'); const r = S.top[kind][+i];
@@ -1433,7 +1444,12 @@ $('list').addEventListener('click', async (e) => {
     else if (b.dataset.add) { const s = shown[+b.dataset.add]; if (!s.ok) return toast('เพลงนี้ยังไม่มีไฟล์'); await Q.add(s); toast('เพิ่มเข้าคิว: ' + s.title); }
     else if (b.dataset.now) { const s = shown[+b.dataset.now]; if (!s.ok) return toast('เพลงนี้ยังไม่มีไฟล์'); playNow(s); }
     else if (b.dataset.op) {
-      if (b.dataset.op === 'del') await Q.op(b.dataset.q, 'del'); else await Q.op(b.dataset.q, b.dataset.op);
+      if (b.dataset.op === 'clear') {
+        if (S.clearArm) { S.clearArm = false; await Q.op('', 'clear'); toast('ล้างคิวแล้ว'); }
+        else { S.clearArm = true; toast('กด “ล้างคิว” อีกครั้งเพื่อยืนยัน', 3000); setTimeout(() => { S.clearArm = false; }, 4000); }
+      }
+      else if (b.dataset.op === 'shuffle') { await Q.op('', 'shuffle'); toast('สุ่มลำดับคิวแล้ว'); }
+      else await Q.op(b.dataset.q, b.dataset.op);
     }
   } catch (err) { toast('ทำรายการไม่ได้: ' + (err.message || err)); }
 });
