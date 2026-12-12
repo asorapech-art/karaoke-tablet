@@ -429,7 +429,7 @@ function ytPlaylist(cred, url) {
   try { putBig_(cache, ck, out, 1800); } catch (e) { }
   return out;
 }
-/** จองหลายเพลงพร้อมกัน (เพลย์ลิสต์ YouTube) — ผู้ควบคุมได้สูงสุด 200 เพลง แขก 20 เพลงต่อครั้ง ข้ามเพลงที่อยู่ในคิวแล้ว */
+/** จองหลายเพลงพร้อมกัน (เพลย์ลิสต์ YouTube / เพลย์ลิสต์ในแอป) — ผู้ควบคุมได้สูงสุด 200 เพลง แขก 20 เพลงต่อครั้ง ข้ามเพลงที่อยู่ในคิวแล้ว */
 function qAddMany(cred, items, by) {
   const r = requireRoom_(cred), role = r.role;
   items = (items || []).slice(0, role === 'admin' ? 200 : 20);
@@ -437,11 +437,19 @@ function qAddMany(cred, items, by) {
     const st = loadQ_(r.room);
     if (role === 'guest' && st.status && st.status.noAdd) throw new Error('ตอนนี้เป็นเวลาเงียบ งดรับจองเพลงเพิ่มครับ');
     let added = 0, skipped = 0;
+    const who = String(by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30);
     items.forEach(function (it) {
-      const vid = String(it.vid || '').replace(/[^\w-]/g, '').slice(0, 20);
-      if (vid.length !== 11 || st.queue.length >= 300 || st.queue.some(function (x) { return x.vid === vid; })) { skipped++; return; }
-      st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'yt', code: 'YT:' + vid, vid: vid, title: String(it.title || '').slice(0, 150),
-        artist: String(it.artist || '').slice(0, 120), dur: String(it.dur || '').slice(0, 10), by: String(by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30) });
+      if (st.queue.length >= 300) { skipped++; return; }
+      if (it.src === 'yt' || it.vid) {
+        const vid = String(it.vid || '').replace(/[^\w-]/g, '').slice(0, 20);
+        if (vid.length !== 11 || st.queue.some(function (x) { return x.vid === vid; })) { skipped++; return; }
+        st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'yt', code: 'YT:' + vid, vid: vid, title: String(it.title || '').slice(0, 150),
+          artist: String(it.artist || '').slice(0, 120), dur: String(it.dur || '').slice(0, 10), by: who });
+      } else {
+        const code = String(it.code || '').slice(0, 40);
+        if (!code || st.queue.some(function (x) { return !x.vid && x.code === code; })) { skipped++; return; }
+        st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'drive', code: code, title: String(it.title || '').slice(0, 150), artist: String(it.artist || '').slice(0, 120), by: who });
+      }
       added++;
     });
     return { added: added, skipped: skipped, state: publicState_(saveQ_(st), role) };
@@ -620,7 +628,8 @@ function qCheer(cred, k, by) {
 const LOG_TABS = {
   vocal: ['ช่องเสียงร้อง', ['รหัสเพลง', 'ช่องเสียง', 'ชื่อเพลง', 'แก้ล่าสุด'], 'A:A'],
   bad: ['เพลงเสีย', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'อาการ', 'รายละเอียด', 'ผู้แจ้ง', 'สถานะ'], 'B:B'],
-  hist: ['ประวัติการร้อง', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'ศิลปิน', 'ผู้จอง', 'แหล่ง', 'YouTube'], 'B:B']
+  hist: ['ประวัติการร้อง', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'ศิลปิน', 'ผู้จอง', 'แหล่ง', 'YouTube'], 'B:B'],
+  pl: ['เพลย์ลิสต์', ['รหัสลิสต์', 'ชื่อ', 'ห้อง', 'จำนวนเพลง', 'แก้ล่าสุด', 'ข้อมูล (อย่าแก้)'], 'A:A']
 };
 function logBook_() {
   const id = getProp_('LOG_SHEET');
@@ -730,6 +739,63 @@ function topSongs(cred) {
   }
   try { cache.put('top', JSON.stringify(out), 300); } catch (e) { /* ใหญ่เกิน ไม่เก็บ */ }
   return out;
+}
+// ---------------- เพลย์ลิสต์ในแอป (เก็บในชีต "คาราโอเกะ_บันทึก" แผ่น "เพลย์ลิสต์" แยกตามห้อง) ----------------
+function plClean_(items) {
+  return (items || []).slice(0, 300).map(function (it) {
+    return it.src === 'yt' || it.vid
+      ? { src: 'yt', vid: String(it.vid || '').replace(/[^\w-]/g, '').slice(0, 11), code: 'YT:' + String(it.vid || '').slice(0, 11), title: String(it.title || '').slice(0, 120), artist: String(it.artist || '').slice(0, 80), dur: String(it.dur || '').slice(0, 10) }
+      : { src: 'drive', code: String(it.code || '').slice(0, 40), title: String(it.title || '').slice(0, 120), artist: String(it.artist || '').slice(0, 80) };
+  }).filter(function (it) { return it.src === 'yt' ? it.vid.length === 11 : !!it.code; });
+}
+function plFind_(sh, room, id) {
+  const v = sh.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === id && String(v[i][2]) === room) return { row: i + 1, v: v[i] };
+  return null;
+}
+/** รายชื่อเพลย์ลิสต์ของห้อง (ทุกคนในห้องดูได้) */
+function plList(cred) {
+  const r = requireRoom_(cred);
+  if (!getProp_('LOG_SHEET')) return [];
+  const v = logTab_('pl').getDataRange().getValues(), out = [];
+  for (let i = 1; i < v.length; i++) if (String(v[i][2]) === r.room && v[i][0])
+    out.push({ id: String(v[i][0]), name: String(v[i][1]), n: +v[i][3] || 0, updated: v[i][4] instanceof Date ? v[i][4].getTime() : 0 });
+  return out.sort(function (a, b) { return b.updated - a.updated; });
+}
+function plGet(cred, id) {
+  const r = requireRoom_(cred);
+  const f = plFind_(logTab_('pl'), r.room, String(id));
+  if (!f) throw new Error('ไม่พบเพลย์ลิสต์นี้ (อาจถูกลบไปแล้ว)');
+  let items = []; try { items = JSON.parse(f.v[5] || '[]'); } catch (e) { }
+  return { id: String(f.v[0]), name: String(f.v[1]), items: items };
+}
+/** สร้างใหม่ (ไม่มี id) หรือบันทึกทับ — เฉพาะเครื่องเล่น/ผู้ควบคุม */
+function plSave(cred, pl) {
+  const r = requireRoom_(cred);
+  if (r.role !== 'admin') throw new Error('เฉพาะผู้ควบคุมที่สร้าง/แก้เพลย์ลิสต์ได้');
+  pl = pl || {};
+  const name = String(pl.name || '').trim().slice(0, 60) || 'เพลย์ลิสต์ใหม่';
+  const items = plClean_(pl.items);
+  const json = JSON.stringify(items);
+  if (json.length > 49000) throw new Error('เพลย์ลิสต์ยาวเกินไป (เก็บได้ประมาณ 250 เพลง)');
+  return withLock_(function () {
+    const sh = logTab_('pl');
+    let id = String(pl.id || '');
+    const f = id ? plFind_(sh, r.room, id) : null;
+    const row = [id, name, r.room, items.length, new Date(), json];
+    if (f) sh.getRange(f.row, 1, 1, 6).setValues([row]);
+    else { id = 'p' + Utilities.getUuid().replace(/-/g, '').slice(0, 8); row[0] = id; sh.appendRow(row); }
+    return { id: id, name: name, items: items, list: plList(cred) };
+  });
+}
+function plDel(cred, id) {
+  const r = requireRoom_(cred);
+  if (r.role !== 'admin') throw new Error('เฉพาะผู้ควบคุมที่ลบเพลย์ลิสต์ได้');
+  return withLock_(function () {
+    const sh = logTab_('pl'), f = plFind_(sh, r.room, String(id));
+    if (f) sh.deleteRow(f.row);
+    return plList(cred);
+  });
 }
 function getLogUrl(key) {
   requireAdmin_(key);

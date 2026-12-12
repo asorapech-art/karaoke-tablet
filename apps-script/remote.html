@@ -27,7 +27,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .now .t{font:600 20px/1.25 Mitr,sans-serif;color:var(--hot)}
 .sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 16px;display:grid;gap:8px}
 .inl{display:flex;gap:8px}
-.seg{display:flex;gap:6px}.seg button{flex:1;background:transparent;border:1px solid var(--line);padding:0 6px}
+.seg{display:flex;gap:6px}.seg button{flex:1;background:transparent;border:1px solid var(--line);padding:0 4px;font-size:14px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--line);color:var(--hot)}
 .kara{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
 .kara input{width:20px;height:20px}
@@ -77,7 +77,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 </div>
 <div class="sticky">
   <input id="name" type="text" placeholder="ชื่อของคุณ (แสดงในคิว)" maxlength="30" autocomplete="nickname">
-  <div class="seg"><button id="tS" aria-pressed="true">คลังเพลง</button><button id="tY" aria-pressed="false">YouTube</button><button id="tH" aria-pressed="false">ฮิต</button><button id="tQ" aria-pressed="false">คิว <span id="qc">0</span></button></div>
+  <div class="seg"><button id="tS" aria-pressed="true">คลังเพลง</button><button id="tY" aria-pressed="false">YouTube</button><button id="tH" aria-pressed="false">ฮิต</button><button id="tL" aria-pressed="false">ลิสต์</button><button id="tQ" aria-pressed="false">คิว <span id="qc">0</span></button></div>
   <div class="inl"><input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อเพลง / ศิลปิน" autocomplete="off" enterkeyhint="search"><button id="go" class="pri hide">ค้นหา</button></div>
   <label class="kara hide" id="karaBox"><input type="checkbox" id="kara" checked> เติมคำว่า “คาราโอเกะ” · <span id="ytLeft">ค้นหาได้อีก – ครั้งวันนี้</span></label>
 </div>
@@ -111,6 +111,7 @@ function itemOf(ref) {
   if (k === 'song') { const s = R.songs[+i]; return { code: s[0], title: s[1], artist: s[2], src: 'drive' }; }
   if (k === 'yt') { const r = R.yt[+i]; return { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur }; }
   if (k === 'fav') return FAV[+i];
+  if (k === 'pli') return R.plOpen.items[+i];
   return R.hit[k][+i];
 }
 
@@ -143,6 +144,19 @@ function render() {
       : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>');
     return;
   }
+  if (R.view === 'pl') {
+    const o = R.plOpen;
+    if (o) {
+      L.innerHTML = `<div class="inl" style="padding:4px 8px"><button data-plback="1">← กลับ</button><button class="pri" data-plall="1" style="flex:1">จองทั้งหมด${!R.admin && o.items.length > 20 ? ' (20 เพลงแรก)' : ''}</button></div><div class="sec">📃 ${esc(o.name)} · ${o.items.length} เพลง</div>`
+        + (o.items.map((x, i) => `<div class="row"><div><div class="t1">${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title || x.code)}</div><div class="a1">${esc(x.artist || '')}</div></div><div class="acts">${starBtn(x, 'pli:' + i)}<button class="pri" data-hadd="pli:${i}">จอง</button></div></div>`).join('') || '<div class="empty">เพลย์ลิสต์นี้ยังไม่มีเพลง</div>');
+      return;
+    }
+    const l = R.pls;
+    L.innerHTML = (R.admin && R.queue.length ? '<div style="padding:4px 8px"><button data-plsaveq="1" style="width:100%">💾 บันทึกคิวตอนนี้เป็นเพลย์ลิสต์</button></div>' : '')
+      + (!l ? '<div class="empty">กำลังโหลด…</div>' : l.length ? l.map((x, i) => `<div class="row"><div><div class="t1">📃 ${esc(x.name)}</div><div class="a1">${x.n} เพลง</div></div><div class="acts">${R.admin ? `<button data-pldel="${i}" aria-label="ลบ">✕</button>` : ''}<button data-plo="${i}">เปิด</button></div></div>`).join('')
+        : '<div class="empty">ยังไม่มีเพลย์ลิสต์<br>สร้างได้ที่แท็บเล็ต (ปุ่ม 📃 ข้างเพลง) หรือบันทึกคิวเป็นเพลย์ลิสต์</div>');
+    return;
+  }
   if (R.view === 'hit') {
     const t = R.hit || { top: [], recent: [] };
     const row = (r, i, k) => `<div class="row"><div><div class="t1">${r.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(r.title || r.code)}</div><div class="a1">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div><div class="acts">${starBtn(r, k + ':' + i)}<button class="pri" data-hadd="${k}:${i}">จอง</button></div></div>`;
@@ -172,7 +186,8 @@ function render() {
 }
 function setView(v) {
   R.view = v;
-  $('tS').setAttribute('aria-pressed', v === 'songs'); $('tY').setAttribute('aria-pressed', v === 'yt'); $('tQ').setAttribute('aria-pressed', v === 'queue'); $('tH').setAttribute('aria-pressed', v === 'hit');
+  $('tS').setAttribute('aria-pressed', v === 'songs'); $('tY').setAttribute('aria-pressed', v === 'yt'); $('tQ').setAttribute('aria-pressed', v === 'queue'); $('tH').setAttribute('aria-pressed', v === 'hit'); $('tL').setAttribute('aria-pressed', v === 'pl');
+  if (v === 'pl') loadPl();
   if (v === 'hit') loadHit();
   $('go').classList.toggle('hide', v !== 'yt'); $('karaBox').classList.toggle('hide', v !== 'yt');
   $('q').placeholder = v === 'yt' ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์' : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
@@ -180,7 +195,7 @@ function setView(v) {
 }
 let qt;
 $('q').addEventListener('input', () => {
-  if (R.view === 'queue' || R.view === 'hit') setView('songs');
+  if (R.view === 'queue' || R.view === 'hit' || R.view === 'pl') setView('songs');
   if (R.view === 'yt') { if (ytIdOf($('q').value) || /[?&]list=[\w-]+/.test($('q').value)) ytFind(); return; }
   clearTimeout(qt); qt = setTimeout(render, 150);
 });
@@ -190,6 +205,11 @@ $('tS').addEventListener('click', () => setView('songs'));
 $('tY').addEventListener('click', () => setView('yt'));
 $('tQ').addEventListener('click', () => setView('queue'));
 $('tH').addEventListener('click', () => setView('hit'));
+$('tL').addEventListener('click', () => { R.plOpen = null; setView('pl'); });
+async function loadPl() {
+  try { R.pls = await run('plList', R.cred); if (R.view === 'pl') render(); }
+  catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
+}
 async function loadHit() {
   if (R.hitAt && Date.now() - R.hitAt < 60000) return;
   try { R.hit = await run('topSongs', R.cred); R.hitAt = Date.now(); if (R.view === 'hit') render(); }
@@ -216,7 +236,19 @@ $('list').addEventListener('click', async (e) => {
   }
   b.disabled = true;
   try {
-    if (b.dataset.yall) {
+    if (b.dataset.plo) { R.plOpen = await run('plGet', R.cred, R.pls[+b.dataset.plo].id); render(); }
+    else if (b.dataset.plback) { R.plOpen = null; render(); }
+    else if (b.dataset.plall) { const r = await run('qAddMany', R.cred, R.plOpen.items, myName()); apply(r.state); toast(`จองแล้ว ${r.added} เพลง` + (r.skipped ? ` (ข้าม ${r.skipped})` : ''), 3500); }
+    else if (b.dataset.plsaveq) {
+      const name = (prompt('ตั้งชื่อเพลย์ลิสต์', 'คิว ' + new Date().toLocaleDateString('th-TH')) || '').trim();
+      if (name) { const r = await run('plSave', R.cred, { name, items: R.queue }); R.pls = r.list; render(); toast(`บันทึก “${name}” แล้ว (${r.items.length} เพลง)`, 3000); }
+    }
+    else if (b.dataset.pldel) {
+      const x = R.pls[+b.dataset.pldel];
+      if (R.plDelArm === x.id) { R.plDelArm = null; R.pls = await run('plDel', R.cred, x.id); render(); toast('ลบแล้ว'); }
+      else { R.plDelArm = x.id; toast('กด ✕ อีกครั้งเพื่อลบ “' + x.name + '”', 3000); setTimeout(() => { R.plDelArm = null; }, 4000); }
+    }
+    else if (b.dataset.yall) {
       const r = await run('qAddMany', R.cred, R.yt, myName());
       apply(r.state); toast(`จองแล้ว ${r.added} เพลง` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : ''), 3500);
     } else if (b.dataset.add) {
