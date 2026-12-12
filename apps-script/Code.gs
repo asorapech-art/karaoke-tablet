@@ -445,10 +445,12 @@ function qAddMany(cred, items, by) {
         if (vid.length !== 11 || st.queue.some(function (x) { return x.vid === vid; })) { skipped++; return; }
         st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'yt', code: 'YT:' + vid, vid: vid, title: String(it.title || '').slice(0, 150),
           artist: String(it.artist || '').slice(0, 120), dur: String(it.dur || '').slice(0, 10), by: who });
+        if (+it.start > 0) st.queue[st.queue.length - 1].start = Math.min(900, Math.round(+it.start));
       } else {
         const code = String(it.code || '').slice(0, 40);
         if (!code || st.queue.some(function (x) { return !x.vid && x.code === code; })) { skipped++; return; }
         st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'drive', code: code, title: String(it.title || '').slice(0, 150), artist: String(it.artist || '').slice(0, 120), by: who });
+        if (+it.start > 0) st.queue[st.queue.length - 1].start = Math.min(900, Math.round(+it.start));
       }
       added++;
     });
@@ -609,6 +611,17 @@ function newPin(key) {
   else withLock_(function () { const f = friends_(); f[p.room].pin = newFriendPin_(); saveFriends_(f); });
   return publicState_(loadQ_(p.room), 'admin');
 }
+/** ตั้งเวลาเริ่มเล่น (วินาที) ของเพลงในคิว — qid = '*' คือทุกเพลงในคิว, sec = 0 คือเริ่มจากต้นเพลง */
+function qSetStart(cred, qid, sec) {
+  const r = requireRoom_(cred);
+  if (r.role !== 'admin') throw new Error('เฉพาะผู้ควบคุมที่ตั้งเวลาเริ่มได้');
+  sec = Math.max(0, Math.min(900, Math.round(+sec || 0)));
+  return withLock_(function () {
+    const st = loadQ_(r.room);
+    st.queue.forEach(function (x) { if (qid === '*' || x.qid === qid) { if (sec) x.start = sec; else delete x.start; } });
+    return publicState_(saveQ_(st), r.role);
+  });
+}
 /** เสียงเชียร์จากโทรศัพท์: clap | party | laugh | love */
 function qCheer(cred, k, by) {
   const r = requireRoom_(cred);
@@ -743,10 +756,15 @@ function topSongs(cred) {
 // ---------------- เพลย์ลิสต์ในแอป (เก็บในชีต "คาราโอเกะ_บันทึก" แผ่น "เพลย์ลิสต์" แยกตามห้อง) ----------------
 function plClean_(items) {
   return (items || []).slice(0, 300).map(function (it) {
+    const x = plItem1_(it);
+    if (+it.start > 0) x.start = Math.min(900, Math.round(+it.start));
+    return x;
+  }).filter(function (it) { return it.src === 'yt' ? it.vid.length === 11 : !!it.code; });
+}
+function plItem1_(it) {
     return it.src === 'yt' || it.vid
       ? { src: 'yt', vid: String(it.vid || '').replace(/[^\w-]/g, '').slice(0, 11), code: 'YT:' + String(it.vid || '').slice(0, 11), title: String(it.title || '').slice(0, 120), artist: String(it.artist || '').slice(0, 80), dur: String(it.dur || '').slice(0, 10) }
       : { src: 'drive', code: String(it.code || '').slice(0, 40), title: String(it.title || '').slice(0, 120), artist: String(it.artist || '').slice(0, 80) };
-  }).filter(function (it) { return it.src === 'yt' ? it.vid.length === 11 : !!it.code; });
 }
 function plFind_(sh, room, id) {
   const v = sh.getDataRange().getValues();

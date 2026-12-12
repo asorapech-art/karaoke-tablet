@@ -52,6 +52,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .qnote{margin-top:8px;color:var(--cool);font-size:14px}
 .star{background:transparent;color:var(--dim);font-size:20px;min-width:40px;padding:0}
 .star.on{color:var(--hot)}
+.stb{color:var(--cool);font-weight:600}
 .keyrow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .keyrow span{color:var(--dim);font-size:14px}
 .keyrow b{min-width:44px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
@@ -95,6 +96,8 @@ function toast(m, ms = 2500) { const t = $('toast'); t.textContent = m; t.classL
 try { $('name').value = localStorage.getItem('kk.name') || ''; } catch {}
 $('name').addEventListener('change', () => { try { localStorage.setItem('kk.name', $('name').value.trim()); } catch {} });
 const myName = () => $('name').value.trim() || 'แขก';
+const fmtT = (s) => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
+const parseT = (v) => { v = String(v || '').trim(); const m = v.match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : Math.max(0, Math.round(+v || 0)); };
 // ⭐ เพลงโปรด: เก็บในโทรศัพท์เครื่องนี้ ไม่ต้องล็อกอิน
 let FAV = []; try { FAV = JSON.parse(localStorage.getItem('kk.fav') || '[]'); } catch {}
 const favKey = (x) => x.src === 'yt' ? 'YT:' + x.vid : String(x.code);
@@ -138,9 +141,9 @@ function apply(st) {
 function render() {
   const L = $('list');
   if (R.view === 'queue') {
-    const tools = R.admin && R.queue.length > 1 ? '<div class="inl" style="padding:4px 8px 6px"><button data-op="shuffle" style="flex:1">🔀 สุ่มลำดับ</button><button data-op="clear" style="flex:1">🗑 ล้างคิว</button></div>' : '';
-    L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="row"><div><div class="t1"><span class="n">${i + 1}</span>${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div><div class="a1">${esc(x.artist)}${x.by ? ' · <span class="by">' + esc(x.by) + '</span>' : ''}</div></div>
-      ${R.admin ? `<div class="acts"><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></div>` : '<span></span>'}</div>`).join('')
+    const tools = R.admin && R.queue.length ? '<div class="inl" style="padding:4px 8px 6px"><button data-st="*" style="flex:1">⏱ ทุกเพลง</button><button data-op="shuffle" style="flex:1">🔀 สุ่ม</button><button data-op="clear" style="flex:1">🗑 ล้างคิว</button></div>' : '';
+    L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="row"><div><div class="t1"><span class="n">${i + 1}</span>${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div><div class="a1">${x.start ? `<span class="stb">⏱ ${fmtT(x.start)}</span> ` : ''}${esc(x.artist)}${x.by ? ' · <span class="by">' + esc(x.by) + '</span>' : ''}</div></div>
+      ${R.admin ? `<div class="acts"><button data-st="${esc(x.qid)}" aria-label="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></div>` : '<span></span>'}</div>`).join('')
       : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>');
     return;
   }
@@ -236,7 +239,12 @@ $('list').addEventListener('click', async (e) => {
   }
   b.disabled = true;
   try {
-    if (b.dataset.plo) { R.plOpen = await run('plGet', R.cred, R.pls[+b.dataset.plo].id); render(); }
+    if (b.dataset.st) {
+      const one = b.dataset.st !== '*', q = one ? R.queue.find(x => x.qid === b.dataset.st) : null;
+      const v = prompt((one ? `เริ่มเล่น “${q ? q.title : ''}” ที่` : `เริ่มเล่นทุกเพลงในคิวที่`) + ' (นาที:วินาที เช่น 0:20 · ใส่ 0 = เริ่มจากต้น)', q && q.start ? fmtT(q.start) : '');
+      if (v !== null) { apply(await run('qSetStart', R.cred, b.dataset.st, parseT(v))); toast(parseT(v) ? 'ตั้งเวลาเริ่ม ' + fmtT(parseT(v)) + ' แล้ว' : 'เริ่มจากต้นเพลง', 2500); }
+    }
+    else if (b.dataset.plo) { R.plOpen = await run('plGet', R.cred, R.pls[+b.dataset.plo].id); render(); }
     else if (b.dataset.plback) { R.plOpen = null; render(); }
     else if (b.dataset.plall) { const r = await run('qAddMany', R.cred, R.plOpen.items, myName()); apply(r.state); toast(`จองแล้ว ${r.added} เพลง` + (r.skipped ? ` (ข้าม ${r.skipped})` : ''), 3500); }
     else if (b.dataset.plsaveq) {
