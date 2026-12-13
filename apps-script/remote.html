@@ -45,7 +45,14 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .ctl{gap:6px;padding-left:10px;padding-right:10px}
 .ctl button{flex:1;font-weight:600;padding:0 4px;font-size:14px;line-height:1.15;min-height:52px}
 .ctl button.on{background:var(--cool);color:#00202a}
-.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:92%;z-index:5}
+.ctl button.nar{flex:0 0 44px;font-size:20px;padding:0}
+.panel{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow-y:auto;background:#15142e;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 -10px 40px #0009}
+.phead{display:flex;justify-content:space-between;align-items:center;font:600 20px/1.2 Mitr,sans-serif;margin-bottom:6px}
+.pg h3{margin:12px 0 8px;font:600 15px/1.2 Mitr,sans-serif;color:var(--cool)}
+.pb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pb button{min-height:58px;font-size:16px;font-weight:600}
+.pb button:active{background:var(--hot);color:#1a1400}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:92%;z-index:8}
 .cheerrow{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .cheerrow::-webkit-scrollbar{display:none}
 .cheerrow button{flex:0 0 auto;min-width:52px;font-size:24px;min-height:50px;background:#0005;padding:0 8px}
@@ -86,7 +93,17 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
   <label class="kara hide" id="karaBox"><input type="checkbox" id="kara" checked> เติมคำว่า “คาราโอเกะ” · <span id="ytLeft">ค้นหาได้อีก – ครั้งวันนี้</span></label>
 </div>
 <div class="list" id="list"><div class="empty">กำลังโหลดรายชื่อเพลง…</div></div>
-<div class="ctl hide" id="ctl"><button id="cToggle">⏯</button><button id="cVocal" disabled>🎤</button><button id="cFull">⛶ เต็มจอ</button><button id="cNext" class="pri">⏭ ข้าม</button></div>
+<div class="ctl hide" id="ctl"><button id="cToggle">⏯</button><button id="cVocal" disabled>🎤</button><button id="cFull">⛶ เต็มจอ</button><button id="cRestart" class="nar" aria-label="เริ่มเพลงนี้ใหม่">⟲</button><button id="cNext" class="pri">⏭ ข้าม</button><button id="cPanel" class="nar" aria-label="แผงควบคุม">☰</button></div>
+<div class="panel hide" id="panel" role="dialog" aria-label="แผงควบคุม">
+  <div class="phead"><b>แผงควบคุม</b><button id="pClose" aria-label="ปิด">✕</button></div>
+  <div class="pg"><h3>เล่นเพลง</h3><div class="pb">
+    <button data-c="toggle">⏯ เล่น / หยุด</button><button data-c="next" class="pri">⏭ ข้ามเพลง</button>
+    <button data-c="restart">⟲ เริ่มเพลงนี้ใหม่</button><button data-c="back10">⏪ ถอย 10 วิ</button><button data-c="fwd10">⏩ ไป 10 วิ</button></div></div>
+  <div class="pg"><h3>เสียง</h3><div class="pb">
+    <button data-c="vocal">🎤 ตัดเสียงร้อง (สลับโหมด)</button><button data-c="keyup">♯ เพิ่มคีย์</button><button data-c="keydown">♭ ลดคีย์</button>
+    <button data-c="keyreset">คีย์ 0</button><button data-c="volup">🔊 ดังขึ้น</button><button data-c="voldown">🔉 เบาลง</button></div></div>
+  <div class="pg"><h3>จอ</h3><div class="pb"><button data-c="full">⛶ เต็มจอ / โหมดทีวี</button></div></div>
+</div>
 <div class="toast hide" id="toast"></div>
 <script>
 {
@@ -133,7 +150,7 @@ function apply(st) {
   if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   const s = st.status || {};
   $('cVocal').disabled = !s.vocal;
-  $('cVocal').textContent = !s.vocal ? '🎤 —' : s.ch === 'st' ? '🎤 ร้อง: เปิด' : '🎤 ร้อง: ปิด' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา');
+  $('cVocal').textContent = !s.vocal ? '🎤 —' : s.ch === 'st' ? '🎤 ร้อง: เปิด' : s.ch === 'C' ? '🎤 ตัดกลาง' : '🎤 ร้อง: ปิด' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา');
   $('cToggle').textContent = s.paused ? '▶ เล่น' : '⏸ หยุด';
   $('cFull').textContent = s.full ? '⛶ ออกเต็มจอ' : '⛶ เต็มจอ';
   $('cFull').classList.toggle('on', !!s.full);
@@ -302,8 +319,13 @@ async function cmd(c, label) {
 }
 $('cNext').addEventListener('click', () => cmd('next', 'สั่งข้ามเพลงแล้ว'));
 $('cToggle').addEventListener('click', () => cmd('toggle', 'สั่งเล่น/หยุดแล้ว'));
-$('cVocal').addEventListener('click', () => cmd('vocal', 'สั่งสลับเสียงร้องแล้ว (เปิด → ปิดซ้าย → ปิดขวา)'));
+$('cVocal').addEventListener('click', () => cmd('vocal', 'สั่งสลับเสียงร้องแล้ว (เปิด → ซ้าย → ขวา → ตัดกลาง)'));
 $('cFull').addEventListener('click', () => cmd('full', 'สั่งเปิด/ปิดเต็มจอแล้ว'));
+$('cRestart').addEventListener('click', () => cmd('restart', '⟲ สั่งเริ่มเพลงนี้ใหม่แล้ว'));
+$('cPanel').addEventListener('click', () => $('panel').classList.toggle('hide'));
+$('pClose').addEventListener('click', () => $('panel').classList.add('hide'));
+const PLABEL = { toggle: 'สั่งเล่น/หยุดแล้ว', next: 'สั่งข้ามเพลงแล้ว', restart: '⟲ เริ่มเพลงนี้ใหม่แล้ว', back10: '⏪ ถอย 10 วินาที', fwd10: '⏩ ไป 10 วินาที', vocal: 'สลับโหมดตัดเสียงร้องแล้ว', keyup: '♯ เพิ่มคีย์', keydown: '♭ ลดคีย์', keyreset: 'กลับคีย์ 0', volup: '🔊 ดังขึ้น', voldown: '🔉 เบาลง', full: 'สั่งเปิด/ปิดเต็มจอแล้ว' };
+$('panel').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (b) cmd(b.dataset.c, PLABEL[b.dataset.c]); });
 $('kUp').addEventListener('click', () => cmd('keyup', 'สั่งเพิ่มคีย์ครึ่งเสียง'));
 $('kDn').addEventListener('click', () => cmd('keydown', 'สั่งลดคีย์ครึ่งเสียง'));
 // แจ้งเพลงเสีย (เพลงที่กำลังเล่นอยู่บนแท็บเล็ต)

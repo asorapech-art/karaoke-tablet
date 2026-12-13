@@ -498,7 +498,7 @@ function loadQ_(room) {
 function saveQ_(st) {
   st.ver = (st.ver || 0) + 1;
   const k = qk_(st.room);
-  const raw = JSON.stringify({ ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, status: st.status || null, cheers: st.cheers || [] });
+  const raw = JSON.stringify({ ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [] });
   CacheService.getScriptCache().put(k, raw, 21600);
   // สำรองไว้ใน Script Properties ด้วย (เก็บได้ไม่เกิน 9 KB ต่อค่า ถ้าคิวยาวกว่านั้นจะใช้ Cache อย่างเดียว)
   try { PROPS.setProperty(k, raw); } catch (e) { PROPS.deleteProperty(k); }
@@ -510,7 +510,7 @@ function withLock_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 function publicState_(st, role) {
-  const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, status: st.status || null, cheers: st.cheers || [], role: role, yt: ytQuota_() };
+  const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [], role: role, yt: ytQuota_() };
   if (role === 'admin') s.pin = st.pin;
   return s;
 }
@@ -583,14 +583,16 @@ function qSetNow(key, item) {
     return publicState_(saveQ_(st), 'admin');
   });
 }
-/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle | vocal (สลับเสียงร้องนำ) | full (เต็มจอ เปิด/ปิด) | keyup / keydown (คีย์ทีละครึ่งเสียง) */
+/** ผู้ควบคุมสั่งแท็บเล็ต: next | toggle | restart (เริ่มเพลงนี้ใหม่) | back10 / fwd10 | vocal (สลับเสียงร้องนำ) | full (เต็มจอ/ทีวี) | keyup / keydown / keyreset | volup / voldown */
 function qCmd(cred, c) {
   const r = requireRoom_(cred), role = r.role;
   if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุม');
-  if (['next', 'toggle', 'vocal', 'full', 'keyup', 'keydown'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
+  if (['next', 'toggle', 'vocal', 'full', 'keyup', 'keydown', 'keyreset', 'restart', 'back10', 'fwd10', 'volup', 'voldown'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
   return withLock_(function () {
     const st = loadQ_(r.room);
     st.cmd = { id: Utilities.getUuid().slice(0, 8), c: c, t: Date.now() };
+    // เก็บคำสั่งล่าสุดไว้ 10 รายการ กดรัว ๆ จะไม่หาย
+    st.cmds = (st.cmds || []).filter(function (x) { return st.cmd.t - x.t < 30000; }).slice(-9).concat([st.cmd]);
     return publicState_(saveQ_(st), role);
   });
 }
@@ -722,7 +724,7 @@ function vocals_() {
   const map = {};
   if (getProp_('LOG_SHEET')) {
     const v = logTab_('vocal').getDataRange().getDisplayValues();
-    for (let i = 1; i < v.length; i++) if (v[i][0] && /^(st|L|R)$/.test(v[i][1])) map[v[i][0]] = v[i][1];
+    for (let i = 1; i < v.length; i++) if (v[i][0] && /^(st|L|R|C)$/.test(v[i][1])) map[v[i][0]] = v[i][1];
   }
   putBig_(cache, 'vocals', map, 21600);
   return map;
@@ -731,7 +733,7 @@ function vocals_() {
 function setVocal(key, code, ch, title) {
   requirePlayer_(key);
   code = String(code || '').trim().slice(0, 40);
-  if (!code || ['st', 'L', 'R'].indexOf(ch) < 0) throw new Error('ข้อมูลไม่ถูกต้อง');
+  if (!code || ['st', 'L', 'R', 'C'].indexOf(ch) < 0) throw new Error('ข้อมูลไม่ถูกต้อง');
   return withLock_(function () {
     const sh = logTab_('vocal');
     const found = sh.getRange('A:A').createTextFinder(code).matchEntireCell(true).findNext();

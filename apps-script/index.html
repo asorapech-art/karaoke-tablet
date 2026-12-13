@@ -105,7 +105,18 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .stage{background:#000}
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:clamp(34px,5.6vw,84px)}
-#dlgQr,#dlgRep,#dlgPl,#dlgSt{z-index:11}
+#dlgQr,#dlgRep,#dlgPl,#dlgSt,#dlgKeys{z-index:11}
+.bar button.mini{min-width:40px;padding:0 8px;background:transparent;border:1px solid var(--line);color:var(--dim)}
+#kVal{cursor:pointer}
+.card.wide{width:min(980px,100%)}
+.kgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kg h3{margin:0 0 8px;font:600 16px/1.2 Mitr,sans-serif;color:var(--cool)}
+.kg .kb{display:grid;gap:8px}
+.kg button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;font-size:17px;text-align:left;background:#1d1c3d}
+.kg button:active{background:var(--hot);color:#1a1400}
+kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;background:#0c0b1d;border:1px solid #3a3870;font:600 14px/1.4 ui-monospace,monospace;color:var(--hot);text-align:center}
+.theater .toast{display:none!important}
+.theater{cursor:none}
 .stb{color:var(--cool);font-weight:600}
 #dlgSt input{width:100%;font-size:22px;text-align:center}
 .plhead{display:flex;gap:6px;flex-wrap:wrap;padding:0 8px 8px}.plhead button{flex:1 1 auto;font-size:14px}
@@ -150,15 +161,17 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
   <div class="upnext hide" id="upnext"></div>
   <div class="bar">
     <button id="bPlay" class="pri" aria-label="เล่นหรือหยุด">▶</button>
+    <button id="bRestart" class="mini" aria-label="เริ่มเพลงนี้ใหม่" title="เริ่มเพลงนี้ใหม่ (R)">⟲</button>
     <button id="bNext" aria-label="เพลงถัดไป">⏭ ถัดไป</button>
     <div class="prog"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="ตำแหน่งเพลง"><span id="tDur">0:00</span></div>
-    <div class="grp" id="gKey" aria-label="คีย์"><button id="kDn">♭</button><b id="kVal">คีย์ 0</b><button id="kUp">♯</button></div>
+    <div class="grp" id="gKey" aria-label="คีย์"><button id="kDn">♭</button><b id="kVal" title="แตะเพื่อกลับคีย์ 0" role="button" tabindex="0">คีย์ 0</b><button id="kUp">♯</button></div>
     <div class="grp" id="gSpd" aria-label="ความเร็ว"><button id="sDn">−</button><b id="sVal">100%</b><button id="sUp">+</button></div>
     <button id="bCh" class="hide" aria-label="เสียงร้องนำ">เสียงร้อง: เปิด</button>
     <div class="grp hide" id="gAv" aria-label="หน่วงภาพให้ตรงกับเสียง (ลำโพงบลูทูธ)"><button id="avDn">−</button><b id="avVal">ภาพ 0</b><button id="avUp">+</button></div>
     <input class="vol" id="vol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="ระดับเสียง">
     <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
-    <button id="bFull" aria-label="เต็มจอ">⛶</button>
+    <button id="bKeys" aria-label="แผงควบคุมและคีย์ลัด" title="แผงควบคุม / คีย์ลัด (?)">⌨</button>
+    <button id="bFull" aria-label="เต็มจอ / โหมดทีวี">⛶</button>
   </div>
   <div class="cheers" id="cheers"></div>
   <div class="announce hide" id="announce"><div class="ak">เพลงต่อไป</div><div class="at" id="anT"></div><div class="aa" id="anA"></div><div class="ab" id="anB"></div><div class="ac"><span id="anN">5</span> · แตะเพื่อเริ่มเลย</div></div>
@@ -191,6 +204,14 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
 .url{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 @media(max-width:600px){.qrbox{grid-template-columns:1fr}}
 </style>
+<div class="dlg hide" id="dlgKeys">
+ <div class="card wide">
+  <h2>แผงควบคุม</h2>
+  <p>แตะปุ่ม หรือกดคีย์บนแป้นพิมพ์/รีโมตบลูทูธ (ตัวอักษรในกรอบ) · กด <kbd>?</kbd> เพื่อเปิด/ปิดแผงนี้</p>
+  <div class="kgroups" id="kGroups"></div>
+  <div class="cardfoot"><button class="pri" id="kClose">ปิด</button></div>
+ </div>
+</div>
 <div class="dlg hide" id="dlgSt">
  <div class="card">
   <h2>⏱ เริ่มเล่นที่</h2>
@@ -238,6 +259,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
   <p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “เริ่มใช้งาน”</p>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
+    <label class="chk"><input type="checkbox" id="optWake" checked> กันหน้าจอดับระหว่างเปิดแอป (ปิดจอเองได้ตามปกติ เสียงยังเล่นต่อ)</label>
     <label class="tune1">เก็บเพลงฮิตไว้ในแท็บเล็ตถาวร (ร้องได้แม้เน็ตช้า)
       <select id="optHits"><option value="0">ไม่เก็บ</option><option value="20">20 เพลง</option><option value="30">30 เพลง</option><option value="50">50 เพลง</option></select></label>
     <div class="st" id="sHits"></div>
