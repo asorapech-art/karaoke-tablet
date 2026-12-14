@@ -63,6 +63,14 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .star{background:transparent;color:var(--dim);font-size:20px;min-width:40px;padding:0}
 .star.on{color:var(--hot)}
 .stb{color:var(--cool);font-weight:600}
+.qrow{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;padding:10px 8px;border-bottom:1px solid #1c1a3c}
+.qn{color:var(--hot);font-weight:600;font-variant-numeric:tabular-nums}
+.qt{font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qm{display:flex;align-items:center;gap:8px;margin-top:6px}
+.qi{flex:1;min-width:0;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qa{display:flex;gap:4px;flex:none}
+.qa button{min-height:36px;min-width:38px;padding:0;border-radius:9px;font-size:15px;background:#1d1c3d;color:#c9c6ee}
+.qa button.del{color:var(--bad)}
 .keyrow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .keyrow span{color:var(--dim);font-size:14px}
 .keyrow b{min-width:44px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
@@ -162,8 +170,10 @@ function render() {
   const L = $('list');
   if (R.view === 'queue') {
     const tools = R.admin && R.queue.length ? '<div class="inl" style="padding:4px 8px 6px"><button data-st="*" style="flex:1">⏱ ทุกเพลง</button><button data-op="shuffle" style="flex:1">🔀 สุ่ม</button><button data-op="clear" style="flex:1">🗑 ล้างคิว</button></div>' : '';
-    L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="row"><div><div class="t1"><span class="n">${i + 1}</span>${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div><div class="a1">${x.start ? `<span class="stb">⏱ ${fmtT(x.start)}</span> ` : ''}${esc(x.artist)}${x.by ? ' · <span class="by">' + esc(x.by) + '</span>' : ''}</div></div>
-      ${R.admin ? `<div class="acts"><button data-st="${esc(x.qid)}" aria-label="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></div>` : '<span></span>'}</div>`).join('')
+    L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="qrow"><div class="qn">${i + 1}</div><div class="qb">
+      <div class="qt">${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div>
+      <div class="qm"><span class="qi">${x.start ? `<span class="stb">⏱ ${fmtT(x.start)}</span> · ` : ''}${x.by ? '<span class="by">' + esc(x.by) + '</span>' : ''}${x.artist ? (x.by ? ' · ' : '') + esc(x.artist) : ''}</span>
+      ${R.admin ? `<span class="qa"><button data-st="${esc(x.qid)}" aria-label="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button class="del" data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></span>` : ''}</div></div></div>`).join('')
       : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>');
     return;
   }

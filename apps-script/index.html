@@ -121,7 +121,17 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 #dlgSt input{width:100%;font-size:22px;text-align:center}
 .plhead{display:flex;gap:6px;flex-wrap:wrap;padding:0 8px 8px}.plhead button{flex:1 1 auto;font-size:14px}
 .plname{font:600 18px/1.3 Mitr,sans-serif;padding:4px 8px 8px;color:var(--hot)}
-.qtools{display:flex;gap:6px;padding:0 8px 6px}.qtools button{flex:1;font-size:14px}
+.qrow{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;padding:9px 8px;border-bottom:1px solid #1c1a3c}
+.qrow:hover{background:#1a1938}
+.qn{color:var(--hot);font-weight:600;font-variant-numeric:tabular-nums;padding-top:1px}
+.qt{font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qm{display:flex;align-items:center;gap:8px;margin-top:5px}
+.qi{flex:1;min-width:0;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qa{display:flex;gap:3px;flex:none}
+.qa button{min-height:30px;min-width:32px;padding:0;border-radius:8px;font-size:14px;background:#1d1c3d;color:#c9c6ee}
+.qa button:hover{background:var(--line);color:#fff}
+.qa button.del:hover{background:#4a1f2c;color:var(--bad)}
+.qtools{display:flex;gap:6px;padding:0 8px 6px}.qtools button{flex:1;font-size:13px;min-height:36px;padding:0 6px;white-space:nowrap}
 .tune1{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;margin-top:8px}
 .frow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
 .frow .fl{font-size:12px;color:var(--dim);overflow-wrap:anywhere;user-select:all}

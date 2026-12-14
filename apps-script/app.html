@@ -1335,8 +1335,10 @@ function plView() {
     return `<div class="plhead"><button data-plback="1">← กลับ</button><button data-plren="1">✎ เปลี่ยนชื่อ</button></div>
       <div class="plname">📃 ${esc(o.name)} · ${o.items.length} เพลง</div>
       <div class="plhead"><button class="pri" data-plq="1">▶ เข้าคิวทั้งหมด</button><button data-plqs="1">🔀 สุ่มแล้วเข้าคิว</button></div>`
-      + (o.items.length ? o.items.map((x, i) => `<div class="row"><div><div class="t"><span class="n">${i + 1}</span>${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title || x.code)}</div><div class="a">${x.start ? `<span class="stb">⏱ ${fmt(x.start)}</span> ` : ''}${esc(x.artist || '')}${x.src === 'yt' ? '' : ' · ' + esc(x.code)}</div></div>
-        <div class="acts"><button data-plst="${i}" aria-label="ตั้งเวลาเริ่ม">⏱</button><button data-pli="${i}" aria-label="เพิ่มเข้าคิว">＋</button><button data-plup="${i}" aria-label="เลื่อนขึ้น">↑</button><button data-pldn="${i}" aria-label="เลื่อนลง">↓</button><button data-plrm="${i}" aria-label="เอาออก">✕</button></div></div>`).join('')
+      + (o.items.length ? o.items.map((x, i) => `<div class="qrow"><div class="qn">${i + 1}</div><div class="qb">
+        <div class="qt">${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title || x.code)}</div>
+        <div class="qm"><span class="qi">${x.start ? `<span class="stb">⏱ ${fmt(x.start)}</span> · ` : ''}${esc(x.artist || '')}${x.src === 'yt' ? '' : ' · ' + esc(x.code)}</span>
+        <span class="qa"><button data-plst="${i}" aria-label="ตั้งเวลาเริ่ม" title="ตั้งเวลาเริ่ม">⏱</button><button data-pli="${i}" aria-label="เพิ่มเข้าคิว" title="เพิ่มเข้าคิว">＋</button><button data-plup="${i}" aria-label="เลื่อนขึ้น" title="เลื่อนขึ้น">↑</button><button data-pldn="${i}" aria-label="เลื่อนลง" title="เลื่อนลง">↓</button><button class="del" data-plrm="${i}" aria-label="เอาออก" title="เอาออก">✕</button></span></div></div></div>`).join('')
         : '<div class="empty">ยังไม่มีเพลง กด 📃 ข้างเพลงในแท็บ คลังเพลง หรือ YouTube เพื่อเพิ่ม</div>');
   }
   const l = S.pls;
@@ -1371,15 +1373,18 @@ function ytRow(r, i) {
   <div class="acts">${GAS ? `<button data-pladd="yt:${i}" aria-label="เพิ่มลงเพลย์ลิสต์">📃</button>` : ''}<button data-yadd="${i}" aria-label="เพิ่มเข้าคิว">＋</button><button data-ynow="${i}" aria-label="ร้องเลย">▶</button></div></div>`;
 }
 function queueRow(q, i) {
-  return `<div class="row"><div><div class="t"><span class="n">${i + 1}</span>${q.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(q.title)}</div><div class="a">${q.start ? `<span class="stb">⏱ ${fmt(q.start)}</span> ` : ''}${esc(q.artist || '')}${q.by ? ' · <span class="by">' + esc(q.by) + '</span>' : ''}${dlTag(q)}</div></div>
-  <div class="acts"><button data-st="${esc(q.qid)}" aria-label="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(q.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(q.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(q.qid)}" aria-label="เลื่อนลง">↓</button><button data-op="del" data-q="${esc(q.qid)}" aria-label="ลบ">✕</button></div></div>`;
+  // ชื่อเพลงเต็มบรรทัดบน · รายละเอียด + ปุ่มเล็กบรรทัดล่าง
+  return `<div class="qrow"><div class="qn">${i + 1}</div><div class="qb">
+  <div class="qt">${q.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(q.title)}</div>
+  <div class="qm"><span class="qi">${q.start ? `<span class="stb">⏱ ${fmt(q.start)}</span> · ` : ''}${q.by ? '<span class="by">' + esc(q.by) + '</span>' : ''}${q.artist ? (q.by ? ' · ' : '') + esc(q.artist) : ''}${dlTag(q)}</span>
+  <span class="qa"><button data-st="${esc(q.qid)}" aria-label="ตั้งเวลาเริ่ม" title="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(q.qid)}" aria-label="ร้องต่อไป" title="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(q.qid)}" aria-label="เลื่อนขึ้น" title="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(q.qid)}" aria-label="เลื่อนลง" title="เลื่อนลง">↓</button><button class="del" data-op="del" data-q="${esc(q.qid)}" aria-label="ลบ" title="ลบ">✕</button></span></div></div></div>`;
 }
 let shown = [];
 function render() {
   const L = $('list');
   if (S.view === 'queue') {
     L.innerHTML = (S.cur ? `<div class="nowbox">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
-      (S.queue.length ? `<div class="qtools">${GAS ? '<button data-plsaveq="1">💾 บันทึกเป็นลิสต์</button>' : ''}${GAS ? '<button data-stall="1">⏱ ทุกเพลง</button>' : ''}${S.queue.length > 1 ? '<button data-op="shuffle">🔀 สุ่มลำดับ</button><button data-op="clear">🗑 ล้างคิว</button>' : ''}</div>` : '') +
+      (S.queue.length ? `<div class="qtools">${GAS ? '<button data-plsaveq="1" title="บันทึกคิวเป็นเพลย์ลิสต์">💾 บันทึก</button>' : ''}${GAS ? '<button data-stall="1" title="ตั้งเวลาเริ่มทุกเพลง">⏱ ทุกเพลง</button>' : ''}${S.queue.length > 1 ? '<button data-op="shuffle" title="สุ่มลำดับคิว">🔀 สุ่ม</button><button data-op="clear" title="ล้างคิว">🗑 ล้าง</button>' : ''}</div>` : '') +
       (S.queue.length ? S.queue.map(queueRow).join('') : '<div class="empty">คิวว่าง</div>');
     return;
   }
