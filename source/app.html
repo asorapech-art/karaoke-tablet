@@ -295,9 +295,11 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
   </div>
   <div class="step hide" id="friendStep">
-    <h3>ลิงก์สำหรับเพื่อน</h3>
-    <div class="st">เพื่อนแต่ละคนได้ลิงก์ของตัวเอง เปิดเล่นเพลงจากคลังนี้ที่บ้านเพื่อนได้ มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ปิดหรือลบลิงก์ได้ทุกเมื่อ</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อเพื่อน เช่น ครูสมชาย"><button id="fAdd">สร้างลิงก์</button></div>
+    <h3>ลิงก์สมาชิก / ลิงก์เพื่อน</h3>
+    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ<br>
+      <b>สมาชิก 30 วัน</b>: เล่นได้เฉพาะ YouTube (ไม่เห็นคลังเพลงใน Drive) ค้นหาได้วันละ 10 ครั้ง วางลิงก์/เพลย์ลิสต์ไม่จำกัด ครบ 30 วันลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่<br>
+      <b>เพื่อน</b>: เปิดคลังเพลงนี้ได้ ไม่หมดอายุ (ไม่ใช่สำหรับขาย)</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fPlan"><option value="member">สมาชิก 30 วัน</option><option value="friend">เพื่อน</option></select><button id="fAdd">สร้างลิงก์</button></div>
     <div id="fList"></div>
   </div>
   <div class="step" id="sheetStep">
@@ -435,10 +437,14 @@ async function loadSheetLib() {
     for (const s of songs) s.lib = lib;
     S.vocals = r.vocals || {};
     S.owner = r.role !== 'friend'; S.roomName = r.name || '';
+    S.paid = !!r.paid;
     if (!S.owner) {
       S.noFast = true; // เพื่อนอ่านไฟล์ผ่าน Apps Script เท่านั้น
       $('sheetOn').classList.add('hide'); $('bLog').classList.add('hide');
-      $('setupIntro').textContent = 'ห้องของ ' + S.roomName + ' · เปิดด้วยลิงก์ที่เจ้าของคลังเพลงส่งให้ กด “เริ่มใช้งาน” ได้เลย';
+      $('setupIntro').textContent = S.paid
+        ? 'ห้องของ ' + S.roomName + ' · สมาชิก ใช้ได้ถึง ' + new Date(r.exp).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์) กด “เริ่มใช้งาน” ได้เลย'
+        : 'ห้องของ ' + S.roomName + ' · เปิดด้วยลิงก์ที่เจ้าของคลังเพลงส่งให้ กด “เริ่มใช้งาน” ได้เลย';
+      if (S.paid) $('sheetStep').classList.add('hide');
     } else { $('friendStep').classList.remove('hide'); loadFriends(); }
     S.libs.set('sheet', lib); rebuildLibrary();
     loadHitsForCache(); loadStickers();
@@ -986,13 +992,15 @@ async function loadFriends(list) {
 }
 function renderFriends(list) {
   S.friends = list;
-  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
+  const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.paid ? ` · สมาชิก เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · เพื่อน'}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
     <div class="fa"><button data-fc="${i}">คัดลอก</button><button data-fq="${i}">QR</button><button data-ft="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-fd="${i}">ลบ</button></div></div>`).join('')
-    : '<div class="st">ยังไม่มีลิงก์เพื่อน</div>';
+    : '<div class="st">ยังไม่มีลิงก์</div>';
 }
 $('fAdd').addEventListener('click', async () => {
-  const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อเพื่อนก่อน'); return; }
-  try { renderFriends(await gs('friendAdd', S.adminKey, n)); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + ' แล้ว กด “คัดลอก” แล้วส่งให้เพื่อนทาง LINE ได้เลย', 4000); }
+  const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อก่อน'); return; }
+  const plan = $('fPlan').value;
+  try { renderFriends(await gs('friendAdd', S.adminKey, n, plan)); $('fName').value = ''; toast('สร้างลิงก์' + (plan === 'member' ? 'สมาชิก 30 วัน' : 'เพื่อน') + 'ให้ ' + n + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
   catch (e) { toast(e.message || String(e), 4000); }
 });
 async function copyText(t) {
