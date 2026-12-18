@@ -295,9 +295,11 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
   </div>
   <div class="step hide" id="friendStep">
-    <h3>ลิงก์สำหรับเพื่อน</h3>
-    <div class="st">เพื่อนแต่ละคนได้ลิงก์ของตัวเอง เปิดเล่นเพลงจากคลังนี้ที่บ้านเพื่อนได้ มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ปิดหรือลบลิงก์ได้ทุกเมื่อ</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อเพื่อน เช่น ครูสมชาย"><button id="fAdd">สร้างลิงก์</button></div>
+    <h3>ลิงก์สมาชิก / ลิงก์เพื่อน</h3>
+    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ<br>
+      <b>สมาชิก 30 วัน</b>: เล่นได้เฉพาะ YouTube (ไม่เห็นคลังเพลงใน Drive) ค้นหาได้วันละ 10 ครั้ง วางลิงก์/เพลย์ลิสต์ไม่จำกัด ครบ 30 วันลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่<br>
+      <b>เพื่อน</b>: เปิดคลังเพลงนี้ได้ ไม่หมดอายุ (ไม่ใช่สำหรับขาย)</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fPlan"><option value="member">สมาชิก 30 วัน</option><option value="friend">เพื่อน</option></select><button id="fAdd">สร้างลิงก์</button></div>
     <div id="fList"></div>
   </div>
   <div class="step" id="sheetStep">
