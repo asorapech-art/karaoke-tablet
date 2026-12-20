@@ -158,6 +158,7 @@ function apply(st) {
   if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   if (!!st.noSearch !== !!R.noSearch || !!st.noLib !== !!R.noLib) {
     R.noSearch = !!st.noSearch; R.noLib = !!st.noLib;
+    if (!R.admin) $('sub').innerHTML = 'ห้อง ' + esc(R.cred.pin) + (R.noSearch ? ' · วางลิงก์ YouTube แล้วกด “จอง”' : ' · ค้นหาแล้วกด “จอง”');
     $('tS').classList.toggle('hide', R.noLib);
     setView(R.noLib && R.view === 'songs' ? 'yt' : R.view);
   }

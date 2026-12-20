@@ -446,7 +446,7 @@ async function loadSheetLib() {
       $('sheetOn').classList.add('hide'); $('bLog').classList.add('hide');
       $('setupIntro').textContent = 'ห้องของ ' + S.roomName
         + (r.exp ? ' · ใช้ได้ถึง ' + new Date(r.exp).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
-        + (S.lib ? ' · เพลงจากคลังและ YouTube' : ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์)') + ' กด “เริ่มใช้งาน” ได้เลย';
+        + (S.lib ? ' · เพลงจากคลังและ YouTube' : r.paid ? ' · เพลงจาก YouTube (วางลิงก์คลิปหรือเพลย์ลิสต์)' : ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์)') + ' กด “เริ่มใช้งาน” ได้เลย';
       if (!S.lib) $('sheetStep').classList.add('hide');
     } else { $('friendStep').classList.remove('hide'); loadFriends(); loadAdmInfo(); }
     S.libs.set('sheet', lib); rebuildLibrary();
@@ -503,7 +503,7 @@ $('bForget').addEventListener('click', async () => { await removeStored('library
 $('btnSetup').addEventListener('click', () => $('dlg').classList.remove('hide'));
 $('bDone').addEventListener('click', () => {
   ctxNow();
-  if (!S.songs.length) { toast('ยังไม่มีเพลง'); return; }
+  if (!S.songs.length && !(GAS && S.adminKey)) { toast('ยังไม่มีเพลง'); return; } // ห้องที่ใช้ YouTube อย่างเดียวเริ่มได้เลย
   $('dlg').classList.add('hide');
   S.started = true; maybeAutoStart(); wakeOn();
 });
@@ -1737,6 +1737,7 @@ function setTab() {
   $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
   $('q').placeholder = yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
   $('tabSongs').classList.toggle('hide', !!S.noLib);
+  $('bYtGo').textContent = S.noSearch ? 'เพิ่ม' : 'ค้นหา';
 }
 function songRow(s, i) {
   const sub = [s.artist, s.album && s.album !== s.artist ? s.album : '', s.sub].filter(Boolean).join(' · ');
