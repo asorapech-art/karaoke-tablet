@@ -1059,6 +1059,11 @@ const Q = {
 function applyState(st) {
   if (!st) return;
   S.ver = st.ver; S.queue = st.queue; S.now = st.now; if (st.pin) S.pin = st.pin;
+  if (!!st.noSearch !== !!S.noSearch || !!st.noLib !== !!S.noLib) {
+    S.noSearch = !!st.noSearch; S.noLib = !!st.noLib;
+    if (S.noLib && S.view === 'songs') S.view = 'yt';
+    setTab(); render();
+  }
   if (st.yt) $('ytLeft').textContent = `· ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   // remote-control commands from controller phones (ignore ones older than 30 s or seen before)
   const cl = st.cmds && st.cmds.length ? st.cmds : (st.cmd ? [st.cmd] : []);
@@ -1666,10 +1671,12 @@ async function playYt(it) {
     afterQueue();
   } catch (e) { toast(e.message || String(e), 5000); setTimeout(next, 2000); }
 }
+function ytTip() { return 'วางลิงก์ YouTube ในช่องด้านบน แล้วกด Enter<br><b>แนะนำ: วางลิงก์เพลย์ลิสต์</b> ได้ทีละหลายสิบเพลง แล้วกด “เพิ่มทั้งหมดเข้าคิว” หรือ “บันทึกเป็นเพลย์ลิสต์ในแอป”<br>หาเพลงใน <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a> แล้วกด แชร์ › คัดลอกลิงก์<br>เพลงที่เคยร้องดูได้ที่แท็บ “ฮิต” (ล่าสุด/ร้องบ่อย)'; }
 async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
   const L = $('list');
   const vid = ytIdOf(q), isList = /[?&]list=[\w-]+/.test(q);
+  if (S.noSearch && !vid && !isList) { L.innerHTML = `<div class="empty">ห้องนี้ไม่มีการค้นหา YouTube<br>${ytTip()}</div>`; return; }
   L.innerHTML = '<div class="empty">กำลังค้นหา…</div>';
   S.ytPl = null;
   try {
@@ -2215,8 +2222,9 @@ function topRow(r, i, kind) {
 function setTab() {
   $('tabSongs').setAttribute('aria-pressed', S.view === 'songs'); $('tabYt').setAttribute('aria-pressed', S.view === 'yt'); $('tabQueue').setAttribute('aria-pressed', S.view === 'queue'); $('tabTop').setAttribute('aria-pressed', S.view === 'top'); $('tabPl').setAttribute('aria-pressed', S.view === 'pl');
   const yt = S.view === 'yt';
-  $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS);
-  $('q').placeholder = yt ? (GAS ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
+  $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
+  $('q').placeholder = yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
+  $('tabSongs').classList.toggle('hide', !!S.noLib);
 }
 function songRow(s, i) {
   const sub = [s.artist, s.album && s.album !== s.artist ? s.album : '', s.sub].filter(Boolean).join(' · ');
@@ -2254,7 +2262,7 @@ function render() {
   }
   if (S.view === 'yt') {
     const pl = S.ytPl ? `<div class="nowbox">📃 <b>${esc(S.ytPl.title)}</b> · ${S.ytPl.n} เพลง${S.ytPl.blocked ? ` (ข้าม ${S.ytPl.blocked} คลิปที่เจ้าของไม่ให้เล่นนอก YouTube)` : ''}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="pri" data-yall="1">➕ เพิ่มทั้งหมดเข้าคิว</button><button data-plsaveyt="1">💾 บันทึกเป็นเพลย์ลิสต์ในแอป</button></div></div>` : '';
-    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : 'วางลิงก์ YouTube แล้วกด Enter'}</div>`;
+    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}</div>`;
     return;
   }
   if (!S.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีคลังเพลง กด “ตั้งค่า”</div>'; return; }

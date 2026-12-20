@@ -121,9 +121,8 @@ function adminLogout(tok) { if (tok) CacheService.getScriptCache().remove('ADM_'
 // เพื่อนไม่ได้สิทธิ์เข้า Drive ของเจ้าของ: อ่านได้เฉพาะไฟล์เพลงที่จับคู่ไว้ และอ่านผ่าน Apps Script เท่านั้น
 function friends_() { try { return JSON.parse(getProp_('FRIENDS') || '{}'); } catch (e) { return {}; } }
 function saveFriends_(f) { setProp_('FRIENDS', JSON.stringify(f)); }
-// ---------- ลิงก์สมาชิก (ขาย): หมดอายุเองใน 30 วัน เล่นได้เฉพาะ YouTube ไม่เห็นคลังเพลงใน Drive ----------
+// ---------- ลิงก์ขาย (มีวันหมดอายุ): หมดอายุแล้วลบตัวเอง ไม่มีปุ่มค้นหา YouTube (วางลิงก์/เพลย์ลิสต์แทน ไม่ใช้โควตา) ----------
 const MEMBER_DAYS = 30;          // อายุลิงก์สมาชิก (วัน)
-const MEMBER_YT_PER_DAY = 10;    // ลิงก์สมาชิกแต่ละห้องค้น YouTube ได้วันละกี่ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
 /** ลิงก์นี้เปิดคลังเพลงใน Drive ได้ไหม (ลิงก์เก่า: เพื่อน = ได้, สมาชิก = ไม่ได้) */
 function libOf_(x) { return x.lib !== undefined ? !!x.lib : !x.paid; }
 function alive_(x) { return x.on !== false && !(x.exp && Date.now() >= x.exp); }
@@ -140,6 +139,13 @@ function purgeExpired_() {
       try { PROPS.deleteProperty('KQ_' + id); CacheService.getScriptCache().remove('KQ_' + id); } catch (e) { }
     });
     saveFriends_(g);
+    // ลบเพลย์ลิสต์ของห้องที่หมดอายุ
+    try {
+      if (getProp_('LOG_SHEET')) {
+        const sh = logTab_('pl'), v = sh.getDataRange().getValues();
+        for (let i = v.length - 1; i >= 1; i--) if (dead.indexOf(String(v[i][2])) >= 0) sh.deleteRow(i + 1);
+      }
+    } catch (e) { }
   });
 }
 /** รหัสเครื่องเล่น (ลิงก์ ?key=) → { room, owner, name } หรือ null */
@@ -438,9 +444,9 @@ function ytQuota_() {
   return { used: used, limit: YT_LIMIT, left: Math.max(0, Math.floor((YT_LIMIT - used) / YT_COST)) };
 }
 /** ค้นหาใน YouTube (ใช้โควตา ~100 หน่วยต่อครั้ง วันละ 10,000 หน่วย) เก็บผลซ้ำไว้ 6 ชั่วโมง */
-function ytRoomKey_(room) { return 'YTR_' + room + '_' + Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyyMMdd'); }
 function ytSearch(cred, q, karaoke) {
   const rr = requireRoom_(cred);
+  if (rr.paid) throw new Error('ห้องนี้ใช้วิธีวางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แทนการค้นหา');
   q = String(q || '').trim().slice(0, 100);
   if (!q) return [];
   const query = karaoke && !/karaoke|คาราโอเกะ/i.test(q) ? q + ' คาราโอเกะ' : q;
@@ -449,8 +455,6 @@ function ytSearch(cred, q, karaoke) {
   const hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   if (ytQuota_().left <= 0) throw new Error('โควตาค้นหา YouTube ของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) ใช้วิธีวางลิงก์แทนได้');
-  const rk = rr.paid ? ytRoomKey_(rr.room) : '';
-  if (rk && +(getProp_(rk) || 0) >= MEMBER_YT_PER_DAY) throw new Error('ห้องนี้ค้นหา YouTube ครบ ' + MEMBER_YT_PER_DAY + ' ครั้งของวันนี้แล้ว (รีเซ็ตประมาณ 15:00 น.) วางลิงก์หรือเพลย์ลิสต์ YouTube ได้ไม่จำกัด');
   let res;
   try {
     res = YouTube.Search.list('snippet', { q: query, type: 'video', maxResults: 15, videoEmbeddable: 'true', regionCode: 'TH', relevanceLanguage: 'th', safeSearch: 'moderate' });
@@ -459,7 +463,6 @@ function ytSearch(cred, q, karaoke) {
     throw new Error('ค้นหา YouTube ไม่ได้: ' + e.message);
   }
   ytAdd_(YT_COST);
-  if (rk) setProp_(rk, String(+(getProp_(rk) || 0) + 1));
   const items = (res.items || []).filter(function (it) { return it.id && it.id.videoId; });
   const durs = {};
   if (items.length) {
@@ -611,7 +614,10 @@ function withLock_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 function publicState_(st, role) {
-  const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [], role: role, yt: ytQuota_() };
+  const fr = st.room !== 'main' ? friends_()[st.room] : null;
+  const noSearch = !!(fr && fr.exp), noLib = !!(fr && !libOf_(fr));
+  const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [], role: role,
+    yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib };
   if (role === 'admin') s.pin = st.pin;
   return s;
 }
@@ -749,7 +755,7 @@ function qCheer(cred, k, by) {
 const LOG_TABS = {
   vocal: ['ช่องเสียงร้อง', ['รหัสเพลง', 'ช่องเสียง', 'ชื่อเพลง', 'แก้ล่าสุด'], 'A:A'],
   bad: ['เพลงเสีย', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'อาการ', 'รายละเอียด', 'ผู้แจ้ง', 'สถานะ'], 'B:B'],
-  hist: ['ประวัติการร้อง', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'ศิลปิน', 'ผู้จอง', 'แหล่ง', 'YouTube'], 'B:B'],
+  hist: ['ประวัติการร้อง', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'ศิลปิน', 'ผู้จอง', 'แหล่ง', 'YouTube', 'ห้อง'], 'B:B'],
   pl: ['เพลย์ลิสต์', ['รหัสลิสต์', 'ชื่อ', 'ห้อง', 'จำนวนเพลง', 'แก้ล่าสุด', 'ข้อมูล (อย่าแก้)'], 'A:A'],
   stk: ['สติกเกอร์', ['รหัส', 'ข้อความ/อีโมจิ', 'เสียง', 'รูป (อย่าแก้)'], 'A:A']
 };
@@ -865,22 +871,24 @@ function reportSong(cred, r) {
 }
 /** แท็บเล็ตบันทึกว่าเพลงนี้ถูกร้อง (ใช้ทำ "ร้องบ่อย" / "ร้องล่าสุด") */
 function logPlay(key, it) {
-  requirePlayer_(key);
+  const p = requirePlayer_(key);
   it = it || {};
   const code = String(it.code || '').trim().slice(0, 40);
   if (!code) return false;
   withLock_(function () {
-    logTab_('hist').appendRow([new Date(), code, String(it.title || '').slice(0, 150), String(it.artist || '').slice(0, 120),
-      String(it.by || '').slice(0, 30), it.src === 'yt' ? 'YouTube' : 'คลังเพลง', it.src === 'yt' ? String(it.vid || '').slice(0, 20) : '']);
+    const sh = logTab_('hist');
+    if (!sh.getRange(1, 8).getValue()) sh.getRange(1, 8).setValue('ห้อง').setFontWeight('bold'); // ชีตเก่าที่ยังไม่มีคอลัมน์ห้อง
+    sh.appendRow([new Date(), code, String(it.title || '').slice(0, 150), String(it.artist || '').slice(0, 120),
+      String(it.by || '').slice(0, 30), it.src === 'yt' ? 'YouTube' : 'คลังเพลง', it.src === 'yt' ? String(it.vid || '').slice(0, 20) : '', p.room]);
   });
-  CacheService.getScriptCache().remove('top');
+  CacheService.getScriptCache().remove('top_' + p.room);
   return true;
 }
-/** เพลงร้องบ่อย (นับย้อนหลัง 90 วัน) และร้องล่าสุด */
+/** เพลงร้องบ่อย (นับย้อนหลัง 90 วัน) และร้องล่าสุด — แยกตามห้อง (แถวเก่าที่ไม่มีห้อง = ห้องเจ้าของ) */
 function topSongs(cred) {
-  requireRoom_(cred);
+  const room = requireRoom_(cred).room;
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('top');
+  const hit = cache.get('top_' + room);
   if (hit) return JSON.parse(hit);
   const out = { top: [], recent: [] };
   if (getProp_('LOG_SHEET')) {
@@ -888,7 +896,7 @@ function topSongs(cred) {
     const n = sh.getLastRow() - 1;
     if (n > 0) {
       const m = Math.min(n, 20000); // อ่านเฉพาะ 20,000 แถวล่าสุด
-      const v = sh.getRange(sh.getLastRow() - m + 1, 1, m, 7).getValues();
+      const v = sh.getRange(sh.getLastRow() - m + 1, 1, m, 8).getValues().filter(function (r) { return String(r[7] || 'main') === room; });
       const since = Date.now() - 90 * 864e5, count = {}, info = {}, seen = {};
       v.forEach(function (r) {
         const code = String(r[1]); if (!code) return;
@@ -903,7 +911,7 @@ function topSongs(cred) {
       }
     }
   }
-  try { cache.put('top', JSON.stringify(out), 300); } catch (e) { /* ใหญ่เกิน ไม่เก็บ */ }
+  try { cache.put('top_' + room, JSON.stringify(out), 300); } catch (e) { /* ใหญ่เกิน ไม่เก็บ */ }
   return out;
 }
 // ---------------- เพลย์ลิสต์ในแอป (เก็บในชีต "คาราโอเกะ_บันทึก" แผ่น "เพลย์ลิสต์" แยกตามห้อง) ----------------

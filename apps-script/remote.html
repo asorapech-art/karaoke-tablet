@@ -156,6 +156,11 @@ function apply(st) {
   if (!R.now || (R.repFor && R.repFor !== R.now.code)) { $('repBox').classList.add('hide'); R.repFor = null; }
   $('qc').textContent = R.queue.length;
   if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
+  if (!!st.noSearch !== !!R.noSearch || !!st.noLib !== !!R.noLib) {
+    R.noSearch = !!st.noSearch; R.noLib = !!st.noLib;
+    $('tS').classList.toggle('hide', R.noLib);
+    setView(R.noLib && R.view === 'songs' ? 'yt' : R.view);
+  }
   const s = st.status || {};
   $('cVocal').disabled = !s.vocal;
   $('cVocal').textContent = !s.vocal ? '🎤 —' : s.ch === 'st' ? '🎤 ร้อง: เปิด' : s.ch === 'C' ? '🎤 ตัดกลาง' : '🎤 ร้อง: ปิด' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา');
@@ -202,7 +207,7 @@ function render() {
   if (R.view === 'yt') {
     const pl = R.pl ? `<div class="sec">📃 ${esc(R.pl.title)} · ${R.pl.n} เพลง</div><div style="padding:0 8px 8px"><button class="pri" data-yall="1" style="width:100%">จองทั้งหมด${!R.admin && R.pl.n > 20 ? ' (แขกจองได้ครั้งละ 20 เพลงแรก)' : ''}</button></div>` : '';
     L.innerHTML = R.yt.length ? pl + R.yt.map((r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts">${starBtn({ src: 'yt', vid: r.vid }, 'yt:' + i)}<button class="pri" data-yadd="${i}">จอง</button></div></div>`).join('')
-      : '<div class="empty">พิมพ์ชื่อเพลงแล้วกด “ค้นหา”<br>หรือแชร์ลิงก์จากแอป YouTube มาวางในช่องค้นหา</div>';
+      : (R.noSearch ? `<div class="empty">${ytTip()}</div>` : '<div class="empty">พิมพ์ชื่อเพลงแล้วกด “ค้นหา”<br>หรือแชร์ลิงก์จากแอป YouTube มาวางในช่องค้นหา</div>');
     return;
   }
   const q = $('q').value.trim().toLowerCase();
@@ -222,8 +227,9 @@ function setView(v) {
   $('tS').setAttribute('aria-pressed', v === 'songs'); $('tY').setAttribute('aria-pressed', v === 'yt'); $('tQ').setAttribute('aria-pressed', v === 'queue'); $('tH').setAttribute('aria-pressed', v === 'hit'); $('tL').setAttribute('aria-pressed', v === 'pl');
   if (v === 'pl') loadPl();
   if (v === 'hit') loadHit();
-  $('go').classList.toggle('hide', v !== 'yt'); $('karaBox').classList.toggle('hide', v !== 'yt');
-  $('q').placeholder = v === 'yt' ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์' : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
+  $('go').classList.toggle('hide', v !== 'yt'); $('karaBox').classList.toggle('hide', v !== 'yt' || !!R.noSearch);
+  $('go').textContent = R.noSearch ? 'เพิ่ม' : 'ค้นหา';
+  $('q').placeholder = v === 'yt' ? (R.noSearch ? 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์)' : 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
   render();
 }
 let qt;
@@ -248,8 +254,10 @@ async function loadHit() {
   try { R.hit = await run('topSongs', R.cred); R.hitAt = Date.now(); if (R.view === 'hit') render(); }
   catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
+function ytTip() { return 'วางลิงก์ YouTube ในช่องด้านบน<br><b>แนะนำ: วางลิงก์เพลย์ลิสต์</b> จองได้ทีละหลายเพลง<br>วิธีเอาลิงก์: เปิด <a href="https://www.youtube.com/" target="_blank" rel="noopener">แอป YouTube</a> › เลือกเพลง › แชร์ › คัดลอกลิงก์ แล้วกลับมาวาง<br>เพลงที่เคยร้องในห้องนี้ ดูได้ที่แท็บ “ฮิต”'; }
 async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
+  if (R.noSearch && !ytIdOf(q) && !/[?&]list=[\w-]+/.test(q)) { $('list').innerHTML = `<div class="empty">ห้องนี้ไม่มีการค้นหา<br>${ytTip()}</div>`; return; }
   $('list').innerHTML = '<div class="empty">กำลังค้นหา…</div>';
   try {
     R.pl = null;
