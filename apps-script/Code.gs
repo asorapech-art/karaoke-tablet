@@ -533,7 +533,18 @@ function ytPlaylist(cred, url) {
   return out;
 }
 /** จองหลายเพลงพร้อมกัน (เพลย์ลิสต์ YouTube / เพลย์ลิสต์ในแอป) — ผู้ควบคุมได้สูงสุด 200 เพลง แขก 20 เพลงต่อครั้ง ข้ามเพลงที่อยู่ในคิวแล้ว */
-function qAddMany(cred, items, by) {
+/** แขกแต่ละคน (นับตามเครื่อง ถ้าไม่มีนับตามชื่อ) มีเพลงรอในคิวได้ไม่เกิน status.perGuest เพลง (0 = ไม่จำกัด) */
+function guestLeft_(st, role, dev, who) {
+  const lim = st.status && +st.status.perGuest || 0;
+  if (role !== 'guest' || !lim) return Infinity;
+  const mine = st.queue.filter(function (x) { return dev ? x.dev === dev : x.by === who; }).length;
+  return Math.max(0, lim - mine);
+}
+function waitMsg_(st) {
+  const lim = st.status.perGuest;
+  return 'รอหน่อยนะ 🙏 คุณมีเพลงรอในคิวครบ ' + lim + ' เพลงแล้ว (ห้องนี้จองค้างได้คนละ ' + lim + ' เพลง) ร้องเสร็จแล้วค่อยจองเพิ่มนะ';
+}
+function qAddMany(cred, items, by, dev) {
   const r = requireRoom_(cred), role = r.role;
   items = (items || []).slice(0, role === 'admin' ? 200 : 20);
   return withLock_(function () {
@@ -541,8 +552,12 @@ function qAddMany(cred, items, by) {
     if (role === 'guest' && st.status && st.status.noAdd) throw new Error('ตอนนี้เป็นเวลาเงียบ งดรับจองเพลงเพิ่มครับ');
     let added = 0, skipped = 0;
     const who = String(by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30);
+    dev = String(dev || '').replace(/[^\w-]/g, '').slice(0, 24);
+    let left = guestLeft_(st, role, dev, who);
+    if (left <= 0) throw new Error(waitMsg_(st));
+    const before = st.queue.length;
     items.forEach(function (it) {
-      if (st.queue.length >= 300) { skipped++; return; }
+      if (st.queue.length >= 300 || left <= 0) { skipped++; return; }
       if (it.src === 'yt' || it.vid) {
         const vid = String(it.vid || '').replace(/[^\w-]/g, '').slice(0, 20);
         if (vid.length !== 11 || st.queue.some(function (x) { return x.vid === vid; })) { skipped++; return; }
@@ -556,9 +571,12 @@ function qAddMany(cred, items, by) {
         st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'drive', code: code, title: String(it.title || '').slice(0, 150), artist: String(it.artist || '').slice(0, 120), by: who });
         if (+it.start > 0) st.queue[st.queue.length - 1].start = Math.min(900, Math.round(+it.start));
       }
-      added++;
+      added++; left--;
+      if (dev) st.queue[st.queue.length - 1].dev = dev;
     });
-    return { added: added, skipped: skipped, state: publicState_(saveQ_(st), role) };
+    const out = { added: added, skipped: skipped, state: publicState_(saveQ_(st), role) };
+    if (left <= 0 && skipped && role === 'guest' && st.status && st.status.perGuest) out.limit = st.status.perGuest;
+    return out;
   });
 }
 /** ข้อมูลคลิปจากลิงก์ (ไม่ใช้โควตา) */
@@ -637,6 +655,9 @@ function qAdd(cred, item) {
     const st = loadQ_(r.room);
     if (role === 'guest' && st.status && st.status.noAdd) throw new Error('ตอนนี้เป็นเวลาเงียบ งดรับจองเพลงเพิ่มครับ');
     if (st.queue.length >= 300) throw new Error('คิวเต็มแล้ว');
+    const dev = String(item.dev || '').replace(/[^\w-]/g, '').slice(0, 24);
+    const who = String(item.by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30);
+    if (guestLeft_(st, role, dev, who) <= 0) throw new Error(waitMsg_(st));
     const dup = st.queue.findIndex(function (x) { return yt ? x.vid === vid : (!x.vid && x.code === String(item.code)); });
     if (dup >= 0) throw new Error('เพลงนี้อยู่ในคิวแล้ว (ลำดับที่ ' + (dup + 1) + ')');
     const q = {
@@ -645,8 +666,9 @@ function qAdd(cred, item) {
       code: yt ? 'YT:' + vid : String(item.code || '').slice(0, 40),
       title: String(item.title || '').slice(0, 150),
       artist: String(item.artist || '').slice(0, 120),
-      by: String(item.by || (role === 'admin' ? 'ผู้ควบคุม' : 'แขก')).slice(0, 30)
+      by: who
     };
+    if (dev) q.dev = dev;
     if (yt) { q.vid = vid; q.dur = String(item.dur || '').slice(0, 10); }
     st.queue.push(q);
     return publicState_(saveQ_(st), role);
@@ -711,7 +733,8 @@ function qStatus(key, status) {
   return withLock_(function () {
     const st = loadQ_(p.room);
     st.status = { ch: String(status.ch || 'st').slice(0, 2), vocal: !!status.vocal, paused: !!status.paused, full: !!status.full,
-      key: Math.max(-12, Math.min(12, Math.round(+status.key || 0))), keyOk: !!status.keyOk, quiet: !!status.quiet, noAdd: !!status.noAdd };
+      key: Math.max(-12, Math.min(12, Math.round(+status.key || 0))), keyOk: !!status.keyOk, quiet: !!status.quiet, noAdd: !!status.noAdd,
+      perGuest: Math.max(0, Math.min(20, Math.floor(+status.perGuest || 0))) };
     return publicState_(saveQ_(st), 'admin');
   });
 }

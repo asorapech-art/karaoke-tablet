@@ -21,6 +21,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-of
 header{padding:16px 16px 8px}
 h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .sub{color:var(--dim);font-size:14px}
+.me{background:transparent;border:1px solid var(--line);color:var(--hot);min-height:30px;padding:0 10px;font-size:14px;border-radius:999px;margin-top:6px}
+.namedlg{position:fixed;inset:0;z-index:20;background:rgba(6,5,16,.92);display:flex;align-items:center;justify-content:center;padding:24px}
+.namedlg .box{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:12px}
+.namedlg h2{font:600 22px/1.2 Mitr,sans-serif;margin:0}
+.namedlg p{margin:0;color:var(--dim);font-size:14px}
+.namedlg input{font-size:20px!important;min-height:54px!important}
 .role{display:inline-block;background:var(--cool);color:#00202a;font-size:12px;font-weight:600;border-radius:6px;padding:0 8px;margin-left:6px;vertical-align:3px}
 .now{margin:10px 16px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#2b1d5c,#1a1640)}
 .now .k{color:var(--dim);font-size:13px}
@@ -85,7 +91,9 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 </style>
 </head>
 <body>
-<header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div></header>
+<header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div><button id="meBtn" class="me hide" aria-label="เปลี่ยนชื่อ">👤 <span id="meName"></span> · เปลี่ยน</button></header>
+<div class="namedlg hide" id="nameDlg"><form class="box" id="nameForm"><h2>👋 สวัสดี! คุณชื่ออะไร</h2><p>ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป</p>
+  <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button></form></div>
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
   <div class="keyrow hide" id="keyRow"><span>คีย์</span><button id="kDn" aria-label="ลดคีย์">♭ ลด</button><b id="kVal">0</b><button id="kUp" aria-label="เพิ่มคีย์">♯ เพิ่ม</button></div>
   <div class="cheerrow" id="cheerRow"></div>
@@ -95,7 +103,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
   <div class="inl"><input id="repNote" type="text" maxlength="200" placeholder="รายละเอียด (ไม่บังคับ)"><button id="repCancel">ยกเลิก</button></div></div>
 </div>
 <div class="sticky">
-  <input id="name" type="text" placeholder="ชื่อของคุณ (แสดงในคิว)" maxlength="30" autocomplete="nickname">
+  <input id="name" type="hidden">
   <div class="seg"><button id="tS" aria-pressed="true">คลังเพลง</button><button id="tY" aria-pressed="false">YouTube</button><button id="tH" aria-pressed="false">ฮิต</button><button id="tL" aria-pressed="false">ลิสต์</button><button id="tQ" aria-pressed="false">คิว <span id="qc">0</span></button></div>
   <div class="inl"><input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อเพลง / ศิลปิน" autocomplete="off" enterkeyhint="search"><button id="go" class="pri hide">ค้นหา</button></div>
   <label class="kara hide" id="karaBox"><input type="checkbox" id="kara" checked> เติมคำว่า “คาราโอเกะ” · <span id="ytLeft">ค้นหาได้อีก – ครั้งวันนี้</span></label>
@@ -120,10 +128,22 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&
 const run = (fn, ...a) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn](...a));
 const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/); return m ? m[1] : ''; };
 const R = { cred: {}, admin: false, songs: [], hay: [], yt: [], queue: [], now: null, ver: -1, view: 'songs' };
+function addedMsg(r) { toast(`จองแล้ว ${r.added} เพลง` + (r.skipped ? ` (ข้าม ${r.skipped})` : '') + (r.limit ? ` · รอหน่อยนะ ห้องนี้จองค้างได้คนละ ${r.limit} เพลง` : ''), r.limit ? 5000 : 3500); }
 function toast(m, ms = 2500) { const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hide'), ms); }
+// ชื่อแขก: ถามครั้งแรกที่เปิด แล้วจำไว้ในเครื่อง · รหัสเครื่อง (ใช้นับจำนวนเพลงที่จองค้างต่อคน)
 try { $('name').value = localStorage.getItem('kk.name') || ''; } catch {}
-$('name').addEventListener('change', () => { try { localStorage.setItem('kk.name', $('name').value.trim()); } catch {} });
+let DEV = ''; try { DEV = localStorage.getItem('kk.dev') || ''; if (!DEV) { DEV = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('kk.dev', DEV); } } catch {}
 const myName = () => $('name').value.trim() || 'แขก';
+function showMe() { const n = $('name').value.trim(); $('meName').textContent = n; $('meBtn').classList.toggle('hide', !n); }
+function askName() { $('nameIn').value = $('name').value; $('nameDlg').classList.remove('hide'); setTimeout(() => $('nameIn').focus(), 50); }
+$('nameForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const n = $('nameIn').value.trim(); if (!n) { $('nameIn').focus(); toast('พิมพ์ชื่อก่อนนะ'); return; }
+  $('name').value = n; try { localStorage.setItem('kk.name', n); } catch {}
+  $('nameDlg').classList.add('hide'); showMe(); $('q').focus();
+});
+$('meBtn').addEventListener('click', askName);
+showMe(); if (!$('name').value.trim()) askName();
 const fmtT = (s) => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
 const parseT = (v) => { v = String(v || '').trim(); const m = v.match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : Math.max(0, Math.round(+v || 0)); };
 // ⭐ เพลงโปรด: เก็บในโทรศัพท์เครื่องนี้ ไม่ต้องล็อกอิน
@@ -285,7 +305,7 @@ $('list').addEventListener('click', async (e) => {
     }
     else if (b.dataset.plo) { R.plOpen = await run('plGet', R.cred, R.pls[+b.dataset.plo].id); render(); }
     else if (b.dataset.plback) { R.plOpen = null; render(); }
-    else if (b.dataset.plall) { const r = await run('qAddMany', R.cred, R.plOpen.items, myName()); apply(r.state); toast(`จองแล้ว ${r.added} เพลง` + (r.skipped ? ` (ข้าม ${r.skipped})` : ''), 3500); }
+    else if (b.dataset.plall) { const r = await run('qAddMany', R.cred, R.plOpen.items, myName(), DEV); apply(r.state); addedMsg(r); }
     else if (b.dataset.plsaveq) {
       const name = (prompt('ตั้งชื่อเพลย์ลิสต์', 'คิว ' + new Date().toLocaleDateString('th-TH')) || '').trim();
       if (name) { const r = await run('plSave', R.cred, { name, items: R.queue }); R.pls = r.list; render(); toast(`บันทึก “${name}” แล้ว (${r.items.length} เพลง)`, 3000); }
@@ -296,19 +316,19 @@ $('list').addEventListener('click', async (e) => {
       else { R.plDelArm = x.id; toast('กด ✕ อีกครั้งเพื่อลบ “' + x.name + '”', 3000); setTimeout(() => { R.plDelArm = null; }, 4000); }
     }
     else if (b.dataset.yall) {
-      const r = await run('qAddMany', R.cred, R.yt, myName());
+      const r = await run('qAddMany', R.cred, R.yt, myName(), DEV);
       apply(r.state); toast(`จองแล้ว ${r.added} เพลง` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : ''), 3500);
     } else if (b.dataset.add) {
       const s = R.songs[+b.dataset.add];
-      apply(await run('qAdd', R.cred, { code: s[0], title: s[1], artist: s[2], by: myName() }));
+      apply(await run('qAdd', R.cred, { code: s[0], title: s[1], artist: s[2], by: myName(), dev: DEV }));
       toast(`จองแล้ว: ${s[1]} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.yadd) {
       const r = R.yt[+b.dataset.yadd];
-      apply(await run('qAdd', R.cred, { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur, by: myName() }));
+      apply(await run('qAdd', R.cred, { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur, by: myName(), dev: DEV }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.hadd) {
       const r = itemOf(b.dataset.hadd);
-      apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName() } : { code: r.code, title: r.title, artist: r.artist, by: myName() }));
+      apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName() } : { code: r.code, title: r.title, artist: r.artist, by: myName(), dev: DEV }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.op === 'clear') {
       if (R.clearArm) { R.clearArm = false; apply(await run('qOp', R.cred, '', 'clear')); toast('ล้างคิวแล้ว'); }
@@ -354,7 +374,7 @@ $('repOpts').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || !R.now) return;
   const song = R.now; $('repBox').classList.add('hide'); R.repFor = null;
   try {
-    const r = await run('reportSong', R.cred, { code: song.code, title: song.title, problem: b.textContent, note: $('repNote').value.trim(), by: myName() });
+    const r = await run('reportSong', R.cred, { code: song.code, title: song.title, problem: b.textContent, note: $('repNote').value.trim(), by: myName(), dev: DEV });
     toast(r.dup ? 'เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ' : 'แจ้งแล้ว ขอบคุณครับ', 3000);
   } catch (err) { toast(err.message || String(err), 4000); }
 });
