@@ -90,15 +90,15 @@ async function loadSheetLib() {
     for (const s of songs) s.lib = lib;
     S.vocals = r.vocals || {};
     S.owner = r.role !== 'friend'; S.roomName = r.name || '';
-    S.paid = !!r.paid;
+    S.paid = !!r.paid; S.lib = !!r.lib;
     if (!S.owner) {
       S.noFast = true; // เพื่อนอ่านไฟล์ผ่าน Apps Script เท่านั้น
       $('sheetOn').classList.add('hide'); $('bLog').classList.add('hide');
-      $('setupIntro').textContent = S.paid
-        ? 'ห้องของ ' + S.roomName + ' · สมาชิก ใช้ได้ถึง ' + new Date(r.exp).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์) กด “เริ่มใช้งาน” ได้เลย'
-        : 'ห้องของ ' + S.roomName + ' · เปิดด้วยลิงก์ที่เจ้าของคลังเพลงส่งให้ กด “เริ่มใช้งาน” ได้เลย';
-      if (S.paid) $('sheetStep').classList.add('hide');
-    } else { $('friendStep').classList.remove('hide'); loadFriends(); }
+      $('setupIntro').textContent = 'ห้องของ ' + S.roomName
+        + (r.exp ? ' · ใช้ได้ถึง ' + new Date(r.exp).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+        + (S.lib ? ' · เพลงจากคลังและ YouTube' : ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์)') + ' กด “เริ่มใช้งาน” ได้เลย';
+      if (!S.lib) $('sheetStep').classList.add('hide');
+    } else { $('friendStep').classList.remove('hide'); loadFriends(); loadAdmInfo(); }
     S.libs.set('sheet', lib); rebuildLibrary();
     loadHitsForCache(); loadStickers();
     $('skAddBox').classList.toggle('hide', !S.owner);
@@ -646,16 +646,26 @@ async function loadFriends(list) {
 function renderFriends(list) {
   S.friends = list;
   const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
-  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.paid ? ` · สมาชิก เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · เพื่อน'}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
+  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.exp ? ` · เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · ไม่หมดอายุ'}${f.lib ? ' · เปิดคลังเพลง' : ' · YouTube'}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
     <div class="fa"><button data-fc="${i}">คัดลอก</button><button data-fq="${i}">QR</button><button data-ft="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-fd="${i}">ลบ</button></div></div>`).join('')
     : '<div class="st">ยังไม่มีลิงก์</div>';
 }
 $('fAdd').addEventListener('click', async () => {
   const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อก่อน'); return; }
-  const plan = $('fPlan').value;
-  try { renderFriends(await gs('friendAdd', S.adminKey, n, plan)); $('fName').value = ''; toast('สร้างลิงก์' + (plan === 'member' ? 'สมาชิก 30 วัน' : 'เพื่อน') + 'ให้ ' + n + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
+  const dv = $('fDays').value, days = dv === 'c' ? Math.floor(+$('fDaysC').value || 0) : +dv;
+  if (dv === 'c' && days < 1) { toast('ใส่จำนวนวันก่อน'); return; }
+  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, lib: $('fLib').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
   catch (e) { toast(e.message || String(e), 4000); }
 });
+$('fDays').addEventListener('change', () => $('fDaysC').classList.toggle('hide', $('fDays').value !== 'c'));
+async function loadAdmInfo() {
+  try { const r = await gs('adminInfo', S.adminKey); S.admLink = r.link; $('admInfo').textContent = r.hasPw ? 'ตั้งรหัสแล้ว · ' + r.link : 'ยังไม่ได้ตั้งรหัสผ่าน'; } catch (e) { $('admInfo').textContent = e.message || String(e); }
+}
+$('admSetPw').addEventListener('click', async () => {
+  try { await gs('setAdminPassword', S.adminKey, $('admPw').value); $('admPw').value = ''; toast('ตั้งรหัสผ่านหน้าแอดมินแล้ว', 3000); loadAdmInfo(); }
+  catch (e) { toast(e.message || String(e), 4000); }
+});
+$('admCopy').addEventListener('click', async () => { if (!S.admLink) await loadAdmInfo(); toast(S.admLink && await copyText(S.admLink) ? 'คัดลอกลิงก์หน้าแอดมินแล้ว' : 'คัดลอกไม่ได้', 3000); });
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch {}
   try { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch { return false; }
@@ -756,6 +766,7 @@ async function playDrive(song, by) {
   } catch (e) { console.error(e); toast('เปิดไฟล์ไม่ได้: ' + (e.message || e), 6000); setTimeout(next, 2000); }
 }
 function playFrame(song, why) {
+  if (!S.owner) { toast('ไฟล์นี้' + (why ? ' (' + why.replace(/จึง.*$/, '') + ')' : '') + ' เปิดได้เฉพาะเครื่องเจ้าของ ข้ามไปเพลงถัดไป', 5000); setTimeout(next, 2500); return; }
   if (S.vcd) { try { S.vcd.destroy(); } catch {} S.vcd = null; }
   S.frame = true;
   const f = document.createElement('iframe');
