@@ -190,6 +190,26 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 </div>
 
 <style>
+.dlg.setdlg{padding:0;background:var(--bg);z-index:10;display:block}
+.setpage{width:100%;height:100dvh;display:grid;grid-template-columns:240px 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"head head" "nav body" "foot foot"}
+.sethead{grid-area:head;padding:18px 24px 10px;border-bottom:1px solid var(--line)}
+.sethead h2{font:600 26px/1.15 Mitr,sans-serif;margin:0}.sethead p{color:var(--dim);margin:4px 0 0}
+.setnav{grid-area:nav;display:flex;flex-direction:column;gap:4px;padding:14px;border-right:1px solid var(--line);overflow-y:auto}
+.setnav button{justify-content:flex-start;text-align:left;background:transparent;border:1px solid transparent;font-size:16px}
+.setnav button[aria-pressed=true]{background:var(--line);color:var(--hot);border-color:var(--line)}
+.setbody{grid-area:body;overflow-y:auto;padding:8px 28px 24px}
+.sec{max-width:760px}.sech{font:600 21px/1.2 Mitr,sans-serif;margin:10px 0 4px}
+.setfoot{grid-area:foot;display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;border-top:1px solid var(--line);background:var(--panel)}
+.scrrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.scrrow span{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:760px){.setpage{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"head" "nav" "body" "foot"}.setnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.setnav button{white-space:nowrap}}
+.tapstart{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;cursor:pointer}
+.tapstart div{display:grid;gap:10px;text-align:center}.tapstart b{font:600 clamp(28px,4vw,56px) Mitr,sans-serif;color:var(--hot)}.tapstart span{color:var(--dim);font-size:clamp(18px,2vw,28px)}
+.tvmode .app{grid-template-columns:1fr!important;grid-template-rows:100dvh!important}
+.tvmode .book,.tvmode .bar,.tvmode .now{display:none!important}
+.tvmode .stage{background:#000}.tvmode{cursor:none}
+.ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #bKeys{display:none!important}
+.ctlmode .lyr .intro small{display:none}
 .dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:min(660px,100%);max-height:92dvh;overflow-y:auto;padding:22px}
 .card h2{font:600 26px/1.15 Mitr,sans-serif;margin:0 0 6px}
@@ -263,16 +283,46 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
  </div>
 </div>
 
-<div class="dlg" id="dlg">
- <div class="card">
-  <h2>ตั้งค่าคลังเพลง</h2>
-  <p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “เริ่มใช้งาน”</p>
+<div class="dlg setdlg" id="dlg">
+ <div class="setpage">
+  <header class="sethead"><div><h2>⚙️ ตั้งค่า</h2><p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “บันทึกและกลับไปร้องเพลง”</p></div></header>
+  <nav class="setnav" id="setNav">
+    <button data-sec="play" aria-pressed="true">🎤 การร้อง</button>
+    <button data-sec="guest">👥 แขก / เวลาเงียบ</button>
+    <button data-sec="sticker">🎉 สติกเกอร์</button>
+    <button data-sec="screen">📺 จอแยก (2 จอ)</button>
+    <button data-sec="lib" data-lock="1">🔒 คลังเพลง</button>
+    <button data-sec="links" data-lock="1" id="navLinks" class="hide">🔒 ลิงก์สมาชิก</button>
+    <button data-sec="lock" data-lock="1">🔒 รหัสตั้งค่า</button>
+  </nav>
+  <div class="setbody" id="setBody">
+   <section class="sec" data-sec="play">
+    <h3 class="sech">🎤 การร้อง</h3>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
     <label class="chk"><input type="checkbox" id="optWake" checked> กันหน้าจอดับระหว่างเปิดแอป (ปิดจอเองได้ตามปกติ เสียงยังเล่นต่อ)</label>
     <label class="tune1">เก็บเพลงฮิตไว้ในแท็บเล็ตถาวร (ร้องได้แม้เน็ตช้า)
       <select id="optHits"><option value="0">ไม่เก็บ</option><option value="20">20 เพลง</option><option value="30">30 เพลง</option><option value="50">50 เพลง</option></select></label>
     <div class="st" id="sHits"></div>
+  </div>
+  <details class="step">
+    <summary><b>ปรับจูนเนื้อร้อง MIDI</b> <span class="st">(ใช้เมื่อเนื้อร้องวิ่งไม่ตรงเพลง)</span></summary>
+    <div class="tune">
+      <label>เลื่อนเนื้อร้อง (มิลลิวินาที)<input id="tOff" type="number" step="50" value="0"></label>
+      <label>บรรทัดหัวไฟล์ .lyr<select id="tHead"><option value="">อัตโนมัติ</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>ช่องต่อการขึ้นบรรทัด<select id="tNl"><option value="">อัตโนมัติ</option><option>0</option><option>1</option><option>2</option></select></label>
+      <label>สเกลเวลา Cursor<select id="tSc"><option value="">อัตโนมัติ</option><option value="24">PPQ ÷ 24</option><option value="48">PPQ ÷ 48</option><option value="96">PPQ ÷ 96</option><option value="1">× 1 (tick)</option></select></label>
+    </div>
+    <pre class="dbg" id="dbg">ข้อมูลตรวจสอบจะขึ้นที่นี่หลังโหลดคลังและเล่นเพลง</pre>
+  </details>
+   </section>
+   <section class="sec hide" data-sec="guest">
+    <h3 class="sech">👥 แขก / เวลาเงียบ</h3>
+  <div class="step">
+    <h3>👥 แขกจองเพลง</h3>
+    <label class="tune1" style="margin-top:0">แขก 1 คนจองเพลงรอในคิวได้ไม่เกิน
+      <select id="optPer"><option value="0">ไม่จำกัด</option><option value="1">1 เพลง</option><option value="2">2 เพลง</option><option value="3">3 เพลง</option><option value="4">4 เพลง</option><option value="5">5 เพลง</option></select></label>
+    <div class="st">เกินแล้วมือถือแขกจะขึ้น “รอหน่อยนะ” ร้องเสร็จแล้วจองเพิ่มได้ (คนคุมคิวและแท็บเล็ตไม่ถูกจำกัด)</div>
   </div>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optQuiet"> 🌙 เวลาเงียบ (เกรงใจเพื่อนบ้าน)</label>
@@ -283,6 +333,9 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
     <label class="chk"><input type="checkbox" id="qNoAdd"> ช่วงนี้งดรับจองเพลงเพิ่มจากโทรศัพท์แขก (เพลงที่จองไว้แล้วยังเล่นจนจบ)</label>
   </div>
+   </section>
+   <section class="sec hide" data-sec="sticker">
+    <h3 class="sech">🎉 สติกเกอร์</h3>
   <div class="step" id="skStep">
     <h3>สติกเกอร์ (เสียงเชียร์จากโทรศัพท์)</h3>
     <div class="st">ในตัว: <span id="skBuilt"></span> <button id="skTry" style="min-height:32px;font-size:13px">ลองเล่น</button></div>
@@ -294,12 +347,19 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
       <button id="skAdd" class="pri">เพิ่มสติกเกอร์</button>
     </div>
   </div>
-  <div class="step hide" id="friendStep">
-    <h3>ลิงก์สำหรับเพื่อน</h3>
-    <div class="st">เพื่อนแต่ละคนได้ลิงก์ของตัวเอง เปิดเล่นเพลงจากคลังนี้ที่บ้านเพื่อนได้ มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ปิดหรือลบลิงก์ได้ทุกเมื่อ</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อเพื่อน เช่น ครูสมชาย"><button id="fAdd">สร้างลิงก์</button></div>
-    <div id="fList"></div>
-  </div>
+   </section>
+   <section class="sec hide" data-sec="screen">
+    <h3 class="sech">📺 จอแยก (2 จอ)</h3>
+    <div class="step">
+      <div class="st">เปิด 2 เครื่องพร้อมกัน: <b>จอร้องเพลง</b> (ต่อทีวี เห็นแต่เพลงเต็มจอ) และ <b>จอควบคุม</b> (ขอเพลง จัดคิว ตั้งค่า กดเล่น/ข้าม) · เปิดแบบ 2 จอแล้วอย่าเปิดหน้าปกตินี้ค้างไว้อีกเครื่อง เพลงจะเล่นซ้อนกัน</div>
+      <div class="scrrow"><div><b>🖥 จอร้องเพลง</b><div class="st">เปิดบนเครื่องที่ต่อทีวี แล้วแตะ “เริ่ม” หนึ่งครั้ง</div></div><span><button data-scr="tv" data-act="copy">คัดลอก</button><button data-scr="tv" data-act="qr">QR</button><button data-scr="tv" data-act="go">เปิดเครื่องนี้</button></span></div>
+      <div class="scrrow"><div><b>🎛 จอควบคุม</b><div class="st">เปิดบนแท็บเล็ตหรือมือถือของคนคุม</div></div><span><button data-scr="ctl" data-act="copy">คัดลอก</button><button data-scr="ctl" data-act="qr">QR</button><button data-scr="ctl" data-act="go">เปิดเครื่องนี้</button></span></div>
+      <div class="scrrow"><div><b>📱 หน้าปกติ (จอเดียว)</b><div class="st">เล่นเพลงและควบคุมในเครื่องเดียว</div></div><span><button data-scr="" data-act="go">กลับหน้าปกติ</button></span></div>
+      <div class="st er">ลิงก์ทั้งสองมีรหัสห้องของคุณ อย่าส่งให้แขก (แขกใช้ QR จองเพลง)</div>
+    </div>
+   </section>
+   <section class="sec hide" data-sec="lib">
+    <h3 class="sech">🔒 คลังเพลง</h3>
   <div class="step" id="sheetStep">
     <h3>คลังเพลงจาก Google Sheet + Drive</h3>
     <div class="st" id="sSheet">ใช้ได้เมื่อเปิดผ่านเว็บแอป Apps Script</div>
@@ -327,19 +387,35 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <input type="file" id="fSf" accept=".sf2,.sf3,.dls">
     <div class="st" id="sSf">ไม่ต้องใช้ถ้ามีแต่วิดีโอ</div>
   </div>
-  <details class="step">
-    <summary><b>ปรับจูนเนื้อร้อง MIDI</b> <span class="st">(ใช้เมื่อเนื้อร้องวิ่งไม่ตรงเพลง)</span></summary>
-    <div class="tune">
-      <label>เลื่อนเนื้อร้อง (มิลลิวินาที)<input id="tOff" type="number" step="50" value="0"></label>
-      <label>บรรทัดหัวไฟล์ .lyr<select id="tHead"><option value="">อัตโนมัติ</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-      <label>ช่องต่อการขึ้นบรรทัด<select id="tNl"><option value="">อัตโนมัติ</option><option>0</option><option>1</option><option>2</option></select></label>
-      <label>สเกลเวลา Cursor<select id="tSc"><option value="">อัตโนมัติ</option><option value="24">PPQ ÷ 24</option><option value="48">PPQ ÷ 48</option><option value="96">PPQ ÷ 96</option><option value="1">× 1 (tick)</option></select></label>
+   </section>
+   <section class="sec hide" data-sec="links">
+  <div class="step" id="friendStep">
+    <h3>ลิงก์สมาชิก / ลิงก์เพื่อน</h3>
+    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่
+      · ลิงก์ที่มีวันหมดอายุค้น YouTube ได้วันละ 10 ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
+      · ติ๊ก “เปิดคลังเพลง” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><button id="fAdd">สร้างลิงก์</button></div>
+    <div id="fList"></div>
+    <h3 style="margin-top:14px">หน้าแอดมิน (สร้างลิงก์จากโทรศัพท์)</h3>
+    <div class="st">ตั้งรหัสผ่านแล้วเปิดหน้าแอดมินจากโทรศัพท์ได้เลย ไม่ต้องเข้า Apps Script · <span id="admInfo"></span></div>
+    <div class="inl"><input id="admPw" type="password" minlength="6" placeholder="รหัสผ่านใหม่ (6 ตัวขึ้นไป)"><button id="admSetPw">ตั้งรหัสผ่าน</button><button id="admCopy">คัดลอกลิงก์หน้าแอดมิน</button></div>
+  </div>
+   </section>
+   <section class="sec hide" data-sec="lock">
+    <h3 class="sech">🔒 รหัสตั้งค่า</h3>
+    <div class="step">
+      <div class="st" id="lockInfo">ตั้งรหัส 4–6 หลัก เพื่อกันแขกเข้าหมวดที่มี 🔒 (คลังเพลง ลิงก์สมาชิก รหัสตั้งค่า) · หมวดอื่นยังเปิดได้</div>
+      <div class="inl"><input id="lockPin" type="password" inputmode="numeric" maxlength="6" placeholder="รหัสใหม่ 4–6 หลัก"><button id="lockSet" class="pri">ตั้งรหัส</button><button id="lockOff">ยกเลิกรหัส</button></div>
     </div>
-    <pre class="dbg" id="dbg">ข้อมูลตรวจสอบจะขึ้นที่นี่หลังโหลดคลังและเล่นเพลง</pre>
-  </details>
-  <div class="cardfoot"><button id="bLog" class="hide">เปิดชีตบันทึก (ช่องเสียงร้อง / เพลงเสีย)</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">เริ่มใช้งาน</button></div>
+   </section>
+  </div>
+  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
  </div>
 </div>
+<div class="dlg hide" id="dlgLock"><div class="card" style="width:min(360px,100%)"><h2>🔒 ใส่รหัสตั้งค่า</h2><p>หมวดนี้ล็อกไว้</p>
+  <input id="unlockPin" type="password" inputmode="numeric" maxlength="6" placeholder="รหัส 4–6 หลัก" style="font-size:22px;width:100%">
+  <div class="cardfoot"><button id="unlockCancel">ยกเลิก</button><button class="pri" id="unlockGo">ปลดล็อก</button></div></div></div>
+<div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>/*CORE*/</script>
@@ -349,6 +425,7 @@ const K = globalThis.KaraokeCore;
 const LIB = 'https://cdn.jsdelivr.net/npm/spessasynth_lib@4.4.13/dist/';
 const JSMPEG = 'https://cdn.jsdelivr.net/npm/@cycjimmy/jsmpeg-player@7.0.0/dist/jsmpeg-player.esm.js';
 const GAS = typeof google !== 'undefined' && google.script && google.script.run;
+let VIEW = ''; // '' = จอเดียว | 'tv' = จอร้องเพลง | 'ctl' = จอควบคุม
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (s) => { s = Math.max(0, s|0); return (s/60|0) + ':' + String(s%60).padStart(2,'0'); };
@@ -357,7 +434,7 @@ const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\
 
 const S = { libs:new Map(), songs:[], byCode:new Map(), sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
-let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false };
+let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false, perGuest:0 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
@@ -429,22 +506,28 @@ async function loadSheetLib() {
   $('sSheet').textContent = 'กำลังโหลดรายชื่อเพลงจาก Google Sheet…';
   try {
     const r = await gs('getLibrary', S.adminKey);
-    const songs = r.songs.map(([code, title, artist, album, sub, fileId]) => ({
+    const all = r.songs.map(([code, title, artist, album, sub, fileId]) => ({
       kind: 'drive', code: String(code), title, artist, album, sub, fileId, ok: !!fileId, has: [], stem: '', pathHint: '' }));
+    const songs = all.filter(s => s.ok), noFile = all.filter(s => !s.ok); // ซ่อนเพลงที่ยังไม่มีไฟล์วิดีโอ
     const lib = { id: 'sheet', label: 'Google Sheet', songs };
     for (const s of songs) s.lib = lib;
     S.vocals = r.vocals || {};
     S.owner = r.role !== 'friend'; S.roomName = r.name || '';
+    S.paid = !!r.paid; S.lib = !!r.lib;
     if (!S.owner) {
       S.noFast = true; // เพื่อนอ่านไฟล์ผ่าน Apps Script เท่านั้น
       $('sheetOn').classList.add('hide'); $('bLog').classList.add('hide');
-      $('setupIntro').textContent = 'ห้องของ ' + S.roomName + ' · เปิดด้วยลิงก์ที่เจ้าของคลังเพลงส่งให้ กด “เริ่มใช้งาน” ได้เลย';
-    } else { $('friendStep').classList.remove('hide'); loadFriends(); }
+      $('setupIntro').textContent = 'ห้องของ ' + S.roomName
+        + (r.exp ? ' · ใช้ได้ถึง ' + new Date(r.exp).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+        + (S.lib ? ' · เพลงจากคลังและ YouTube' : r.paid ? ' · เพลงจาก YouTube (วางลิงก์คลิปหรือเพลย์ลิสต์)' : ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์)') + ' กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
+      if (!S.lib) $('sheetStep').classList.add('hide');
+    } else { $('navLinks').classList.remove('hide'); loadFriends(); loadAdmInfo(); }
+    S.lockOn = !!r.lockOn; showLockInfo();
     S.libs.set('sheet', lib); rebuildLibrary();
     loadHitsForCache(); loadStickers();
     $('skAddBox').classList.toggle('hide', !S.owner);
-    const withFile = songs.filter(s => s.ok).length;
-    $('sSheet').innerHTML = `<span class="ok">โหลดแล้ว ${songs.length.toLocaleString()} เพลง</span> · มีลิงก์ไฟล์ ${withFile.toLocaleString()} เพลง`;
+    $('sSheet').innerHTML = `<span class="ok">โหลดแล้ว ${songs.length.toLocaleString()} เพลง (ทุกเพลงมีไฟล์)</span>` + (noFile.length && S.owner
+      ? `<br><span style="color:var(--dim)">ซ่อน ${noFile.length.toLocaleString()} เพลงในชีตที่ยังไม่มีไฟล์วิดีโอ: ${noFile.slice(0, 20).map(s => esc(s.code + ' ' + (s.title || ''))).join(', ')}${noFile.length > 20 ? ' …' : ''}</span>` : '');
     if (r.folder && !$('fldUrl').value) $('fldUrl').value = r.folder;
     if (!r.mapped) $('sLink').innerHTML = '<span class="er">ยังไม่ได้จับคู่ไฟล์วิดีโอ กด “จับคู่ไฟล์” หนึ่งครั้ง</span>';
   } catch (e) { $('sSheet').innerHTML = `<span class="er">${esc(e.message || e)}</span>`; }
@@ -494,8 +577,10 @@ $('bForget').addEventListener('click', async () => { await removeStored('library
 $('btnSetup').addEventListener('click', () => $('dlg').classList.remove('hide'));
 $('bDone').addEventListener('click', () => {
   ctxNow();
-  if (!S.songs.length) { toast('ยังไม่มีเพลง'); return; }
-  $('dlg').classList.add('hide');
+  if (!S.songs.length && !(GAS && S.adminKey)) { toast('ยังไม่มีเพลง'); return; } // ห้องที่ใช้ YouTube อย่างเดียวเริ่มได้เลย
+  $('dlg').classList.add('hide'); S.unlocked = false;
+  pushCfg();
+  if (VIEW === 'ctl') return; // จอควบคุมไม่เล่นเพลงเอง
   S.started = true; maybeAutoStart(); wakeOn();
 });
 for (const [id, k, num] of [['tOff','off',1],['tHead','head'],['tNl','nl'],['tSc','sc']]) {
@@ -562,11 +647,22 @@ const Q = {
 function applyState(st) {
   if (!st) return;
   S.ver = st.ver; S.queue = st.queue; S.now = st.now; if (st.pin) S.pin = st.pin;
+  if (!!st.noSearch !== !!S.noSearch || !!st.noLib !== !!S.noLib) {
+    S.noSearch = !!st.noSearch; S.noLib = !!st.noLib;
+    if (S.noLib && S.view === 'songs') S.view = 'yt';
+    setTab(); render();
+  }
   if (st.yt) $('ytLeft').textContent = `· ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   // remote-control commands from controller phones (ignore ones older than 30 s or seen before)
   const cl = st.cmds && st.cmds.length ? st.cmds : (st.cmd ? [st.cmd] : []);
   if (!S.cmdSeen) S.cmdSeen = new Set(cl.map(x => x.id)); // คำสั่งเก่าก่อนเปิดหน้า ไม่ทำ
-  else for (const x of cl) if (!S.cmdSeen.has(x.id)) { S.cmdSeen.add(x.id); if (Date.now() - x.t < 30000) runCmd(x.c); }
+  else for (const x of cl) if (!S.cmdSeen.has(x.id)) { S.cmdSeen.add(x.id); if (VIEW !== 'ctl' && Date.now() - x.t < 30000) runCmd(x.c); }
+  if (st.cfg) pullCfg(st.cfg); else if (!S.cfgPushed && S.adminKey && VIEW !== 'tv') { S.cfgPushed = true; pushCfg(); }
+  if (VIEW === 'ctl') {
+    const n = st.now; $('nowT').textContent = n ? n.title || n.code : 'พร้อมร้อง';
+    $('nowA').textContent = n ? (n.by ? '🎤 ' + n.by : '') : 'จอควบคุม · เพลงเล่นที่จอร้องเพลง';
+    $('bPlay').textContent = st.status && !st.status.paused ? '⏸' : '▶';
+  }
   // เสียงเชียร์จากโทรศัพท์
   const ch = st.cheers || [];
   if (!S.cheerSeen) S.cheerSeen = new Set(ch.map(x => x.id));
@@ -640,8 +736,8 @@ document.addEventListener('keydown', (e) => {
 });
 // let controller phones see the vocal setting and play/pause state
 setInterval(() => {
-  if (!GAS || !S.adminKey) return;
-  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk(), quiet: !!S.quietNow, noAdd: !!(S.quietNow && cfg.qNoAdd) };
+  if (!GAS || !S.adminKey || VIEW === 'ctl') return;
+  const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk(), quiet: !!S.quietNow, noAdd: !!(S.quietNow && cfg.qNoAdd), perGuest: +cfg.perGuest || 0 };
   const k = JSON.stringify(st);
   if (k === S.lastStatus || S.statusBusy) return;
   S.statusBusy = true;
@@ -726,7 +822,7 @@ async function cachedFile(id, size) {
   return null;
 }
 async function syncDownloads() {
-  if (!S.cacheOwner) return;
+  if (!S.cacheOwner || VIEW === 'ctl') return;
   if (!GAS || !S.adminKey || S.syncing) { S.syncAgain = !!S.syncing; return; }
   S.syncing = true;
   try {
@@ -817,6 +913,7 @@ function stopCurrent() {
   $('gKey').classList.remove('hide'); $('gSpd').classList.remove('hide');
 }
 async function next() {
+  if (VIEW === 'ctl') return;
   if (S.busy) return; S.busy = true;
   try {
     stopCurrent();
@@ -867,6 +964,8 @@ setInterval(wakeOn, 15000);
 $('optHits').value = String(cfg.hits ?? 30);
 $('optHits').addEventListener('change', () => { cfg.hits = +$('optHits').value; saveCfg(); loadHitsForCache(); syncDownloads(); });
 // ---------- 🌙 เวลาเงียบ ----------
+$('optPer').value = String(cfg.perGuest || 0);
+$('optPer').addEventListener('change', () => { cfg.perGuest = +$('optPer').value || 0; saveCfg(); toast(cfg.perGuest ? 'แขกจองรอในคิวได้คนละ ' + cfg.perGuest + ' เพลง' : 'แขกจองได้ไม่จำกัด', 2500); });
 for (const [id, k, kind] of [['optQuiet', 'quiet', 'chk'], ['qFrom', 'qFrom'], ['qTo', 'qTo'], ['qVol', 'qVol'], ['qNoAdd', 'qNoAdd', 'chk']]) {
   const el = $(id);
   if (kind === 'chk') el.checked = !!cfg[k]; else el.value = String(cfg[k]);
@@ -986,15 +1085,27 @@ async function loadFriends(list) {
 }
 function renderFriends(list) {
   S.friends = list;
-  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
+  const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.exp ? ` · เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · ไม่หมดอายุ'}${f.lib ? ' · เปิดคลังเพลง' : ' · YouTube'}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
     <div class="fa"><button data-fc="${i}">คัดลอก</button><button data-fq="${i}">QR</button><button data-ft="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-fd="${i}">ลบ</button></div></div>`).join('')
-    : '<div class="st">ยังไม่มีลิงก์เพื่อน</div>';
+    : '<div class="st">ยังไม่มีลิงก์</div>';
 }
 $('fAdd').addEventListener('click', async () => {
-  const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อเพื่อนก่อน'); return; }
-  try { renderFriends(await gs('friendAdd', S.adminKey, n)); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + ' แล้ว กด “คัดลอก” แล้วส่งให้เพื่อนทาง LINE ได้เลย', 4000); }
+  const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อก่อน'); return; }
+  const dv = $('fDays').value, days = dv === 'c' ? Math.floor(+$('fDaysC').value || 0) : +dv;
+  if (dv === 'c' && days < 1) { toast('ใส่จำนวนวันก่อน'); return; }
+  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, lib: $('fLib').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
   catch (e) { toast(e.message || String(e), 4000); }
 });
+$('fDays').addEventListener('change', () => $('fDaysC').classList.toggle('hide', $('fDays').value !== 'c'));
+async function loadAdmInfo() {
+  try { const r = await gs('adminInfo', S.adminKey); S.admLink = r.link; $('admInfo').textContent = r.hasPw ? 'ตั้งรหัสแล้ว · ' + r.link : 'ยังไม่ได้ตั้งรหัสผ่าน'; } catch (e) { $('admInfo').textContent = e.message || String(e); }
+}
+$('admSetPw').addEventListener('click', async () => {
+  try { await gs('setAdminPassword', S.adminKey, $('admPw').value); $('admPw').value = ''; toast('ตั้งรหัสผ่านหน้าแอดมินแล้ว', 3000); loadAdmInfo(); }
+  catch (e) { toast(e.message || String(e), 4000); }
+});
+$('admCopy').addEventListener('click', async () => { if (!S.admLink) await loadAdmInfo(); toast(S.admLink && await copyText(S.admLink) ? 'คัดลอกลิงก์หน้าแอดมินแล้ว' : 'คัดลอกไม่ได้', 3000); });
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch {}
   try { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch { return false; }
@@ -1026,6 +1137,7 @@ function idle() {
   if (GAS && S.now) Q.setNow(null).catch(() => {});
 }
 async function playNow(song) {
+  if (VIEW === 'ctl') return ctlPlayNow(song);
   ctxNow();
   if (S.busy) return; S.busy = true;
   try {
@@ -1095,6 +1207,7 @@ async function playDrive(song, by) {
   } catch (e) { console.error(e); toast('เปิดไฟล์ไม่ได้: ' + (e.message || e), 6000); setTimeout(next, 2000); }
 }
 function playFrame(song, why) {
+  if (!S.owner) { toast('ไฟล์นี้' + (why ? ' (' + why.replace(/จึง.*$/, '') + ')' : '') + ' เปิดได้เฉพาะเครื่องเจ้าของ ข้ามไปเพลงถัดไป', 5000); setTimeout(next, 2500); return; }
   if (S.vcd) { try { S.vcd.destroy(); } catch {} S.vcd = null; }
   S.frame = true;
   const f = document.createElement('iframe');
@@ -1156,10 +1269,12 @@ async function playYt(it) {
     afterQueue();
   } catch (e) { toast(e.message || String(e), 5000); setTimeout(next, 2000); }
 }
+function ytTip() { return 'วางลิงก์ YouTube ในช่องด้านบน แล้วกด Enter<br><b>แนะนำ: วางลิงก์เพลย์ลิสต์</b> ได้ทีละหลายสิบเพลง แล้วกด “เพิ่มทั้งหมดเข้าคิว” หรือ “บันทึกเป็นเพลย์ลิสต์ในแอป”<br>หาเพลงใน <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a> แล้วกด แชร์ › คัดลอกลิงก์<br>เพลงที่เคยร้องดูได้ที่แท็บ “ฮิต” (ล่าสุด/ร้องบ่อย)'; }
 async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
   const L = $('list');
   const vid = ytIdOf(q), isList = /[?&]list=[\w-]+/.test(q);
+  if (S.noSearch && !vid && !isList) { L.innerHTML = `<div class="empty">ห้องนี้ไม่มีการค้นหา YouTube<br>${ytTip()}</div>`; return; }
   L.innerHTML = '<div class="empty">กำลังค้นหา…</div>';
   S.ytPl = null;
   try {
@@ -1705,8 +1820,10 @@ function topRow(r, i, kind) {
 function setTab() {
   $('tabSongs').setAttribute('aria-pressed', S.view === 'songs'); $('tabYt').setAttribute('aria-pressed', S.view === 'yt'); $('tabQueue').setAttribute('aria-pressed', S.view === 'queue'); $('tabTop').setAttribute('aria-pressed', S.view === 'top'); $('tabPl').setAttribute('aria-pressed', S.view === 'pl');
   const yt = S.view === 'yt';
-  $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS);
-  $('q').placeholder = yt ? (GAS ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
+  $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
+  $('q').placeholder = yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
+  $('tabSongs').classList.toggle('hide', !!S.noLib);
+  $('bYtGo').textContent = S.noSearch ? 'เพิ่ม' : 'ค้นหา';
 }
 function songRow(s, i) {
   const sub = [s.artist, s.album && s.album !== s.artist ? s.album : '', s.sub].filter(Boolean).join(' · ');
@@ -1744,7 +1861,7 @@ function render() {
   }
   if (S.view === 'yt') {
     const pl = S.ytPl ? `<div class="nowbox">📃 <b>${esc(S.ytPl.title)}</b> · ${S.ytPl.n} เพลง${S.ytPl.blocked ? ` (ข้าม ${S.ytPl.blocked} คลิปที่เจ้าของไม่ให้เล่นนอก YouTube)` : ''}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="pri" data-yall="1">➕ เพิ่มทั้งหมดเข้าคิว</button><button data-plsaveyt="1">💾 บันทึกเป็นเพลย์ลิสต์ในแอป</button></div></div>` : '';
-    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : 'วางลิงก์ YouTube แล้วกด Enter'}</div>`;
+    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}</div>`;
     return;
   }
   if (!S.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีคลังเพลง กด “ตั้งค่า”</div>'; return; }
@@ -1805,12 +1922,13 @@ $('list').addEventListener('click', async (e) => {
       applyState(r.state); toast(`เพิ่ม ${r.added} เพลงเข้าคิวแล้ว` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : '') + ' · จัดลำดับได้ที่แท็บ คิว', 4000);
     }
     else if (b.dataset.yadd) { const r = S.ytRes[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
-    else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: 'แท็บเล็ต' }; if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
+    else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: 'แท็บเล็ต' }; if (VIEW === 'ctl') ctlPlayNow(it); else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
     else if (b.dataset.tadd || b.dataset.tnow) {
       const [kind, i] = (b.dataset.tadd || b.dataset.tnow).split(':'); const r = S.top[kind][+i];
       if (r.src === 'yt') {
         const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, by: 'แท็บเล็ต' };
         if (b.dataset.tadd) { await Q.add(it); toast('เพิ่มเข้าคิว: ' + r.title); }
+        else if (VIEW === 'ctl') ctlPlayNow(it);
         else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } }
       } else {
         const s = S.byCode.get(r.code); if (!s || !s.ok) return toast('เพลงนี้ไม่มีไฟล์ในคลังแล้ว');
@@ -1855,6 +1973,102 @@ $('qrCtl').addEventListener('click', () => { qrMode = 'ctl'; showQr(); });
 $('bQrClose').addEventListener('click', () => $('dlgQr').classList.add('hide'));
 $('bNewPin').addEventListener('click', async () => { applyState(await gs('newPin', S.adminKey)); showQr(); toast('เปลี่ยนรหัสห้องแล้ว QR เดิมใช้ไม่ได้'); });
 
+// ---------- หน้าตั้งค่าเต็มจอ: เมนูหมวด + รหัสตั้งค่า ----------
+function showSec(sec) {
+  for (const b of document.querySelectorAll('#setNav button')) b.setAttribute('aria-pressed', b.dataset.sec === sec);
+  for (const x of document.querySelectorAll('#setBody .sec')) x.classList.toggle('hide', x.dataset.sec !== sec);
+  $('setBody').scrollTop = 0;
+}
+$('setNav').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lock && S.lockOn && !S.unlocked) {
+    S.pendingSec = b.dataset.sec; $('unlockPin').value = ''; $('dlgLock').classList.remove('hide'); setTimeout(() => $('unlockPin').focus(), 50); return;
+  }
+  showSec(b.dataset.sec);
+});
+async function doUnlock() {
+  try { await gs('checkRoomLock', S.adminKey, $('unlockPin').value); S.unlocked = true; $('dlgLock').classList.add('hide'); showSec(S.pendingSec || 'play'); }
+  catch (e) { toast(e.message || String(e), 3500); }
+}
+$('unlockGo').addEventListener('click', doUnlock);
+$('unlockPin').addEventListener('keydown', (e) => { if (e.key === 'Enter') doUnlock(); });
+$('unlockCancel').addEventListener('click', () => $('dlgLock').classList.add('hide'));
+function showLockInfo() {
+  $('lockInfo').innerHTML = (S.lockOn ? '<span class="ok">ตั้งรหัสแล้ว</span> · ' : 'ยังไม่ได้ตั้งรหัส · ') + 'รหัส 4–6 หลัก ใช้กันแขกเข้าหมวดที่มี 🔒 (คลังเพลง ลิงก์สมาชิก รหัสตั้งค่า) หมวดอื่นยังปรับได้';
+  $('lockOff').classList.toggle('hide', !S.lockOn);
+}
+$('lockSet').addEventListener('click', async () => {
+  try { const r = await gs('setRoomLock', S.adminKey, $('lockPin').value, S.lastPin || ''); S.lockOn = r.lockOn; S.lastPin = $('lockPin').value; $('lockPin').value = ''; showLockInfo(); toast('ตั้งรหัสตั้งค่าแล้ว จำรหัสไว้ด้วยนะ', 3500); }
+  catch (e) { toast(e.message || String(e), 4000); }
+});
+$('lockOff').addEventListener('click', async () => {
+  const old = S.lastPin || $('unlockPin').value || '';
+  try { const r = await gs('setRoomLock', S.adminKey, '', old); S.lockOn = r.lockOn; showLockInfo(); toast('ยกเลิกรหัสแล้ว', 2500); }
+  catch (e) { toast(e.message || String(e), 4000); }
+});
+$('unlockGo').addEventListener('click', () => { S.lastPin = $('unlockPin').value; }, true);
+$('btnSetup').addEventListener('click', () => { S.unlocked = false; showSec('play'); });
+// ---------- ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอ) ----------
+const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest'];
+function cfgOf() { const o = {}; for (const k of ROOM_CFG) o[k] = cfg[k]; return o; }
+function pushCfg() { if (GAS && S.adminKey && VIEW !== 'tv') gs('qCfg', S.adminKey, cfgOf()).then(r => { S.cfgSent = JSON.stringify(r.cfg); }).catch(() => {}); }
+function pullCfg(c) {
+  const k = JSON.stringify(c); if (k === S.cfgSeen) return; S.cfgSeen = k;
+  let ch = false; for (const x of ROOM_CFG) if (c[x] !== undefined && cfg[x] !== c[x]) { cfg[x] = c[x]; ch = true; }
+  if (!ch) return;
+  saveCfg();
+  $('optAnn').checked = cfg.ann !== false; $('optQuiet').checked = !!cfg.quiet; $('qFrom').value = cfg.qFrom; $('qTo').value = cfg.qTo;
+  $('qVol').value = String(cfg.qVol); $('qNoAdd').checked = !!cfg.qNoAdd; $('optPer').value = String(cfg.perGuest || 0);
+}
+for (const id of ['optAnn', 'optQuiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'optPer']) $(id).addEventListener('change', () => setTimeout(pushCfg, 50));
+// ---------- จอแยก ----------
+async function screenUrl(v) { if (!S.urls) S.urls = await gs('getUrls', S.adminKey); return S.urls.exec + '?key=' + encodeURIComponent(S.adminKey) + (v ? '&view=' + v : ''); }
+$('setBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-scr]'); if (!b) return;
+  try {
+    const url = await screenUrl(b.dataset.scr), name = b.dataset.scr === 'tv' ? 'จอร้องเพลง' : b.dataset.scr === 'ctl' ? 'จอควบคุม' : 'หน้าปกติ';
+    if (b.dataset.act === 'copy') toast(await copyText(url) ? 'คัดลอกลิงก์' + name + 'แล้ว' : 'คัดลอกไม่ได้', 2500);
+    else if (b.dataset.act === 'qr') showLinkQr('ลิงก์' + name, url, 'สแกนด้วยเครื่องที่จะใช้เป็น' + name + ' · ลิงก์นี้มีรหัสห้อง อย่าส่งให้แขก');
+    else window.top.location.href = url;
+  } catch (err) { toast(err.message || String(err), 4000); }
+});
+// ---------- จอควบคุม: ปุ่มเล่น/ข้าม สั่งไปที่จอร้องเพลง ----------
+const CTL_BTN = { bPlay: 'toggle', bNext: 'next', bRestart: 'restart', bFull: 'full', kDn: 'keydown', kUp: 'keyup', bCh: 'vocal' };
+async function sendCmd(c) { try { applyState(await gs('qCmd', { key: S.adminKey }, c)); } catch (e) { toast(e.message || String(e), 3000); } }
+document.addEventListener('click', (e) => {
+  if (VIEW !== 'ctl') return;
+  const b = e.target.closest('button'); if (!b || !CTL_BTN[b.id]) return;
+  e.stopPropagation(); e.preventDefault();
+  sendCmd(CTL_BTN[b.id]);
+  toast({ toggle: 'สั่งเล่น/หยุด', next: 'สั่งข้ามไปเพลงถัดไป', restart: 'สั่งเริ่มเพลงใหม่', full: 'สั่งสลับเต็มจอ', keyup: 'สั่งเพิ่มคีย์', keydown: 'สั่งลดคีย์', vocal: 'สั่งเปลี่ยนเสียงร้อง' }[CTL_BTN[b.id]], 1500);
+}, true);
+async function ctlPlayNow(song) {
+  const it = song.src === 'yt' ? song : { code: song.code, title: song.title, artist: song.artist || '' };
+  try {
+    try { await Q.add(it, 'จอควบคุม'); } catch (e) { if (!/อยู่ในคิวแล้ว/.test(e.message || '')) throw e; }
+    const key = it.src === 'yt' ? 'YT:' + it.vid : String(it.code);
+    const q = S.queue.find(x => (x.vid ? 'YT:' + x.vid : String(x.code)) === key);
+    if (q) await Q.op(q.qid, 'top');
+    await sendCmd('next'); toast('สั่งเล่น: ' + (it.title || it.code), 2500);
+  } catch (e) { toast(e.message || String(e), 4000); }
+}
+function startView(v) {
+  VIEW = v === 'tv' || v === 'ctl' ? v : '';
+  document.body.classList.toggle('tvmode', VIEW === 'tv'); document.body.classList.toggle('ctlmode', VIEW === 'ctl');
+  if (VIEW === 'tv') {
+    $('dlg').classList.add('hide'); $('tapStart').classList.remove('hide');
+    $('tapStart').addEventListener('click', () => {
+      ctxNow(); $('tapStart').classList.add('hide');
+      try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch {}
+      S.started = true; wakeOn(); maybeAutoStart();
+    }, { once: true });
+  } else if (VIEW === 'ctl') {
+    $('dlg').classList.add('hide');
+    $('lyr').innerHTML = '<div class="intro">🎛 จอควบคุม<small></small></div>';
+    $('bDone').textContent = '💾 บันทึกและกลับไปหน้าควบคุม';
+  }
+}
+
 // ---------- startup ----------
 (async () => {
   try {
@@ -1865,11 +2079,12 @@ $('bNewPin').addEventListener('click', async () => { applyState(await gs('newPin
   } catch (e) { console.warn(e); }
   if (GAS) {
     $('sheetOn').classList.remove('hide'); $('btnQr').classList.remove('hide'); $('bLog').classList.remove('hide');
-    $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “เริ่มใช้งาน” ได้เลย';
+    $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
     const loc = await new Promise(r => google.script.url.getLocation(r)).catch(() => ({ parameter: {} }));
     let key = loc.parameter && loc.parameter.key;
     try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
     S.adminKey = key || '';
+    startView(loc.parameter && loc.parameter.view);
     if (!S.adminKey) { $('sSheet').innerHTML = '<span class="er">ไม่มีรหัสผู้ดูแล เปิดด้วยลิงก์ที่มี ?key=… จากฟังก์ชัน showLinks ในตัวแก้ไขสคริปต์</span>'; return; }
     await loadSheetLib();
     await poll();

@@ -190,6 +190,26 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 </div>
 
 <style>
+.dlg.setdlg{padding:0;background:var(--bg);z-index:10;display:block}
+.setpage{width:100%;height:100dvh;display:grid;grid-template-columns:240px 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"head head" "nav body" "foot foot"}
+.sethead{grid-area:head;padding:18px 24px 10px;border-bottom:1px solid var(--line)}
+.sethead h2{font:600 26px/1.15 Mitr,sans-serif;margin:0}.sethead p{color:var(--dim);margin:4px 0 0}
+.setnav{grid-area:nav;display:flex;flex-direction:column;gap:4px;padding:14px;border-right:1px solid var(--line);overflow-y:auto}
+.setnav button{justify-content:flex-start;text-align:left;background:transparent;border:1px solid transparent;font-size:16px}
+.setnav button[aria-pressed=true]{background:var(--line);color:var(--hot);border-color:var(--line)}
+.setbody{grid-area:body;overflow-y:auto;padding:8px 28px 24px}
+.sec{max-width:760px}.sech{font:600 21px/1.2 Mitr,sans-serif;margin:10px 0 4px}
+.setfoot{grid-area:foot;display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;border-top:1px solid var(--line);background:var(--panel)}
+.scrrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.scrrow span{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:760px){.setpage{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"head" "nav" "body" "foot"}.setnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.setnav button{white-space:nowrap}}
+.tapstart{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;cursor:pointer}
+.tapstart div{display:grid;gap:10px;text-align:center}.tapstart b{font:600 clamp(28px,4vw,56px) Mitr,sans-serif;color:var(--hot)}.tapstart span{color:var(--dim);font-size:clamp(18px,2vw,28px)}
+.tvmode .app{grid-template-columns:1fr!important;grid-template-rows:100dvh!important}
+.tvmode .book,.tvmode .bar,.tvmode .now{display:none!important}
+.tvmode .stage{background:#000}.tvmode{cursor:none}
+.ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #bKeys{display:none!important}
+.ctlmode .lyr .intro small{display:none}
 .dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:min(660px,100%);max-height:92dvh;overflow-y:auto;padding:22px}
 .card h2{font:600 26px/1.15 Mitr,sans-serif;margin:0 0 6px}
@@ -263,16 +283,46 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
  </div>
 </div>
 
-<div class="dlg" id="dlg">
- <div class="card">
-  <h2>ตั้งค่าคลังเพลง</h2>
-  <p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “เริ่มใช้งาน”</p>
+<div class="dlg setdlg" id="dlg">
+ <div class="setpage">
+  <header class="sethead"><div><h2>⚙️ ตั้งค่า</h2><p id="setupIntro">เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “บันทึกและกลับไปร้องเพลง”</p></div></header>
+  <nav class="setnav" id="setNav">
+    <button data-sec="play" aria-pressed="true">🎤 การร้อง</button>
+    <button data-sec="guest">👥 แขก / เวลาเงียบ</button>
+    <button data-sec="sticker">🎉 สติกเกอร์</button>
+    <button data-sec="screen">📺 จอแยก (2 จอ)</button>
+    <button data-sec="lib" data-lock="1">🔒 คลังเพลง</button>
+    <button data-sec="links" data-lock="1" id="navLinks" class="hide">🔒 ลิงก์สมาชิก</button>
+    <button data-sec="lock" data-lock="1">🔒 รหัสตั้งค่า</button>
+  </nav>
+  <div class="setbody" id="setBody">
+   <section class="sec" data-sec="play">
+    <h3 class="sech">🎤 การร้อง</h3>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
     <label class="chk"><input type="checkbox" id="optWake" checked> กันหน้าจอดับระหว่างเปิดแอป (ปิดจอเองได้ตามปกติ เสียงยังเล่นต่อ)</label>
     <label class="tune1">เก็บเพลงฮิตไว้ในแท็บเล็ตถาวร (ร้องได้แม้เน็ตช้า)
       <select id="optHits"><option value="0">ไม่เก็บ</option><option value="20">20 เพลง</option><option value="30">30 เพลง</option><option value="50">50 เพลง</option></select></label>
     <div class="st" id="sHits"></div>
+  </div>
+  <details class="step">
+    <summary><b>ปรับจูนเนื้อร้อง MIDI</b> <span class="st">(ใช้เมื่อเนื้อร้องวิ่งไม่ตรงเพลง)</span></summary>
+    <div class="tune">
+      <label>เลื่อนเนื้อร้อง (มิลลิวินาที)<input id="tOff" type="number" step="50" value="0"></label>
+      <label>บรรทัดหัวไฟล์ .lyr<select id="tHead"><option value="">อัตโนมัติ</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>ช่องต่อการขึ้นบรรทัด<select id="tNl"><option value="">อัตโนมัติ</option><option>0</option><option>1</option><option>2</option></select></label>
+      <label>สเกลเวลา Cursor<select id="tSc"><option value="">อัตโนมัติ</option><option value="24">PPQ ÷ 24</option><option value="48">PPQ ÷ 48</option><option value="96">PPQ ÷ 96</option><option value="1">× 1 (tick)</option></select></label>
+    </div>
+    <pre class="dbg" id="dbg">ข้อมูลตรวจสอบจะขึ้นที่นี่หลังโหลดคลังและเล่นเพลง</pre>
+  </details>
+   </section>
+   <section class="sec hide" data-sec="guest">
+    <h3 class="sech">👥 แขก / เวลาเงียบ</h3>
+  <div class="step">
+    <h3>👥 แขกจองเพลง</h3>
+    <label class="tune1" style="margin-top:0">แขก 1 คนจองเพลงรอในคิวได้ไม่เกิน
+      <select id="optPer"><option value="0">ไม่จำกัด</option><option value="1">1 เพลง</option><option value="2">2 เพลง</option><option value="3">3 เพลง</option><option value="4">4 เพลง</option><option value="5">5 เพลง</option></select></label>
+    <div class="st">เกินแล้วมือถือแขกจะขึ้น “รอหน่อยนะ” ร้องเสร็จแล้วจองเพิ่มได้ (คนคุมคิวและแท็บเล็ตไม่ถูกจำกัด)</div>
   </div>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optQuiet"> 🌙 เวลาเงียบ (เกรงใจเพื่อนบ้าน)</label>
@@ -283,6 +333,9 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
     <label class="chk"><input type="checkbox" id="qNoAdd"> ช่วงนี้งดรับจองเพลงเพิ่มจากโทรศัพท์แขก (เพลงที่จองไว้แล้วยังเล่นจนจบ)</label>
   </div>
+   </section>
+   <section class="sec hide" data-sec="sticker">
+    <h3 class="sech">🎉 สติกเกอร์</h3>
   <div class="step" id="skStep">
     <h3>สติกเกอร์ (เสียงเชียร์จากโทรศัพท์)</h3>
     <div class="st">ในตัว: <span id="skBuilt"></span> <button id="skTry" style="min-height:32px;font-size:13px">ลองเล่น</button></div>
@@ -294,12 +347,19 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
       <button id="skAdd" class="pri">เพิ่มสติกเกอร์</button>
     </div>
   </div>
-  <div class="step hide" id="friendStep">
-    <h3>ลิงก์สำหรับเพื่อน</h3>
-    <div class="st">เพื่อนแต่ละคนได้ลิงก์ของตัวเอง เปิดเล่นเพลงจากคลังนี้ที่บ้านเพื่อนได้ มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ปิดหรือลบลิงก์ได้ทุกเมื่อ</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อเพื่อน เช่น ครูสมชาย"><button id="fAdd">สร้างลิงก์</button></div>
-    <div id="fList"></div>
-  </div>
+   </section>
+   <section class="sec hide" data-sec="screen">
+    <h3 class="sech">📺 จอแยก (2 จอ)</h3>
+    <div class="step">
+      <div class="st">เปิด 2 เครื่องพร้อมกัน: <b>จอร้องเพลง</b> (ต่อทีวี เห็นแต่เพลงเต็มจอ) และ <b>จอควบคุม</b> (ขอเพลง จัดคิว ตั้งค่า กดเล่น/ข้าม) · เปิดแบบ 2 จอแล้วอย่าเปิดหน้าปกตินี้ค้างไว้อีกเครื่อง เพลงจะเล่นซ้อนกัน</div>
+      <div class="scrrow"><div><b>🖥 จอร้องเพลง</b><div class="st">เปิดบนเครื่องที่ต่อทีวี แล้วแตะ “เริ่ม” หนึ่งครั้ง</div></div><span><button data-scr="tv" data-act="copy">คัดลอก</button><button data-scr="tv" data-act="qr">QR</button><button data-scr="tv" data-act="go">เปิดเครื่องนี้</button></span></div>
+      <div class="scrrow"><div><b>🎛 จอควบคุม</b><div class="st">เปิดบนแท็บเล็ตหรือมือถือของคนคุม</div></div><span><button data-scr="ctl" data-act="copy">คัดลอก</button><button data-scr="ctl" data-act="qr">QR</button><button data-scr="ctl" data-act="go">เปิดเครื่องนี้</button></span></div>
+      <div class="scrrow"><div><b>📱 หน้าปกติ (จอเดียว)</b><div class="st">เล่นเพลงและควบคุมในเครื่องเดียว</div></div><span><button data-scr="" data-act="go">กลับหน้าปกติ</button></span></div>
+      <div class="st er">ลิงก์ทั้งสองมีรหัสห้องของคุณ อย่าส่งให้แขก (แขกใช้ QR จองเพลง)</div>
+    </div>
+   </section>
+   <section class="sec hide" data-sec="lib">
+    <h3 class="sech">🔒 คลังเพลง</h3>
   <div class="step" id="sheetStep">
     <h3>คลังเพลงจาก Google Sheet + Drive</h3>
     <div class="st" id="sSheet">ใช้ได้เมื่อเปิดผ่านเว็บแอป Apps Script</div>
@@ -327,19 +387,35 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <input type="file" id="fSf" accept=".sf2,.sf3,.dls">
     <div class="st" id="sSf">ไม่ต้องใช้ถ้ามีแต่วิดีโอ</div>
   </div>
-  <details class="step">
-    <summary><b>ปรับจูนเนื้อร้อง MIDI</b> <span class="st">(ใช้เมื่อเนื้อร้องวิ่งไม่ตรงเพลง)</span></summary>
-    <div class="tune">
-      <label>เลื่อนเนื้อร้อง (มิลลิวินาที)<input id="tOff" type="number" step="50" value="0"></label>
-      <label>บรรทัดหัวไฟล์ .lyr<select id="tHead"><option value="">อัตโนมัติ</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-      <label>ช่องต่อการขึ้นบรรทัด<select id="tNl"><option value="">อัตโนมัติ</option><option>0</option><option>1</option><option>2</option></select></label>
-      <label>สเกลเวลา Cursor<select id="tSc"><option value="">อัตโนมัติ</option><option value="24">PPQ ÷ 24</option><option value="48">PPQ ÷ 48</option><option value="96">PPQ ÷ 96</option><option value="1">× 1 (tick)</option></select></label>
+   </section>
+   <section class="sec hide" data-sec="links">
+  <div class="step" id="friendStep">
+    <h3>ลิงก์สมาชิก / ลิงก์เพื่อน</h3>
+    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่
+      · ลิงก์ที่มีวันหมดอายุค้น YouTube ได้วันละ 10 ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
+      · ติ๊ก “เปิดคลังเพลง” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><button id="fAdd">สร้างลิงก์</button></div>
+    <div id="fList"></div>
+    <h3 style="margin-top:14px">หน้าแอดมิน (สร้างลิงก์จากโทรศัพท์)</h3>
+    <div class="st">ตั้งรหัสผ่านแล้วเปิดหน้าแอดมินจากโทรศัพท์ได้เลย ไม่ต้องเข้า Apps Script · <span id="admInfo"></span></div>
+    <div class="inl"><input id="admPw" type="password" minlength="6" placeholder="รหัสผ่านใหม่ (6 ตัวขึ้นไป)"><button id="admSetPw">ตั้งรหัสผ่าน</button><button id="admCopy">คัดลอกลิงก์หน้าแอดมิน</button></div>
+  </div>
+   </section>
+   <section class="sec hide" data-sec="lock">
+    <h3 class="sech">🔒 รหัสตั้งค่า</h3>
+    <div class="step">
+      <div class="st" id="lockInfo">ตั้งรหัส 4–6 หลัก เพื่อกันแขกเข้าหมวดที่มี 🔒 (คลังเพลง ลิงก์สมาชิก รหัสตั้งค่า) · หมวดอื่นยังเปิดได้</div>
+      <div class="inl"><input id="lockPin" type="password" inputmode="numeric" maxlength="6" placeholder="รหัสใหม่ 4–6 หลัก"><button id="lockSet" class="pri">ตั้งรหัส</button><button id="lockOff">ยกเลิกรหัส</button></div>
     </div>
-    <pre class="dbg" id="dbg">ข้อมูลตรวจสอบจะขึ้นที่นี่หลังโหลดคลังและเล่นเพลง</pre>
-  </details>
-  <div class="cardfoot"><button id="bLog" class="hide">เปิดชีตบันทึก (ช่องเสียงร้อง / เพลงเสีย)</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">เริ่มใช้งาน</button></div>
+   </section>
+  </div>
+  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
  </div>
 </div>
+<div class="dlg hide" id="dlgLock"><div class="card" style="width:min(360px,100%)"><h2>🔒 ใส่รหัสตั้งค่า</h2><p>หมวดนี้ล็อกไว้</p>
+  <input id="unlockPin" type="password" inputmode="numeric" maxlength="6" placeholder="รหัส 4–6 หลัก" style="font-size:22px;width:100%">
+  <div class="cardfoot"><button id="unlockCancel">ยกเลิก</button><button class="pri" id="unlockGo">ปลดล็อก</button></div></div></div>
+<div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <?!= include('core') ?>

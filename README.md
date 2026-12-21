@@ -23,13 +23,14 @@
 ## โครงสร้าง
 
 ```
-apps-script/      วางในโปรเจกต์ Apps Script (6 ไฟล์ คัดลอกได้ทันที)
+apps-script/      วางในโปรเจกต์ Apps Script (7 ไฟล์ คัดลอกได้ทันที)
   appsscript.json เปิดบริการ YouTube Data API v3 + ตั้งค่าเว็บแอป
   Code.gs         ฝั่งเซิร์ฟเวอร์: รายชื่อเพลง, อ่านไฟล์ Drive, YouTube, คิว
   index.html      หน้าแท็บเล็ต (HTML + CSS) ดึง core และ app ด้วย include
   core.html       ตัวอ่าน ZIP/DBF/MIDI/NCN, ตัวแปลง VCD → MPEG-TS, Drive  (สร้างจาก source/core.js)
   app.html        โค้ดหน้าแท็บเล็ต: คิว, ตัวเล่น, YouTube, QR            (สร้างจาก source/app.html)
   remote.html     หน้ามือถือ (แขก/ผู้ควบคุม)
+  admin.html      หน้าแอดมิน (?admin) เข้าด้วยรหัสผ่าน สร้างลิงก์ขาย 30/60/ตั้งเอง เลือกเปิดคลังเพลงได้
 source/           ต้นฉบับของหน้าแท็บเล็ต — แก้ที่นี่แล้วรัน python3 build.py
 web/index.html    หน้าแท็บเล็ตแบบไฟล์เดียว (เปิดนอก Apps Script ได้ แต่ไม่มี Drive/คิวกลาง)
 ```
