@@ -4,6 +4,7 @@ const K = globalThis.KaraokeCore;
 const LIB = 'https://cdn.jsdelivr.net/npm/spessasynth_lib@4.4.13/dist/';
 const JSMPEG = 'https://cdn.jsdelivr.net/npm/@cycjimmy/jsmpeg-player@7.0.0/dist/jsmpeg-player.esm.js';
 const GAS = typeof google !== 'undefined' && google.script && google.script.run;
+let VIEW = ''; // '' = จอเดียว | 'tv' = จอร้องเพลง | 'ctl' = จอควบคุม
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (s) => { s = Math.max(0, s|0); return (s/60|0) + ':' + String(s%60).padStart(2,'0'); };
@@ -96,9 +97,10 @@ async function loadSheetLib() {
       $('sheetOn').classList.add('hide'); $('bLog').classList.add('hide');
       $('setupIntro').textContent = 'ห้องของ ' + S.roomName
         + (r.exp ? ' · ใช้ได้ถึง ' + new Date(r.exp).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
-        + (S.lib ? ' · เพลงจากคลังและ YouTube' : r.paid ? ' · เพลงจาก YouTube (วางลิงก์คลิปหรือเพลย์ลิสต์)' : ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์)') + ' กด “เริ่มใช้งาน” ได้เลย';
+        + (S.lib ? ' · เพลงจากคลังและ YouTube' : r.paid ? ' · เพลงจาก YouTube (วางลิงก์คลิปหรือเพลย์ลิสต์)' : ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์)') + ' กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
       if (!S.lib) $('sheetStep').classList.add('hide');
-    } else { $('friendStep').classList.remove('hide'); loadFriends(); loadAdmInfo(); }
+    } else { $('navLinks').classList.remove('hide'); loadFriends(); loadAdmInfo(); }
+    S.lockOn = !!r.lockOn; showLockInfo();
     S.libs.set('sheet', lib); rebuildLibrary();
     loadHitsForCache(); loadStickers();
     $('skAddBox').classList.toggle('hide', !S.owner);
@@ -154,7 +156,9 @@ $('btnSetup').addEventListener('click', () => $('dlg').classList.remove('hide'))
 $('bDone').addEventListener('click', () => {
   ctxNow();
   if (!S.songs.length && !(GAS && S.adminKey)) { toast('ยังไม่มีเพลง'); return; } // ห้องที่ใช้ YouTube อย่างเดียวเริ่มได้เลย
-  $('dlg').classList.add('hide');
+  $('dlg').classList.add('hide'); S.unlocked = false;
+  pushCfg();
+  if (VIEW === 'ctl') return; // จอควบคุมไม่เล่นเพลงเอง
   S.started = true; maybeAutoStart(); wakeOn();
 });
 for (const [id, k, num] of [['tOff','off',1],['tHead','head'],['tNl','nl'],['tSc','sc']]) {
@@ -230,7 +234,13 @@ function applyState(st) {
   // remote-control commands from controller phones (ignore ones older than 30 s or seen before)
   const cl = st.cmds && st.cmds.length ? st.cmds : (st.cmd ? [st.cmd] : []);
   if (!S.cmdSeen) S.cmdSeen = new Set(cl.map(x => x.id)); // คำสั่งเก่าก่อนเปิดหน้า ไม่ทำ
-  else for (const x of cl) if (!S.cmdSeen.has(x.id)) { S.cmdSeen.add(x.id); if (Date.now() - x.t < 30000) runCmd(x.c); }
+  else for (const x of cl) if (!S.cmdSeen.has(x.id)) { S.cmdSeen.add(x.id); if (VIEW !== 'ctl' && Date.now() - x.t < 30000) runCmd(x.c); }
+  if (st.cfg) pullCfg(st.cfg); else if (!S.cfgPushed && S.adminKey && VIEW !== 'tv') { S.cfgPushed = true; pushCfg(); }
+  if (VIEW === 'ctl') {
+    const n = st.now; $('nowT').textContent = n ? n.title || n.code : 'พร้อมร้อง';
+    $('nowA').textContent = n ? (n.by ? '🎤 ' + n.by : '') : 'จอควบคุม · เพลงเล่นที่จอร้องเพลง';
+    $('bPlay').textContent = st.status && !st.status.paused ? '⏸' : '▶';
+  }
   // เสียงเชียร์จากโทรศัพท์
   const ch = st.cheers || [];
   if (!S.cheerSeen) S.cheerSeen = new Set(ch.map(x => x.id));
@@ -304,7 +314,7 @@ document.addEventListener('keydown', (e) => {
 });
 // let controller phones see the vocal setting and play/pause state
 setInterval(() => {
-  if (!GAS || !S.adminKey) return;
+  if (!GAS || !S.adminKey || VIEW === 'ctl') return;
   const st = { ch: S.ch, vocal: !!S.vcd, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk(), quiet: !!S.quietNow, noAdd: !!(S.quietNow && cfg.qNoAdd), perGuest: +cfg.perGuest || 0 };
   const k = JSON.stringify(st);
   if (k === S.lastStatus || S.statusBusy) return;
@@ -390,7 +400,7 @@ async function cachedFile(id, size) {
   return null;
 }
 async function syncDownloads() {
-  if (!S.cacheOwner) return;
+  if (!S.cacheOwner || VIEW === 'ctl') return;
   if (!GAS || !S.adminKey || S.syncing) { S.syncAgain = !!S.syncing; return; }
   S.syncing = true;
   try {
@@ -481,6 +491,7 @@ function stopCurrent() {
   $('gKey').classList.remove('hide'); $('gSpd').classList.remove('hide');
 }
 async function next() {
+  if (VIEW === 'ctl') return;
   if (S.busy) return; S.busy = true;
   try {
     stopCurrent();
@@ -704,6 +715,7 @@ function idle() {
   if (GAS && S.now) Q.setNow(null).catch(() => {});
 }
 async function playNow(song) {
+  if (VIEW === 'ctl') return ctlPlayNow(song);
   ctxNow();
   if (S.busy) return; S.busy = true;
   try {
@@ -1488,12 +1500,13 @@ $('list').addEventListener('click', async (e) => {
       applyState(r.state); toast(`เพิ่ม ${r.added} เพลงเข้าคิวแล้ว` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : '') + ' · จัดลำดับได้ที่แท็บ คิว', 4000);
     }
     else if (b.dataset.yadd) { const r = S.ytRes[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
-    else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: 'แท็บเล็ต' }; if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
+    else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: 'แท็บเล็ต' }; if (VIEW === 'ctl') ctlPlayNow(it); else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
     else if (b.dataset.tadd || b.dataset.tnow) {
       const [kind, i] = (b.dataset.tadd || b.dataset.tnow).split(':'); const r = S.top[kind][+i];
       if (r.src === 'yt') {
         const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, by: 'แท็บเล็ต' };
         if (b.dataset.tadd) { await Q.add(it); toast('เพิ่มเข้าคิว: ' + r.title); }
+        else if (VIEW === 'ctl') ctlPlayNow(it);
         else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } }
       } else {
         const s = S.byCode.get(r.code); if (!s || !s.ok) return toast('เพลงนี้ไม่มีไฟล์ในคลังแล้ว');
@@ -1538,6 +1551,102 @@ $('qrCtl').addEventListener('click', () => { qrMode = 'ctl'; showQr(); });
 $('bQrClose').addEventListener('click', () => $('dlgQr').classList.add('hide'));
 $('bNewPin').addEventListener('click', async () => { applyState(await gs('newPin', S.adminKey)); showQr(); toast('เปลี่ยนรหัสห้องแล้ว QR เดิมใช้ไม่ได้'); });
 
+// ---------- หน้าตั้งค่าเต็มจอ: เมนูหมวด + รหัสตั้งค่า ----------
+function showSec(sec) {
+  for (const b of document.querySelectorAll('#setNav button')) b.setAttribute('aria-pressed', b.dataset.sec === sec);
+  for (const x of document.querySelectorAll('#setBody .sec')) x.classList.toggle('hide', x.dataset.sec !== sec);
+  $('setBody').scrollTop = 0;
+}
+$('setNav').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lock && S.lockOn && !S.unlocked) {
+    S.pendingSec = b.dataset.sec; $('unlockPin').value = ''; $('dlgLock').classList.remove('hide'); setTimeout(() => $('unlockPin').focus(), 50); return;
+  }
+  showSec(b.dataset.sec);
+});
+async function doUnlock() {
+  try { await gs('checkRoomLock', S.adminKey, $('unlockPin').value); S.unlocked = true; $('dlgLock').classList.add('hide'); showSec(S.pendingSec || 'play'); }
+  catch (e) { toast(e.message || String(e), 3500); }
+}
+$('unlockGo').addEventListener('click', doUnlock);
+$('unlockPin').addEventListener('keydown', (e) => { if (e.key === 'Enter') doUnlock(); });
+$('unlockCancel').addEventListener('click', () => $('dlgLock').classList.add('hide'));
+function showLockInfo() {
+  $('lockInfo').innerHTML = (S.lockOn ? '<span class="ok">ตั้งรหัสแล้ว</span> · ' : 'ยังไม่ได้ตั้งรหัส · ') + 'รหัส 4–6 หลัก ใช้กันแขกเข้าหมวดที่มี 🔒 (คลังเพลง ลิงก์สมาชิก รหัสตั้งค่า) หมวดอื่นยังปรับได้';
+  $('lockOff').classList.toggle('hide', !S.lockOn);
+}
+$('lockSet').addEventListener('click', async () => {
+  try { const r = await gs('setRoomLock', S.adminKey, $('lockPin').value, S.lastPin || ''); S.lockOn = r.lockOn; S.lastPin = $('lockPin').value; $('lockPin').value = ''; showLockInfo(); toast('ตั้งรหัสตั้งค่าแล้ว จำรหัสไว้ด้วยนะ', 3500); }
+  catch (e) { toast(e.message || String(e), 4000); }
+});
+$('lockOff').addEventListener('click', async () => {
+  const old = S.lastPin || $('unlockPin').value || '';
+  try { const r = await gs('setRoomLock', S.adminKey, '', old); S.lockOn = r.lockOn; showLockInfo(); toast('ยกเลิกรหัสแล้ว', 2500); }
+  catch (e) { toast(e.message || String(e), 4000); }
+});
+$('unlockGo').addEventListener('click', () => { S.lastPin = $('unlockPin').value; }, true);
+$('btnSetup').addEventListener('click', () => { S.unlocked = false; showSec('play'); });
+// ---------- ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอ) ----------
+const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest'];
+function cfgOf() { const o = {}; for (const k of ROOM_CFG) o[k] = cfg[k]; return o; }
+function pushCfg() { if (GAS && S.adminKey && VIEW !== 'tv') gs('qCfg', S.adminKey, cfgOf()).then(r => { S.cfgSent = JSON.stringify(r.cfg); }).catch(() => {}); }
+function pullCfg(c) {
+  const k = JSON.stringify(c); if (k === S.cfgSeen) return; S.cfgSeen = k;
+  let ch = false; for (const x of ROOM_CFG) if (c[x] !== undefined && cfg[x] !== c[x]) { cfg[x] = c[x]; ch = true; }
+  if (!ch) return;
+  saveCfg();
+  $('optAnn').checked = cfg.ann !== false; $('optQuiet').checked = !!cfg.quiet; $('qFrom').value = cfg.qFrom; $('qTo').value = cfg.qTo;
+  $('qVol').value = String(cfg.qVol); $('qNoAdd').checked = !!cfg.qNoAdd; $('optPer').value = String(cfg.perGuest || 0);
+}
+for (const id of ['optAnn', 'optQuiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'optPer']) $(id).addEventListener('change', () => setTimeout(pushCfg, 50));
+// ---------- จอแยก ----------
+async function screenUrl(v) { if (!S.urls) S.urls = await gs('getUrls', S.adminKey); return S.urls.exec + '?key=' + encodeURIComponent(S.adminKey) + (v ? '&view=' + v : ''); }
+$('setBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-scr]'); if (!b) return;
+  try {
+    const url = await screenUrl(b.dataset.scr), name = b.dataset.scr === 'tv' ? 'จอร้องเพลง' : b.dataset.scr === 'ctl' ? 'จอควบคุม' : 'หน้าปกติ';
+    if (b.dataset.act === 'copy') toast(await copyText(url) ? 'คัดลอกลิงก์' + name + 'แล้ว' : 'คัดลอกไม่ได้', 2500);
+    else if (b.dataset.act === 'qr') showLinkQr('ลิงก์' + name, url, 'สแกนด้วยเครื่องที่จะใช้เป็น' + name + ' · ลิงก์นี้มีรหัสห้อง อย่าส่งให้แขก');
+    else window.top.location.href = url;
+  } catch (err) { toast(err.message || String(err), 4000); }
+});
+// ---------- จอควบคุม: ปุ่มเล่น/ข้าม สั่งไปที่จอร้องเพลง ----------
+const CTL_BTN = { bPlay: 'toggle', bNext: 'next', bRestart: 'restart', bFull: 'full', kDn: 'keydown', kUp: 'keyup', bCh: 'vocal' };
+async function sendCmd(c) { try { applyState(await gs('qCmd', { key: S.adminKey }, c)); } catch (e) { toast(e.message || String(e), 3000); } }
+document.addEventListener('click', (e) => {
+  if (VIEW !== 'ctl') return;
+  const b = e.target.closest('button'); if (!b || !CTL_BTN[b.id]) return;
+  e.stopPropagation(); e.preventDefault();
+  sendCmd(CTL_BTN[b.id]);
+  toast({ toggle: 'สั่งเล่น/หยุด', next: 'สั่งข้ามไปเพลงถัดไป', restart: 'สั่งเริ่มเพลงใหม่', full: 'สั่งสลับเต็มจอ', keyup: 'สั่งเพิ่มคีย์', keydown: 'สั่งลดคีย์', vocal: 'สั่งเปลี่ยนเสียงร้อง' }[CTL_BTN[b.id]], 1500);
+}, true);
+async function ctlPlayNow(song) {
+  const it = song.src === 'yt' ? song : { code: song.code, title: song.title, artist: song.artist || '' };
+  try {
+    try { await Q.add(it, 'จอควบคุม'); } catch (e) { if (!/อยู่ในคิวแล้ว/.test(e.message || '')) throw e; }
+    const key = it.src === 'yt' ? 'YT:' + it.vid : String(it.code);
+    const q = S.queue.find(x => (x.vid ? 'YT:' + x.vid : String(x.code)) === key);
+    if (q) await Q.op(q.qid, 'top');
+    await sendCmd('next'); toast('สั่งเล่น: ' + (it.title || it.code), 2500);
+  } catch (e) { toast(e.message || String(e), 4000); }
+}
+function startView(v) {
+  VIEW = v === 'tv' || v === 'ctl' ? v : '';
+  document.body.classList.toggle('tvmode', VIEW === 'tv'); document.body.classList.toggle('ctlmode', VIEW === 'ctl');
+  if (VIEW === 'tv') {
+    $('dlg').classList.add('hide'); $('tapStart').classList.remove('hide');
+    $('tapStart').addEventListener('click', () => {
+      ctxNow(); $('tapStart').classList.add('hide');
+      try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch {}
+      S.started = true; wakeOn(); maybeAutoStart();
+    }, { once: true });
+  } else if (VIEW === 'ctl') {
+    $('dlg').classList.add('hide');
+    $('lyr').innerHTML = '<div class="intro">🎛 จอควบคุม<small></small></div>';
+    $('bDone').textContent = '💾 บันทึกและกลับไปหน้าควบคุม';
+  }
+}
+
 // ---------- startup ----------
 (async () => {
   try {
@@ -1548,11 +1657,12 @@ $('bNewPin').addEventListener('click', async () => { applyState(await gs('newPin
   } catch (e) { console.warn(e); }
   if (GAS) {
     $('sheetOn').classList.remove('hide'); $('btnQr').classList.remove('hide'); $('bLog').classList.remove('hide');
-    $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “เริ่มใช้งาน” ได้เลย';
+    $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
     const loc = await new Promise(r => google.script.url.getLocation(r)).catch(() => ({ parameter: {} }));
     let key = loc.parameter && loc.parameter.key;
     try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
     S.adminKey = key || '';
+    startView(loc.parameter && loc.parameter.view);
     if (!S.adminKey) { $('sSheet').innerHTML = '<span class="er">ไม่มีรหัสผู้ดูแล เปิดด้วยลิงก์ที่มี ?key=… จากฟังก์ชัน showLinks ในตัวแก้ไขสคริปต์</span>'; return; }
     await loadSheetLib();
     await poll();
