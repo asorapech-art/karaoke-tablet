@@ -994,8 +994,9 @@ async function loadSheetLib() {
   $('sSheet').textContent = 'กำลังโหลดรายชื่อเพลงจาก Google Sheet…';
   try {
     const r = await gs('getLibrary', S.adminKey);
-    const songs = r.songs.map(([code, title, artist, album, sub, fileId]) => ({
+    const all = r.songs.map(([code, title, artist, album, sub, fileId]) => ({
       kind: 'drive', code: String(code), title, artist, album, sub, fileId, ok: !!fileId, has: [], stem: '', pathHint: '' }));
+    const songs = all.filter(s => s.ok), noFile = all.filter(s => !s.ok); // ซ่อนเพลงที่ยังไม่มีไฟล์วิดีโอ
     const lib = { id: 'sheet', label: 'Google Sheet', songs };
     for (const s of songs) s.lib = lib;
     S.vocals = r.vocals || {};
@@ -1013,8 +1014,8 @@ async function loadSheetLib() {
     S.libs.set('sheet', lib); rebuildLibrary();
     loadHitsForCache(); loadStickers();
     $('skAddBox').classList.toggle('hide', !S.owner);
-    const withFile = songs.filter(s => s.ok).length;
-    $('sSheet').innerHTML = `<span class="ok">โหลดแล้ว ${songs.length.toLocaleString()} เพลง</span> · มีลิงก์ไฟล์ ${withFile.toLocaleString()} เพลง`;
+    $('sSheet').innerHTML = `<span class="ok">โหลดแล้ว ${songs.length.toLocaleString()} เพลง (ทุกเพลงมีไฟล์)</span>` + (noFile.length && S.owner
+      ? `<br><span style="color:var(--dim)">ซ่อน ${noFile.length.toLocaleString()} เพลงในชีตที่ยังไม่มีไฟล์วิดีโอ: ${noFile.slice(0, 20).map(s => esc(s.code + ' ' + (s.title || ''))).join(', ')}${noFile.length > 20 ? ' …' : ''}</span>` : '');
     if (r.folder && !$('fldUrl').value) $('fldUrl').value = r.folder;
     if (!r.mapped) $('sLink').innerHTML = '<span class="er">ยังไม่ได้จับคู่ไฟล์วิดีโอ กด “จับคู่ไฟล์” หนึ่งครั้ง</span>';
   } catch (e) { $('sSheet').innerHTML = `<span class="er">${esc(e.message || e)}</span>`; }
