@@ -27,6 +27,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .namedlg h2{font:600 22px/1.2 Mitr,sans-serif;margin:0}
 .namedlg p{margin:0;color:var(--dim);font-size:14px}
 .namedlg input{font-size:20px!important;min-height:54px!important}
+.how{margin:0;padding-left:22px;display:grid;gap:10px}.how b{color:var(--hot)}.namedlg{overflow-y:auto}
 .role{display:inline-block;background:var(--cool);color:#00202a;font-size:12px;font-weight:600;border-radius:6px;padding:0 8px;margin-left:6px;vertical-align:3px}
 .now{margin:10px 16px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#2b1d5c,#1a1640)}
 .now .k{color:var(--dim);font-size:13px}
@@ -93,7 +94,8 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 </style>
 </head>
 <body>
-<header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div><button id="meBtn" class="me hide" aria-label="เปลี่ยนชื่อ">👤 <span id="meName"></span> · เปลี่ยน</button></header>
+<header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div><button id="meBtn" class="me hide" aria-label="เปลี่ยนชื่อ">👤 <span id="meName"></span> · เปลี่ยน</button> <button id="helpBtn" class="me">❓ วิธีใช้</button></header>
+<div class="namedlg hide" id="helpDlg"><div class="box" role="dialog" aria-label="วิธีใช้"><h2>วิธีจองเพลง</h2><ol class="how" id="howList"></ol><button class="pri" id="helpOk">เข้าใจแล้ว</button></div></div>
 <div class="namedlg hide" id="nameDlg"><form class="box" id="nameForm"><h2>👋 สวัสดี! คุณชื่ออะไร</h2><p>ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป</p>
   <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button></form></div>
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
@@ -145,6 +147,16 @@ $('nameForm').addEventListener('submit', (e) => {
   $('nameDlg').classList.add('hide'); showMe(); $('q').focus();
 });
 $('meBtn').addEventListener('click', askName);
+$('helpBtn').addEventListener('click', () => {
+  $('howList').innerHTML = [
+    R.noSearch ? '<b>หาเพลง</b> เปิดแอป YouTube เลือกเพลงคาราโอเกะ กด แชร์ › คัดลอกลิงก์' : '<b>หาเพลง</b> พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องค้นหา',
+    ...(R.noSearch ? ['<b>วางลิงก์</b> ที่แท็บ YouTube แล้วกด “เพิ่ม” วางลิงก์เพลย์ลิสต์ก็ได้'] : []),
+    '<b>กด “จอง”</b> ชื่อคุณจะขึ้นในคิว ดูลำดับได้ที่แท็บ “คิว”',
+    '<b>ส่งเสียงเชียร์</b> แตะอีโมจิด้านบน จะไปขึ้นที่จอใหญ่',
+    ...(R.admin ? ['<b>คุมเพลง</b> ใช้ปุ่มด้านล่างหยุดหรือข้ามเพลง กด ☰ ดูปุ่มทั้งหมด'] : [])].map(x => `<li>${x}</li>`).join('');
+  $('helpDlg').classList.remove('hide');
+});
+$('helpOk').addEventListener('click', () => $('helpDlg').classList.add('hide'));
 showMe(); if (!$('name').value.trim()) askName();
 const fmtT = (s) => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
 const parseT = (v) => { v = String(v || '').trim(); const m = v.match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : Math.max(0, Math.round(+v || 0)); };

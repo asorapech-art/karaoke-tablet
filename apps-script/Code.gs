@@ -123,11 +123,23 @@ function friends_() { try { return JSON.parse(getProp_('FRIENDS') || '{}'); } ca
 function saveFriends_(f) { setProp_('FRIENDS', JSON.stringify(f)); }
 // ---------- ลิงก์ขาย (มีวันหมดอายุ): หมดอายุแล้วลบตัวเอง ไม่มีปุ่มค้นหา YouTube (วางลิงก์/เพลย์ลิสต์แทน ไม่ใช้โควตา) ----------
 const MEMBER_DAYS = 30;          // อายุลิงก์สมาชิก (วัน)
+// ลิงก์ทดลอง: tr = 1 ยังไม่เคยเปิด (เก็บไว้ให้เปิดได้ TRIAL_WAIT วัน), 2 = เริ่มนับเวลาแล้ว · ใช้ได้เหมือนลิงก์ขายทุกอย่าง
+const TRIAL_HOURS = 24, TRIAL_WAIT = 7;
+/** เปิดลิงก์ทดลองครั้งแรก = เริ่มนับ 24 ชั่วโมงตั้งแต่ตอนนี้ */
+function trialStart_(id) {
+  return withLock_(function () {
+    const f = friends_(), x = f[id];
+    if (!x) return 0;
+    if (x.tr === 1) { x.tr = 2; x.exp = Date.now() + TRIAL_HOURS * 3600000; saveFriends_(f); }
+    return x.exp || 0;
+  });
+}
 /** ลิงก์นี้เปิดคลังเพลงใน Drive ได้ไหม (ลิงก์เก่า: เพื่อน = ได้, สมาชิก = ไม่ได้) */
 function midiOf_(x) { return x.midi !== false; } // ใช้เพลง MIDI ในเครื่องตัวเองได้ไหม (ลิงก์เก่า = ได้)
 function libOf_(x) { return x.lib !== undefined ? !!x.lib : !x.paid; }
 function alive_(x) { return x.on !== false && !(x.exp && Date.now() >= x.exp); }
-function expired_(x) { return !!(x.exp && Date.now() >= x.exp); }
+/** ถึงเวลาลบทิ้งหรือยัง: ลิงก์ทดลองที่หมดเวลาเก็บไว้อีก 3 วัน (เปิดไม่ได้ แต่กด “เปลี่ยนเป็น 30 วัน” ให้ใช้ลิงก์เดิมต่อได้) */
+function expired_(x) { return !!(x.exp && Date.now() >= x.exp + (x.tr === 2 ? 3 * 86400000 : 0)); }
 /** ลบลิงก์ที่หมดอายุ พร้อมคิวของห้องนั้น (ทำลายตัวเอง) */
 function purgeExpired_() {
   const f = friends_(); const dead = Object.keys(f).filter(function (id) { return expired_(f[id]); });
@@ -154,7 +166,7 @@ function player_(key) {
   if (!key) return null;
   if (key === adminKey_()) return { room: 'main', owner: true, lib: true, midi: true, name: '' };
   const f = friends_();
-  for (const id in f) if (f[id].key === key && alive_(f[id])) return { room: id, owner: false, name: f[id].name, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]), exp: f[id].exp || 0 };
+  for (const id in f) if (f[id].key === key && alive_(f[id])) return { room: id, owner: false, name: f[id].name, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]), exp: f[id].exp || 0, tr: f[id].tr || 0 };
   return null;
 }
 function requirePlayer_(key) {
@@ -196,11 +208,11 @@ function friendList_() {
   return Object.keys(f).map(function (id) {
     const x = f[id];
     return { id: id, name: x.name, on: x.on !== false, created: x.created, link: exec + '?key=' + x.key,
-      paid: !!x.exp, lib: libOf_(x), midi: midiOf_(x), exp: x.exp || 0, days: x.exp ? Math.max(0, Math.ceil((x.exp - Date.now()) / 86400000)) : 0 };
+      paid: !!x.exp, lib: libOf_(x), midi: midiOf_(x), exp: x.exp || 0, trial: x.tr || 0, days: x.exp ? Math.max(0, Math.ceil((x.exp - Date.now()) / 86400000)) : 0 };
   }).sort(function (a, b) { return a.created - b.created; });
 }
 /**
- * opt = { days: จำนวนวัน (0 = ไม่หมดอายุ), lib: true = เปิดคลังเพลงใน Drive ได้ }
+ * opt = { days: จำนวนวัน (0 = ไม่หมดอายุ), lib: true = เปิดคลังเพลงใน Drive ได้, trial: true = ลิงก์ทดลอง 24 ชั่วโมง }
  * (แบบเก่า: 'member' = 30 วัน เฉพาะ YouTube, อื่น ๆ = ไม่หมดอายุ เปิดคลังได้)
  */
 function friendAdd(key, name, opt) {
@@ -217,7 +229,8 @@ function friendAdd(key, name, opt) {
     f[id] = { name: name, key: Utilities.getUuid().replace(/-/g, ''), pin: newFriendPin_(), on: true, created: Date.now() };
     f[id].lib = !!opt.lib;
     f[id].midi = opt.midi !== false;
-    if (days) f[id].exp = Date.now() + days * 86400000;
+    if (opt.trial) { f[id].tr = 1; f[id].exp = Date.now() + TRIAL_WAIT * 86400000; }
+    else if (days) f[id].exp = Date.now() + days * 86400000;
     saveFriends_(f);
     return friendList_();
   });
@@ -231,7 +244,7 @@ function friendSet(key, id, on) {
     return friendList_();
   });
 }
-/** เปลี่ยนสิทธิ์ของลิงก์ที่สร้างไปแล้ว: opt = { midi: ใช้เพลง MIDI ของตัวเองได้, lib: เปิดคลังเพลงใน Drive } */
+/** เปลี่ยนสิทธิ์ของลิงก์ที่สร้างไปแล้ว: opt = { midi: ใช้เพลง MIDI ของตัวเองได้, lib: เปิดคลังเพลงใน Drive, buy: จำนวนวัน = เปลี่ยนลิงก์ทดลองเป็นลิงก์จริง (ลิงก์เดิม คิวเดิม) } */
 function friendOpt(key, id, opt) {
   requireAdmin_(key);
   opt = opt || {};
@@ -239,6 +252,7 @@ function friendOpt(key, id, opt) {
     const f = friends_(); if (!f[id]) throw new Error('ไม่พบลิงก์นี้');
     if (opt.midi !== undefined) f[id].midi = !!opt.midi;
     if (opt.lib !== undefined) f[id].lib = !!opt.lib;
+    if (opt.buy && f[id].tr) { delete f[id].tr; f[id].exp = Date.now() + Math.max(1, Math.min(3650, Math.floor(+opt.buy || 0))) * 86400000; }
     saveFriends_(f);
     const st = loadQ_(id); saveQ_(st); // ให้ทุกจอของห้องเห็นการเปลี่ยนทันที
     return friendList_();
@@ -301,6 +315,7 @@ function fileId_(s) {
 /** จอหลัก: รายชื่อเพลงพร้อม file ID */
 function getLibrary(key) {
   const p = requirePlayer_(key);
+  if (p.tr === 1) p.exp = trialStart_(p.room);
   let vocals = {};
   try { vocals = vocals_(); } catch (e) { /* ยังไม่มีชีตบันทึก */ }
   let songs = [];
@@ -651,7 +666,8 @@ function publicState_(st, role) {
   const fr = st.room !== 'main' ? friends_()[st.room] : null;
   const noSearch = !!(fr && fr.exp), noLib = !!(fr && !libOf_(fr)), noMidi = !!(fr && !midiOf_(fr));
   const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [], role: role,
-    yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib, noMidi: noMidi, cfg: st.cfg || null };
+    yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib, noMidi: noMidi, cfg: st.cfg || null,
+    trial: !!(fr && fr.tr), left: fr && fr.exp ? fr.exp - Date.now() : 0 };
   if (role === 'admin') s.pin = st.pin;
   return s;
 }
