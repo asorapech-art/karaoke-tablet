@@ -205,7 +205,7 @@ function parseMidiTiming(u8) {
         const type = u8[q++]; const l = vl();
         if (type === 0x51 && l === 3) tempos.push({ tick, us: (u8[q] << 16) | (u8[q + 1] << 8) | u8[q + 2] });
         q += l; if (type === 0x2f) break;
-      } else if (st === 0xf0 || st === 0xf7) { q += vl(); }
+      } else if (st === 0xf0 || st === 0xf7) { const l = vl(); q += l; } // ห้ามเขียน q += vl() เพราะ vl เลื่อน q เองด้วย
       else { const hi = st & 0xf0; q += (hi === 0xc0 || hi === 0xd0) ? 1 : 2; }
     }
     if (tick > maxTick) maxTick = tick;
@@ -289,6 +289,63 @@ function fitNcn(lines, cur, timing) {
   return best.score >= 0.5 ? best : null;
 }
 
+// บางชุดเปลี่ยนคำว่า MThd หัวไฟล์ MIDI เป็นคำอื่น (กันเล่นในโปรแกรมอื่น) ส่วนที่เหลือปกติ คืนหัวไฟล์ให้ถูก
+function fixMidi(u8) {
+  const is = (o, v) => o + 4 <= u8.length && dv(u8).getUint32(o) === v;
+  if (is(1, 0x4d546864) && !u8[0]) return u8.slice(1);
+  if (!is(0, 0x4d546864) && !is(0, 0x52494646) && is(4, 6)) { const o = u8.slice(); o.set([0x4d, 0x54, 0x68, 0x64]); return o; }
+  return u8;
+}
+
+// ---------- EMK: ไฟล์เดียวรวม ข้อมูลเพลง + MIDI + เนื้อร้อง + cursor (เข้ารหัส XOR แล้วบีบอัด zlib เป็นส่วน ๆ) ----------
+const EMK_KEY = [0xaf, 0xf2, 0x4c, 0x9c, 0xe9, 0xea, 0x99, 0x43];
+function emkXor(u8, from, to) { const o = new Uint8Array(Math.max(0, to - from)); for (let i = 0; i < o.length; i++) o[i] = u8[from + i] ^ EMK_KEY[(from + i) & 7]; return o; }
+// คลายจนจบสตรีม (ข้อมูลที่เหลือต่อท้ายไม่มีผล)
+async function unzlib(u8) {
+  const ds = new DecompressionStream('deflate'), w = ds.writable.getWriter(), r = ds.readable.getReader(), parts = [];
+  w.write(u8).catch(() => {}); w.close().catch(() => {});
+  try { for (;;) { const { value, done } = await r.read(); if (done) break; parts.push(value); } } catch (e) { if (!parts.length) throw e; }
+  return VcdToTs.join(parts);
+}
+async function readEmk(u8) {
+  const b = emkXor(u8, 0, u8.length), out = {};
+  if (String.fromCharCode(...b.subarray(0, 5)) !== '.SFDS') throw new Error('ไฟล์ EMK แบบนี้ยังไม่รองรับ');
+  const at = dv(b).getUint32(34, true);
+  for (let p = at; p + 6 < b.length; p++) { // สารบัญ: "SFDS", ชื่อส่วน, ขนาด, ชนิด, ตำแหน่งเริ่ม, ตำแหน่งจบ
+    if (b[p] !== 0x53 || b[p + 1] !== 0x46 || b[p + 2] !== 0x44 || b[p + 3] !== 0x53 || b[p + 4] !== 6) continue;
+    const n = b[p + 5], name = String.fromCharCode(...b.subarray(p + 6, p + 6 + n)); let q = p + 6 + n; const v = [];
+    for (let i = 0; i < 4; i++) { const len = b[q] === 4 ? 4 : b[q] - 1; let x = 0; for (let j = 0; j < len; j++) x += b[q + 1 + j] * 256 ** j; v.push(x); q += 1 + len; }
+    if (v[3] > v[2] && v[3] <= b.length) out[name] = await unzlib(b.subarray(v[2], v[3]));
+  }
+  if (!out.MIDI_DATA) throw new Error('ไฟล์ EMK เสีย');
+  return { mid: out.MIDI_DATA, lyr: out.LYRIC_DATA || null, cur: out.CURSOR_DATA || null };
+}
+// ข้อมูลเพลงอยู่ช่วงต้นไฟล์ ไม่ต้องถอดทั้งไฟล์: [ชื่อ, นักร้อง, คีย์]
+async function emkHeader(u8) {
+  const h = emkXor(u8, 0, Math.min(u8.length, 2048));
+  if (String.fromCharCode(...h.subarray(0, 5)) !== '.SFDS') return null;
+  for (let p = 110; p < 600; p++) {
+    if (h[p] !== 0x78 || ((h[p] << 8) | h[p + 1]) % 31) continue;
+    let t; try { t = TH.decode(await unzlib(h.subarray(p))); } catch { continue; }
+    if (!/^CODE=|\nTITLE=/.test(t)) continue;
+    const f = k => cleanTxt((t.match(new RegExp('(?:^|\\n)' + k + '=([^\\r\\n]*)')) || [])[1]);
+    const key = f('KEY');
+    return [f('TITLE').slice(0, 100), f('ARTIST').slice(0, 100), KEY_RE.test(key) ? key : ''];
+  }
+  return null;
+}
+// ไฟล์ของหนึ่งเพลง ไม่ว่าจะเป็นชุด .mid/.lyr/.cur หรือ .emk
+async function loadMidiSong(zip, g, hint) {
+  const midE = pickEntry(g.mid || g.kar, hint);
+  if (!midE) {
+    const e = pickEntry(g.emk, hint); if (!e) throw new Error('เพลงนี้ไม่มีไฟล์ MIDI');
+    const r = await readEmk(await readEntry(zip, e)); return { ...r, mid: fixMidi(r.mid) };
+  }
+  const lyrE = pickEntry(g.lyr, hint), curE = pickEntry(g.cur, hint), both = lyrE && curE;
+  const [mid, lyr, cur] = await Promise.all([readEntry(zip, midE), both ? readEntry(zip, lyrE) : null, both ? readEntry(zip, curE) : null]);
+  return { mid: fixMidi(mid), lyr, cur };
+}
+
 function buildKaraoke(lines, curU8, timing, opts = {}) {
   curU8 = trimCurSignature(curU8);
   const cur = [];
@@ -308,6 +365,7 @@ function buildKaraoke(lines, curU8, timing, opts = {}) {
       if (!best || diff < best.diff) best = { h, nl, diff };
     }
   }
+  if (!best && opts.header == null) return { header: lines, lines: [], debug: { N, header: lines.length } }; // ไม่มีเนื้อร้อง
   const h = opts.header ?? best.h, nl = opts.nl ?? best.nl;
   const body = lines.slice(h);
   // cursor -> tick scale
@@ -474,17 +532,18 @@ class VcdToTs {
 }
 
 // ---------- ชื่อเพลงจากไฟล์เนื้อร้อง (.lyr บรรทัด 1 = ชื่อเพลง, 2 = นักร้อง, 3 = คีย์) ----------
+const KEY_RE = /^[A-G][#b]?m?$/;
+const cleanTxt = s => (s || '').replace(/&(amp;)+/g, '&').replace(/[\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim();
 function lyrHeader(u8) {
-  const clean = s => (s || '').replace(/&(amp;)+/g, '&').replace(/[\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim();
   const l = TH.decode(u8.subarray(0, 400)).split(/\r\n|\n|\r/);
-  const key = clean(l[2]);
-  return [clean(l[0]).slice(0, 100), clean(l[1]).slice(0, 100), /^[A-G][#b]?m?$/.test(key) ? key : ''];
+  const key = cleanTxt(l[2]);
+  return [cleanTxt(l[0]).slice(0, 100), cleanTxt(l[1]).slice(0, 100), KEY_RE.test(key) ? key : ''];
 }
 // อ่านชื่อเพลงของรายการที่ยังไม่มีชื่อ อ่านไฟล์ที่อยู่ติดกันใน ZIP เป็นก้อนเดียวเพื่อให้เร็ว
 // onBatch(อ่านแล้ว, ทั้งหมด, [[song, [ชื่อ, นักร้อง, คีย์]]…]) เรียกหลังจบแต่ละก้อน
 async function readLyrNames(zip, idx, songs, onBatch) {
   const todo = [];
-  for (const s of songs) { const g = idx.byStem.get(s.stem); const e = g && pickEntry(g.lyr, s.pathHint); if (e && !e.enc) todo.push({ s, e }); }
+  for (const s of songs) { const g = idx.byStem.get(s.stem); const e = g && (pickEntry(g.lyr, s.pathHint) || pickEntry(g.emk, s.pathHint)); if (e && !e.enc) todo.push({ s, e, emk: extOf(e.name) === 'emk' }); }
   todo.sort((a, b) => a.e.off - b.e.off);
   const size = e => 30 + e.nl + e.el + 64 + e.comp;
   for (let i = 0; i < todo.length;) {
@@ -495,7 +554,7 @@ async function readLyrNames(zip, idx, songs, onBatch) {
     const buf = await zip.src.read(from, end - from);
     const mem = { src: { read: async (o, n) => buf.subarray(o - from, o - from + n) } };
     for (let k = 0; k < batch.length; k += 64) {
-      await Promise.all(batch.slice(k, k + 64).map(async ({ s, e }) => { try { out.push([s, lyrHeader(await readEntry(mem, e))]); } catch {} }));
+      await Promise.all(batch.slice(k, k + 64).map(async ({ s, e, emk }) => { try { const d = await readEntry(mem, e), h = emk ? await emkHeader(d) : lyrHeader(d); if (h) out.push([s, h]); } catch {} }));
     }
     i = j;
     await onBatch(i, todo.length, out);
@@ -565,5 +624,5 @@ function pickEntry(list, hint) {
   return list.find(e => e.name.toLowerCase().replace(/\.[^.\/]+$/, '').endsWith(h)) || list[0];
 }
 
-const KaraokeCore = { prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, pickEntry, stemOf, extOf };
+const KaraokeCore = { prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
 if (typeof module !== 'undefined') module.exports = KaraokeCore; else globalThis.KaraokeCore = KaraokeCore;

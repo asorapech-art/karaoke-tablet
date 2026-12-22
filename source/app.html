@@ -472,7 +472,7 @@ async function addZipLib(id, label, src) {
   for (const e of idx.sf2) S.sfOpts.push({ label: label + ': ' + e.name.split('/').pop() + ` (${(e.size/1048576).toFixed(0)} MB)`, load: async () => (await K.readEntry(zip, e)).buffer });
   rebuildLibrary();
   if (!dbf && idx.byStem.size) nameSongs(lib).catch(e => { console.warn(e); $('sName').innerHTML = `<span class="er">อ่านชื่อเพลงไม่สำเร็จ: ${esc(e.message || e)}</span>`; });
-  const midiN = lib.songs.filter(s => s.kind !== 'vcd' && (s.has.includes('mid') || s.has.includes('kar'))).length;
+  const midiN = lib.songs.filter(s => s.kind !== 'vcd' && s.has.some(x => x === 'mid' || x === 'kar' || x === 'emk')).length;
   return `${zip.entries.length.toLocaleString()} ไฟล์ · MIDI ${midiN.toLocaleString()} เพลง · VCD ${idx.videos.length} ไฟล์` + (idx.dbf ? ' · พบ SONG.DBF' : '');
 }
 // ไม่มี SONG.DBF ใน ZIP: อ่านชื่อเพลง/นักร้องจากไฟล์เนื้อร้อง แล้วจำไว้ในเครื่อง ครั้งต่อไปไม่ต้องอ่านใหม่
@@ -512,7 +512,7 @@ function rebuildLibrary() {
   S.songs = [...S.libs.values()].flatMap(l => l.songs);
   S.byCode = new Map();
   for (const s of S.songs) {
-    if (s.kind !== 'drive') s.ok = s.kind === 'vcd' || s.has.includes('mid') || s.has.includes('kar');
+    if (s.kind !== 'drive') s.ok = s.kind === 'vcd' || s.has.some(x => x === 'mid' || x === 'kar' || x === 'emk');
     s.hay ||= (s.code + ' ' + s.title + ' ' + s.artist + ' ' + (s.album || '') + ' ' + (s.lyric || '')).toLowerCase();
     if (!S.byCode.has(s.code)) S.byCode.set(s.code, s);
   }
@@ -1207,10 +1207,7 @@ async function playMidi(song, by) {
     await ensureAudio();
     const zip = song.lib.zip;
     const g = song.lib.idx.byStem.get(song.stem) || {};
-    const midE = K.pickEntry(g.mid || g.kar, song.pathHint);
-    if (!midE) throw new Error('เพลงนี้ไม่มีไฟล์ MIDI');
-    const lyrE = K.pickEntry(g.lyr, song.pathHint), curE = K.pickEntry(g.cur, song.pathHint);
-    const [mid, lyrU8, curU8] = await Promise.all([K.readEntry(zip, midE), lyrE && curE ? K.readEntry(zip, lyrE) : null, lyrE && curE ? K.readEntry(zip, curE) : null]);
+    const { mid, lyr: lyrU8, cur: curU8 } = await K.loadMidiSong(zip, g, song.pathHint);
     S.timing = K.parseMidiTiming(mid);
     S.lyrLines = lyrU8 && curU8 ? K.parseLyr(lyrU8) : null; S.curU8 = curU8;
     rebuildKar();
