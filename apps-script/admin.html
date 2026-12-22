@@ -33,6 +33,7 @@
   .link { font-size: 12px; color: #7f8a98; word-break: break-all; margin: 4px 0 8px; }
   .acts { display: flex; flex-wrap: wrap; gap: 6px; }
   .acts button { padding: 6px 10px; font-size: 14px; }
+  .acts .buy { background: #2f6fde; border-color: #2f6fde; color: #fff; }
   .top { display: flex; justify-content: space-between; align-items: center; }
   .top button { padding: 6px 10px; font-size: 14px; }
   .new { outline: 2px solid #2f6fde; border-radius: 8px; padding: 10px; margin: 0 -10px; }
@@ -45,7 +46,7 @@
     <label for="pw">รหัสผ่าน</label>
     <input id="pw" type="password" autocomplete="current-password">
     <button class="pri" id="bLogin">เข้าระบบ</button>
-    <div class="msg" id="mLogin">ตั้งรหัสผ่านได้ที่แท็บเล็ตของเจ้าของ: ตั้งค่า &gt; หน้าแอดมิน</div>
+    <div class="msg" id="mLogin">ตั้งรหัสผ่านได้ที่จอหลักของเจ้าของ: ตั้งค่า &gt; หน้าแอดมิน</div>
   </section>
 
   <section id="app" class="hide">
@@ -55,10 +56,12 @@
       <input id="name" type="text" maxlength="30" placeholder="เช่น ร้านป้าแดง">
       <label for="days">อายุลิงก์</label>
       <div class="row">
-        <select id="days"><option value="30">30 วัน</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select>
+        <select id="days"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 24 ชั่วโมง</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select>
         <input id="daysC" class="hide" type="number" min="1" max="3650" placeholder="จำนวนวัน">
       </div>
+      <div class="msg hide" id="tHint">เริ่มนับ 24 ชั่วโมงเมื่อลูกค้าเปิดลิงก์ครั้งแรก (ต้องเปิดภายใน 7 วัน) · ลูกค้าจ่ายเงินแล้วกด “เปลี่ยนเป็น 30 วัน” ใช้ลิงก์เดิมต่อได้เลย</div>
       <label class="chk"><input type="checkbox" id="lib"><span>เปิดคลังเพลง VCD/MPG ใน Drive<small>ไม่ติ๊ก = เล่นได้เฉพาะ YouTube · เครื่องลูกค้าไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive</small></span></label>
+      <label class="chk"><input type="checkbox" id="midi" checked><span>ใช้เพลง MIDI ของตัวเองได้<small>ลูกค้าเลือกไฟล์จากเครื่องของเขาเอง ไฟล์ไม่ผ่านระบบของคุณ · เปลี่ยนภายหลังได้</small></span></label>
       <button class="pri" id="bAdd">สร้างลิงก์ใหม่</button>
       <div class="msg" id="mAdd"></div>
     </div>
@@ -66,7 +69,7 @@
     <h2>ลิงก์ทั้งหมด</h2>
     <div class="card" id="list"><div class="msg">กำลังโหลด…</div></div>
 
-    <h2>ลิงก์แท็บเล็ตของเจ้าของ (ห้ามส่งให้ใคร)</h2>
+    <h2>ลิงก์จอหลักของเจ้าของ (ห้ามส่งให้ใคร)</h2>
     <div class="card"><div class="link" id="owner"></div><div class="acts"><button id="bOwner">คัดลอก</button></div></div>
   </section>
 </main>
@@ -75,7 +78,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const run = (fn, ...a) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const errText = (e) => String((e && e.message) || e).replace(/^Exception:\s*/, '');
-let TOK = sessionStorage.getItem('admTok') || '', LIST = [], NEW = '', DEL = '';
+let TOK = sessionStorage.getItem('admTok') || '', LIST = [], NEW = '', DEL = '', BUY = '';
 
 async function copy(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch {}
@@ -100,12 +103,14 @@ async function call(fn, ...a) {
 function render(list) {
   LIST = list;
   const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+  const life = (f) => f.trial === 1 ? 'ทดลอง · ยังไม่เปิดใช้ (เปิดได้ถึง ' + dt(f.exp) + ')' : f.trial && f.exp < Date.now() ? 'ทดลอง · หมดเวลาแล้ว (ลบเองใน 3 วัน)' : f.trial ? 'ทดลอง · เหลือ ' + Math.max(1, Math.ceil((f.exp - Date.now()) / 3600000)) + ' ชั่วโมง'
+    : f.exp ? `เหลือ ${f.days} วัน · ถึง ${dt(f.exp)}` : 'ไม่หมดอายุ';
   $('list').innerHTML = list.length ? list.slice().reverse().map((f) => {
     const i = list.indexOf(f);
     return `<div class="item${f.on ? '' : ' off'}${f.id === NEW ? ' new' : ''}"><b>${esc(f.name)}</b>
-      <div class="meta">${f.exp ? `เหลือ ${f.days} วัน · ถึง ${dt(f.exp)}` : 'ไม่หมดอายุ'} · ${f.lib ? 'เปิดคลังเพลง + YouTube' : 'YouTube เท่านั้น'}${f.on ? '' : ' · ปิดอยู่'}</div>
+      <div class="meta">${life(f)} · ${f.lib ? 'เปิดคลังเพลง + YouTube' : 'YouTube'}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}</div>
       <div class="link">${esc(f.link)}</div>
-      <div class="acts"><button data-c="${i}">คัดลอก</button><button data-l="${i}">ส่งทาง LINE</button><button data-t="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-d="${i}">ลบ</button></div></div>`;
+      <div class="acts">${f.trial ? `<button class="buy" data-b="${i}">เปลี่ยนเป็น 30 วัน</button>` : ''}<button data-c="${i}">คัดลอก</button><button data-l="${i}">ส่งทาง LINE</button><button data-t="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-m="${i}">MIDI: ${f.midi ? 'เปิด' : 'ปิด'}</button><button data-d="${i}">ลบ</button></div></div>`;
   }).join('') : '<div class="msg">ยังไม่มีลิงก์</div>';
 }
 async function load() {
@@ -123,30 +128,39 @@ $('bLogin').addEventListener('click', async () => {
 });
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bLogin').click(); });
 $('bOut').addEventListener('click', () => logout());
-$('days').addEventListener('change', () => $('daysC').classList.toggle('hide', $('days').value !== 'c'));
+$('days').addEventListener('change', () => { $('daysC').classList.toggle('hide', $('days').value !== 'c'); $('tHint').classList.toggle('hide', $('days').value !== 't'); });
+const lineText = (f) => f.trial
+  ? 'ลิงก์ทดลอง คาราOK ของ ' + f.name + ' ใช้ฟรี 24 ชั่วโมง (เริ่มนับเมื่อเปิดครั้งแรก)\n' + f.link
+    + '\n\nวิธีใช้\n1. เปิดลิงก์ด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์ แล้วกด “เริ่มดูวิธีใช้”\n2. วางลิงก์เพลงจาก YouTube แล้วกด “เพิ่ม”\n3. กด “QR จองเพลง” ให้เพื่อนสแกน\n4. ต่อทีวี แล้วกด ⛶ เต็มจอ\n\nลิงก์นี้คุมห้องของคุณได้ อย่าส่งต่อ ให้เพื่อนใช้ QR แทน\nชอบแล้วทักกลับมาได้เลย ใช้ลิงก์เดิมต่อได้ทันที'
+  : 'ลิงก์คาราโอเกะของ ' + f.name + '\n' + f.link;
 $('bAdd').addEventListener('click', async () => {
   const name = $('name').value.trim(), m = $('mAdd');
   if (!name) { flash(m, 'ใส่ชื่อลูกค้าก่อน', 'er'); return; }
-  const dv = $('days').value, days = dv === 'c' ? Math.floor(+$('daysC').value || 0) : +dv;
+  const dv = $('days').value, trial = dv === 't', days = trial ? 0 : dv === 'c' ? Math.floor(+$('daysC').value || 0) : +dv;
   if (dv === 'c' && days < 1) { flash(m, 'ใส่จำนวนวันก่อน', 'er'); return; }
   $('bAdd').disabled = true; flash(m, 'กำลังสร้าง…');
   try {
     const before = new Set(LIST.map((f) => f.id));
-    const list = await call('friendAdd', name, { days, lib: $('lib').checked });
+    const list = await call('friendAdd', name, { days, trial, lib: $('lib').checked, midi: $('midi').checked });
     const f = list.find((x) => !before.has(x.id)); NEW = f ? f.id : '';
     render(list); $('name').value = '';
-    if (f && await copy(f.link)) flash(m, 'สร้างลิงก์ให้ ' + name + ' แล้ว และคัดลอกไว้แล้ว วางส่งทาง LINE ได้เลย', 'ok');
+    if (f && await copy(trial ? lineText(f) : f.link)) flash(m, trial ? 'สร้างลิงก์ทดลองให้ ' + name + ' แล้ว คัดลอกข้อความพร้อมวิธีใช้ไว้แล้ว วางส่งได้เลย' : 'สร้างลิงก์ให้ ' + name + ' แล้ว และคัดลอกไว้แล้ว วางส่งทาง LINE ได้เลย', 'ok');
     else flash(m, 'สร้างลิงก์ให้ ' + name + ' แล้ว กด “คัดลอก” ในรายการด้านล่าง', 'ok');
   } catch (e) { flash(m, e.message, 'er'); }
   $('bAdd').disabled = false;
 });
 $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const f = LIST[+(b.dataset.c ?? b.dataset.l ?? b.dataset.t ?? b.dataset.d)]; if (!f) return;
+  const f = LIST[+(b.dataset.b ?? b.dataset.c ?? b.dataset.l ?? b.dataset.t ?? b.dataset.m ?? b.dataset.d)]; if (!f) return;
   try {
-    if (b.dataset.c !== undefined) { b.textContent = (await copy(f.link)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (b.textContent = 'คัดลอก'), 2000); }
-    else if (b.dataset.l !== undefined) window.open('https://line.me/R/msg/text/?' + encodeURIComponent('ลิงก์คาราโอเกะของ ' + f.name + '\n' + f.link), '_blank');
+    if (b.dataset.b !== undefined) {
+      if (BUY !== f.id) { BUY = f.id; b.textContent = 'กดอีกครั้งเพื่อยืนยัน'; setTimeout(() => { if (BUY === f.id) { BUY = ''; b.textContent = 'เปลี่ยนเป็น 30 วัน'; } }, 4000); return; }
+      BUY = ''; render(await call('friendOpt', f.id, { buy: 30 })); flash($('mAdd'), f.name + ' ใช้ต่อได้ 30 วันด้วยลิงก์เดิม', 'ok');
+    }
+    else if (b.dataset.c !== undefined) { b.textContent = (await copy(f.link)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (b.textContent = 'คัดลอก'), 2000); }
+    else if (b.dataset.l !== undefined) window.open('https://line.me/R/msg/text/?' + encodeURIComponent(lineText(f)), '_blank');
     else if (b.dataset.t !== undefined) render(await call('friendSet', f.id, !f.on));
+    else if (b.dataset.m !== undefined) render(await call('friendOpt', f.id, { midi: !f.midi }));
     else if (b.dataset.d !== undefined) {
       if (DEL !== f.id) { DEL = f.id; b.textContent = 'กดอีกครั้งเพื่อลบ'; setTimeout(() => { if (DEL === f.id) { DEL = ''; b.textContent = 'ลบ'; } }, 4000); return; }
       DEL = ''; render(await call('friendDel', f.id));

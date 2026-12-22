@@ -1,8 +1,8 @@
 """สร้างไฟล์สำหรับ Apps Script และหน้าเว็บเดี่ยวจาก source/
 ใช้: python3 build.py
-  apps-script/index.html  หน้าแท็บเล็ต (HTML + CSS) ดึงไฟล์อื่นด้วย <?!= include('...') ?>
+  apps-script/index.html  หน้าจอหลัก (HTML + CSS) ดึงไฟล์อื่นด้วย <?!= include('...') ?>
   apps-script/core.html   โค้ดแกนกลาง: อ่าน ZIP/DBF/MIDI/NCN, ตัวแปลง VCD, Drive (source/core.js)
-  apps-script/app.html    โค้ดหน้าแท็บเล็ต: คิว, ตัวเล่น, YouTube, QR
+  apps-script/app.html    โค้ดหน้าจอหลัก: คิว, ตัวเล่น, YouTube, QR
   web/index.html          ไฟล์เดียวรวมทุกอย่าง สำหรับเปิดนอก Apps Script"""
 from pathlib import Path
 root = Path(__file__).parent
