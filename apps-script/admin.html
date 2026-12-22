@@ -45,7 +45,7 @@
     <label for="pw">รหัสผ่าน</label>
     <input id="pw" type="password" autocomplete="current-password">
     <button class="pri" id="bLogin">เข้าระบบ</button>
-    <div class="msg" id="mLogin">ตั้งรหัสผ่านได้ที่แท็บเล็ตของเจ้าของ: ตั้งค่า &gt; หน้าแอดมิน</div>
+    <div class="msg" id="mLogin">ตั้งรหัสผ่านได้ที่จอหลักของเจ้าของ: ตั้งค่า &gt; หน้าแอดมิน</div>
   </section>
 
   <section id="app" class="hide">
@@ -59,6 +59,7 @@
         <input id="daysC" class="hide" type="number" min="1" max="3650" placeholder="จำนวนวัน">
       </div>
       <label class="chk"><input type="checkbox" id="lib"><span>เปิดคลังเพลง VCD/MPG ใน Drive<small>ไม่ติ๊ก = เล่นได้เฉพาะ YouTube · เครื่องลูกค้าไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive</small></span></label>
+      <label class="chk"><input type="checkbox" id="midi" checked><span>ใช้เพลง MIDI ของตัวเองได้<small>ลูกค้าเลือกไฟล์จากเครื่องของเขาเอง ไฟล์ไม่ผ่านระบบของคุณ · เปลี่ยนภายหลังได้</small></span></label>
       <button class="pri" id="bAdd">สร้างลิงก์ใหม่</button>
       <div class="msg" id="mAdd"></div>
     </div>
@@ -66,7 +67,7 @@
     <h2>ลิงก์ทั้งหมด</h2>
     <div class="card" id="list"><div class="msg">กำลังโหลด…</div></div>
 
-    <h2>ลิงก์แท็บเล็ตของเจ้าของ (ห้ามส่งให้ใคร)</h2>
+    <h2>ลิงก์จอหลักของเจ้าของ (ห้ามส่งให้ใคร)</h2>
     <div class="card"><div class="link" id="owner"></div><div class="acts"><button id="bOwner">คัดลอก</button></div></div>
   </section>
 </main>
@@ -103,9 +104,9 @@ function render(list) {
   $('list').innerHTML = list.length ? list.slice().reverse().map((f) => {
     const i = list.indexOf(f);
     return `<div class="item${f.on ? '' : ' off'}${f.id === NEW ? ' new' : ''}"><b>${esc(f.name)}</b>
-      <div class="meta">${f.exp ? `เหลือ ${f.days} วัน · ถึง ${dt(f.exp)}` : 'ไม่หมดอายุ'} · ${f.lib ? 'เปิดคลังเพลง + YouTube' : 'YouTube เท่านั้น'}${f.on ? '' : ' · ปิดอยู่'}</div>
+      <div class="meta">${f.exp ? `เหลือ ${f.days} วัน · ถึง ${dt(f.exp)}` : 'ไม่หมดอายุ'} · ${f.lib ? 'เปิดคลังเพลง + YouTube' : 'YouTube'}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}</div>
       <div class="link">${esc(f.link)}</div>
-      <div class="acts"><button data-c="${i}">คัดลอก</button><button data-l="${i}">ส่งทาง LINE</button><button data-t="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-d="${i}">ลบ</button></div></div>`;
+      <div class="acts"><button data-c="${i}">คัดลอก</button><button data-l="${i}">ส่งทาง LINE</button><button data-t="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-m="${i}">MIDI: ${f.midi ? 'เปิด' : 'ปิด'}</button><button data-d="${i}">ลบ</button></div></div>`;
   }).join('') : '<div class="msg">ยังไม่มีลิงก์</div>';
 }
 async function load() {
@@ -132,7 +133,7 @@ $('bAdd').addEventListener('click', async () => {
   $('bAdd').disabled = true; flash(m, 'กำลังสร้าง…');
   try {
     const before = new Set(LIST.map((f) => f.id));
-    const list = await call('friendAdd', name, { days, lib: $('lib').checked });
+    const list = await call('friendAdd', name, { days, lib: $('lib').checked, midi: $('midi').checked });
     const f = list.find((x) => !before.has(x.id)); NEW = f ? f.id : '';
     render(list); $('name').value = '';
     if (f && await copy(f.link)) flash(m, 'สร้างลิงก์ให้ ' + name + ' แล้ว และคัดลอกไว้แล้ว วางส่งทาง LINE ได้เลย', 'ok');
@@ -142,11 +143,12 @@ $('bAdd').addEventListener('click', async () => {
 });
 $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const f = LIST[+(b.dataset.c ?? b.dataset.l ?? b.dataset.t ?? b.dataset.d)]; if (!f) return;
+  const f = LIST[+(b.dataset.c ?? b.dataset.l ?? b.dataset.t ?? b.dataset.m ?? b.dataset.d)]; if (!f) return;
   try {
     if (b.dataset.c !== undefined) { b.textContent = (await copy(f.link)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (b.textContent = 'คัดลอก'), 2000); }
     else if (b.dataset.l !== undefined) window.open('https://line.me/R/msg/text/?' + encodeURIComponent('ลิงก์คาราโอเกะของ ' + f.name + '\n' + f.link), '_blank');
     else if (b.dataset.t !== undefined) render(await call('friendSet', f.id, !f.on));
+    else if (b.dataset.m !== undefined) render(await call('friendOpt', f.id, { midi: !f.midi }));
     else if (b.dataset.d !== undefined) {
       if (DEL !== f.id) { DEL = f.id; b.textContent = 'กดอีกครั้งเพื่อลบ'; setTimeout(() => { if (DEL === f.id) { DEL = ''; b.textContent = 'ลบ'; } }, 4000); return; }
       DEL = ''; render(await call('friendDel', f.id));

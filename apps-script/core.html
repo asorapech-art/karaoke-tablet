@@ -206,7 +206,7 @@ function parseMidiTiming(u8) {
   const hl = d.getUint32(p + 4), ntr = d.getUint16(p + 10), div = d.getUint16(p + 12);
   const ppq = (div & 0x8000) ? 480 : div;
   p += 8 + hl;
-  const tempos = []; let maxTick = 0;
+  const tempos = [], chNotes = new Array(16).fill(0); let maxTick = 0; // chNotes = จำนวนโน้ตต่อช่อง
   for (let t = 0; t < ntr && p + 8 <= u8.length; t++) {
     if (d.getUint32(p) !== 0x4d54726b) { break; }
     const len = d.getUint32(p + 4); let q = p + 8; const end = Math.min(u8.length, q + len);
@@ -221,7 +221,7 @@ function parseMidiTiming(u8) {
         if (type === 0x51 && l === 3) tempos.push({ tick, us: (u8[q] << 16) | (u8[q + 1] << 8) | u8[q + 2] });
         q += l; if (type === 0x2f) break;
       } else if (st === 0xf0 || st === 0xf7) { const l = vl(); q += l; } // ห้ามเขียน q += vl() เพราะ vl เลื่อน q เองด้วย
-      else { const hi = st & 0xf0; q += (hi === 0xc0 || hi === 0xd0) ? 1 : 2; }
+      else { const hi = st & 0xf0; if (hi === 0x90 && u8[q + 1]) chNotes[st & 15]++; q += (hi === 0xc0 || hi === 0xd0) ? 1 : 2; }
     }
     if (tick > maxTick) maxTick = tick;
     p += 8 + len;
@@ -240,7 +240,7 @@ function parseMidiTiming(u8) {
     const t = tempos[lo];
     return t.sec + (tk - t.tick) * t.us / 1e6 / ppq;
   };
-  return { ppq, maxTick, tempos, tickToSec, bpm: Math.round(60e6 / tempos[0].us) || 120 };
+  return { ppq, maxTick, tempos, tickToSec, chNotes, bpm: Math.round(60e6 / tempos[0].us) || 120 };
 }
 function indexOfStr(u8, s) {
   outer: for (let i = 0; i < u8.length - s.length; i++) { for (let j = 0; j < s.length; j++) if (u8[i + j] !== s.charCodeAt(j)) continue outer; return i; }

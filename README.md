@@ -1,4 +1,4 @@
-# คาราโอเกะแท็บเล็ต
+# คาราOK
 
 เว็บแอปคาราโอเกะบน Google Apps Script สำหรับ Galaxy Tab S10 (เปิดใน Chrome)
 
@@ -26,13 +26,13 @@
 apps-script/      วางในโปรเจกต์ Apps Script (7 ไฟล์ คัดลอกได้ทันที)
   appsscript.json เปิดบริการ YouTube Data API v3 + ตั้งค่าเว็บแอป
   Code.gs         ฝั่งเซิร์ฟเวอร์: รายชื่อเพลง, อ่านไฟล์ Drive, YouTube, คิว
-  index.html      หน้าแท็บเล็ต (HTML + CSS) ดึง core และ app ด้วย include
+  index.html      หน้าจอหลัก (HTML + CSS) ดึง core และ app ด้วย include
   core.html       ตัวอ่าน ZIP/DBF/MIDI/NCN, ตัวแปลง VCD → MPEG-TS, Drive  (สร้างจาก source/core.js)
-  app.html        โค้ดหน้าแท็บเล็ต: คิว, ตัวเล่น, YouTube, QR            (สร้างจาก source/app.html)
+  app.html        โค้ดหน้าจอหลัก: คิว, ตัวเล่น, YouTube, QR            (สร้างจาก source/app.html)
   remote.html     หน้ามือถือ (แขก/ผู้ควบคุม)
   admin.html      หน้าแอดมิน (?admin) เข้าด้วยรหัสผ่าน สร้างลิงก์ขาย 30/60/ตั้งเอง เลือกเปิดคลังเพลงได้
-source/           ต้นฉบับของหน้าแท็บเล็ต — แก้ที่นี่แล้วรัน python3 build.py
-web/index.html    หน้าแท็บเล็ตแบบไฟล์เดียว (เปิดนอก Apps Script ได้ แต่ไม่มี Drive/คิวกลาง)
+source/           ต้นฉบับของหน้าจอหลัก — แก้ที่นี่แล้วรัน python3 build.py
+web/index.html    หน้าจอหลักแบบไฟล์เดียว (เปิดนอก Apps Script ได้ แต่ไม่มี Drive/คิวกลาง)
 ```
 
 ## ติดตั้ง (บัญชี a.sorapech@gmail.com)
@@ -42,7 +42,7 @@ web/index.html    หน้าแท็บเล็ตแบบไฟล์เ�
    (ไฟล์ HTML ตั้งชื่อ `index`, `core`, `app`, `remote` — ไม่ต้องพิมพ์ .html; เปิด “แสดงไฟล์ appsscript.json” ในการตั้งค่าโปรเจกต์ก่อน)
 3. รันฟังก์ชัน `authorize` แล้วกดอนุญาต จากนั้นรัน `linkFilesNow`
 4. Deploy → New deployment → Web app — Execute as: **Me**, Who has access: **Anyone**
-5. รัน `showLinks` แล้วเปิด “ลิงก์สำหรับแท็บเล็ต” บน Tab S10 (เก็บลิงก์นี้เป็นความลับ)
+5. รัน `showLinks` แล้วเปิด “ลิงก์สำหรับจอหลัก” บน Tab S10 (เก็บลิงก์นี้เป็นความลับ)
 
 แก้โค้ดแล้ว: วางไฟล์ที่เปลี่ยน → Deploy → Manage deployments → ✏️ → Version: New version
 

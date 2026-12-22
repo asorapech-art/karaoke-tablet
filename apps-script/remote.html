@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: friendly party remote. IDEA: the song-request slip at a karaoke bar. PICTURE: the live "now singing" card at the top.
-   COLOUR: same night indigo + warm yellow as the tablet, YouTube red only as a small badge. TYPE: Mitr titles, IBM Plex Sans Thai body.
+   COLOUR: same night indigo + warm yellow as the main screen, YouTube red only as a small badge. TYPE: Mitr titles, IBM Plex Sans Thai body.
    LAYOUT: one column, sticky search + tabs, controller bar pinned at the bottom for controllers. */
 :root{color-scheme:dark;--bg:#0c0b1d;--panel:#15142e;--line:#2a2850;--ink:#eceaff;--dim:#9a97c4;--hot:#ffd23f;--cool:#5ee0ff;--bad:#ff6b7a}
 *{box-sizing:border-box;min-width:0}
@@ -35,6 +35,8 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .inl{display:flex;gap:8px}
 .seg{display:flex;gap:6px}.seg button{flex:1;background:transparent;border:1px solid var(--line);padding:0 4px;font-size:14px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--line);color:var(--hot)}
+#bMic.on{background:var(--hot)}
+.badge.m{background:var(--line);color:var(--cool)}
 .kara{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
 .kara input{width:20px;height:20px}
 .list{padding:0 10px 110px}
@@ -105,7 +107,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 <div class="sticky">
   <input id="name" type="hidden">
   <div class="seg"><button id="tS" aria-pressed="true">คลังเพลง</button><button id="tY" aria-pressed="false">YouTube</button><button id="tH" aria-pressed="false">ฮิต</button><button id="tL" aria-pressed="false">ลิสต์</button><button id="tQ" aria-pressed="false">คิว <span id="qc">0</span></button></div>
-  <div class="inl"><input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อเพลง / ศิลปิน" autocomplete="off" enterkeyhint="search"><button id="go" class="pri hide">ค้นหา</button></div>
+  <div class="inl"><input id="q" type="search" placeholder="ค้นหา รหัส / ชื่อเพลง / ศิลปิน" autocomplete="off" enterkeyhint="search"><button id="bMic" aria-label="ค้นด้วยเสียงพูด">🎤</button><button id="go" class="pri hide">ค้นหา</button></div>
   <label class="kara hide" id="karaBox"><input type="checkbox" id="kara" checked> เติมคำว่า “คาราโอเกะ” · <span id="ytLeft">ค้นหาได้อีก – ครั้งวันนี้</span></label>
 </div>
 <div class="list" id="list"><div class="empty">กำลังโหลดรายชื่อเพลง…</div></div>
@@ -116,7 +118,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
     <button data-c="toggle">⏯ เล่น / หยุด</button><button data-c="next" class="pri">⏭ ข้ามเพลง</button>
     <button data-c="restart">⟲ เริ่มเพลงนี้ใหม่</button><button data-c="back10">⏪ ถอย 10 วิ</button><button data-c="fwd10">⏩ ไป 10 วิ</button></div></div>
   <div class="pg"><h3>เสียง</h3><div class="pb">
-    <button data-c="vocal">🎤 ตัดเสียงร้อง (สลับโหมด)</button><button data-c="keyup">♯ เพิ่มคีย์</button><button data-c="keydown">♭ ลดคีย์</button>
+    <button data-c="vocal">🎤 ตัดเสียงร้อง / เมโลดี้</button><button data-c="keyup">♯ เพิ่มคีย์</button><button data-c="keydown">♭ ลดคีย์</button>
     <button data-c="keyreset">คีย์ 0</button><button data-c="volup">🔊 ดังขึ้น</button><button data-c="voldown">🔉 เบาลง</button></div></div>
   <div class="pg"><h3>จอ</h3><div class="pb"><button data-c="full">⛶ เต็มจอ / โหมดทีวี</button></div></div>
 </div>
@@ -148,6 +150,7 @@ const fmtT = (s) => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String
 const parseT = (v) => { v = String(v || '').trim(); const m = v.match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : Math.max(0, Math.round(+v || 0)); };
 // ⭐ เพลงโปรด: เก็บในโทรศัพท์เครื่องนี้ ไม่ต้องล็อกอิน
 let FAV = []; try { FAV = JSON.parse(localStorage.getItem('kk.fav') || '[]'); } catch {}
+const bdg = (x) => x.src === 'yt' ? '<span class="badge">YouTube</span>' : x.src === 'midi' ? '<span class="badge m">MIDI</span>' : '';
 const favKey = (x) => x.src === 'yt' ? 'YT:' + x.vid : String(x.code);
 const isFav = (x) => FAV.some(f => favKey(f) === favKey(x));
 function toggleFav(x) {
@@ -161,6 +164,7 @@ function itemOf(ref) {
   const [k, i] = ref.split(':');
   if (k === 'song') { const s = R.songs[+i]; return { code: s[0], title: s[1], artist: s[2], src: 'drive' }; }
   if (k === 'yt') { const r = R.yt[+i]; return { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur }; }
+  if (k === 'md') { const s = R.md.items[+i]; return { code: s[0], title: s[1], artist: s[2], src: 'midi' }; }
   if (k === 'fav') return FAV[+i];
   if (k === 'pli') return R.plOpen.items[+i];
   return R.hit[k][+i];
@@ -176,15 +180,17 @@ function apply(st) {
   if (!R.now || (R.repFor && R.repFor !== R.now.code)) { $('repBox').classList.add('hide'); R.repFor = null; }
   $('qc').textContent = R.queue.length;
   if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
-  if (!!st.noSearch !== !!R.noSearch || !!st.noLib !== !!R.noLib) {
+  const hasMidi = !st.noMidi && !!(st.status && st.status.midi);
+  if (!!st.noSearch !== !!R.noSearch || !!st.noLib !== !!R.noLib || hasMidi !== !!R.hasMidi) {
+    R.hasMidi = hasMidi; if (!hasMidi) R.md = null;
     R.noSearch = !!st.noSearch; R.noLib = !!st.noLib;
     if (!R.admin) $('sub').innerHTML = 'ห้อง ' + esc(R.cred.pin) + (R.noSearch ? ' · วางลิงก์ YouTube แล้วกด “จอง”' : ' · ค้นหาแล้วกด “จอง”');
-    $('tS').classList.toggle('hide', R.noLib);
-    setView(R.noLib && R.view === 'songs' ? 'yt' : R.view);
+    const noS = R.noLib && !R.hasMidi; $('tS').classList.toggle('hide', noS);
+    setView(noS && R.view === 'songs' ? 'yt' : R.view);
   }
   const s = st.status || {};
   $('cVocal').disabled = !s.vocal;
-  $('cVocal').textContent = !s.vocal ? '🎤 —' : s.ch === 'st' ? '🎤 ร้อง: เปิด' : s.ch === 'C' ? '🎤 ตัดกลาง' : '🎤 ร้อง: ปิด' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา');
+  $('cVocal').textContent = s.mel ? '🎵 เมโลดี้: ' + (s.mel === 'on' ? 'เปิด' : 'ปิด') : !s.vocal ? '🎤 —' : s.ch === 'st' ? '🎤 ร้อง: เปิด' : s.ch === 'C' ? '🎤 ตัดกลาง' : '🎤 ร้อง: ปิด' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา');
   $('cToggle').textContent = s.paused ? '▶ เล่น' : '⏸ หยุด';
   $('cFull').textContent = s.full ? '⛶ ออกเต็มจอ' : '⛶ เต็มจอ';
   $('cFull').classList.toggle('on', !!s.full);
@@ -197,7 +203,7 @@ function render() {
   if (R.view === 'queue') {
     const tools = R.admin && R.queue.length ? '<div class="inl" style="padding:4px 8px 6px"><button data-st="*" style="flex:1">⏱ ทุกเพลง</button><button data-op="shuffle" style="flex:1">🔀 สุ่ม</button><button data-op="clear" style="flex:1">🗑 ล้างคิว</button></div>' : '';
     L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="qrow"><div class="qn">${i + 1}</div><div class="qb">
-      <div class="qt">${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title)}</div>
+      <div class="qt">${bdg(x)}${esc(x.title)}</div>
       <div class="qm"><span class="qi">${x.start ? `<span class="stb">⏱ ${fmtT(x.start)}</span> · ` : ''}${x.by ? '<span class="by">' + esc(x.by) + '</span>' : ''}${x.artist ? (x.by ? ' · ' : '') + esc(x.artist) : ''}</span>
       ${R.admin ? `<span class="qa"><button data-st="${esc(x.qid)}" aria-label="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button class="del" data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></span>` : ''}</div></div></div>`).join('')
       : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>');
@@ -207,18 +213,18 @@ function render() {
     const o = R.plOpen;
     if (o) {
       L.innerHTML = `<div class="inl" style="padding:4px 8px"><button data-plback="1">← กลับ</button><button class="pri" data-plall="1" style="flex:1">จองทั้งหมด${!R.admin && o.items.length > 20 ? ' (20 เพลงแรก)' : ''}</button></div><div class="sec">📃 ${esc(o.name)} · ${o.items.length} เพลง</div>`
-        + (o.items.map((x, i) => `<div class="row"><div><div class="t1">${x.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(x.title || x.code)}</div><div class="a1">${esc(x.artist || '')}</div></div><div class="acts">${starBtn(x, 'pli:' + i)}<button class="pri" data-hadd="pli:${i}">จอง</button></div></div>`).join('') || '<div class="empty">เพลย์ลิสต์นี้ยังไม่มีเพลง</div>');
+        + (o.items.map((x, i) => `<div class="row"><div><div class="t1">${bdg(x)}${esc(x.title || x.code)}</div><div class="a1">${esc(x.artist || '')}</div></div><div class="acts">${starBtn(x, 'pli:' + i)}<button class="pri" data-hadd="pli:${i}">จอง</button></div></div>`).join('') || '<div class="empty">เพลย์ลิสต์นี้ยังไม่มีเพลง</div>');
       return;
     }
     const l = R.pls;
     L.innerHTML = (R.admin && R.queue.length ? '<div style="padding:4px 8px"><button data-plsaveq="1" style="width:100%">💾 บันทึกคิวตอนนี้เป็นเพลย์ลิสต์</button></div>' : '')
       + (!l ? '<div class="empty">กำลังโหลด…</div>' : l.length ? l.map((x, i) => `<div class="row"><div><div class="t1">📃 ${esc(x.name)}</div><div class="a1">${x.n} เพลง</div></div><div class="acts">${R.admin ? `<button data-pldel="${i}" aria-label="ลบ">✕</button>` : ''}<button data-plo="${i}">เปิด</button></div></div>`).join('')
-        : '<div class="empty">ยังไม่มีเพลย์ลิสต์<br>สร้างได้ที่แท็บเล็ต (ปุ่ม 📃 ข้างเพลง) หรือบันทึกคิวเป็นเพลย์ลิสต์</div>');
+        : '<div class="empty">ยังไม่มีเพลย์ลิสต์<br>สร้างได้ที่จอหลัก (ปุ่ม 📃 ข้างเพลง) หรือบันทึกคิวเป็นเพลย์ลิสต์</div>');
     return;
   }
   if (R.view === 'hit') {
     const t = R.hit || { top: [], recent: [] };
-    const row = (r, i, k) => `<div class="row"><div><div class="t1">${r.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(r.title || r.code)}</div><div class="a1">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div><div class="acts">${starBtn(r, k + ':' + i)}<button class="pri" data-hadd="${k}:${i}">จอง</button></div></div>`;
+    const row = (r, i, k) => `<div class="row"><div><div class="t1">${bdg(r)}${esc(r.title || r.code)}</div><div class="a1">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div><div class="acts">${starBtn(r, k + ':' + i)}<button class="pri" data-hadd="${k}:${i}">จอง</button></div></div>`;
     L.innerHTML = (FAV.length ? '<div class="sec">⭐ เพลงโปรดของฉัน</div>' + FAV.map((r, i) => row(r, i, 'fav')).join('') : '<div class="sec">⭐ เพลงโปรดของฉัน</div><div class="empty">กด ☆ ข้างเพลงที่ชอบ แล้วจะมาอยู่ตรงนี้</div>')
       + (t.top.length ? '<div class="sec">ร้องบ่อย</div>' + t.top.map((r, i) => row(r, i, 'top')).join('') : '')
       + (t.recent.length ? '<div class="sec">ร้องล่าสุด</div>' + t.recent.map((r, i) => row(r, i, 'recent')).join('') : '')
@@ -232,7 +238,8 @@ function render() {
     return;
   }
   const q = $('q').value.trim().toLowerCase();
-  if (!R.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีเพลงในคลัง ลองแท็บ YouTube</div>'; return; }
+  const md = midiHTML(q); midiAsk(q);
+  if (!R.songs.length) { L.innerHTML = md || (R.hasMidi ? '<div class="empty">พิมพ์หรือพูดชื่อเพลง ชื่อศิลปิน<br>เพื่อค้นเพลง MIDI ในเครื่องของห้องนี้</div>' : '<div class="empty">ยังไม่มีเพลงในคลัง ลองแท็บ YouTube</div>'); return; }
   const out = [];
   if (!q) { for (let i = 0; i < R.songs.length && out.length < 60; i++) out.push(i); }
   else {
@@ -241,13 +248,40 @@ function render() {
   }
   L.innerHTML = out.length ? out.map(i => { const s = R.songs[i]; return `<div class="row"><div><div class="t1">${esc(s[1])}</div><div class="a1">${esc(s[0])} · ${esc(s[2])}${s[3] && s[3] !== s[2] ? ' · ' + esc(s[3]) : ''}</div></div><div class="acts">${starBtn({ code: s[0], src: 'drive' }, 'song:' + i)}<button class="pri" data-add="${i}">จอง</button></div></div>`; }).join('')
     + (!q ? '<div class="empty">พิมพ์ค้นหาเพื่อดูเพลงอื่น</div>' : '')
-    : '<div class="empty">ไม่พบเพลงในคลัง ลองแท็บ YouTube</div>';
+    : md ? '' : '<div class="empty">ไม่พบเพลงในคลัง ลองแท็บ YouTube</div>';
+  if (md) L.insertAdjacentHTML('beforeend', md);
+}
+// ---------- เพลง MIDI อยู่ในเครื่องที่เปิดเพลงของห้อง: ฝากคำค้นไว้ แล้วรอเครื่องนั้นส่งผลกลับ ----------
+function midiHTML(q) {
+  const m = R.md; if (!R.hasMidi || !q || !m || m.q !== q) return '';
+  const body = m.items ? (m.items.length ? m.items.map((s, i) => `<div class="row"><div><div class="t1"><span class="badge m">MIDI</span>${esc(s[1])}</div><div class="a1">${esc(s[0])}${s[2] ? ' · ' + esc(s[2]) : ''}</div></div><div class="acts">${starBtn({ code: s[0], src: 'midi' }, 'md:' + i)}<button class="pri" data-hadd="md:${i}">จอง</button></div></div>`).join('') : '<div class="empty">ไม่พบเพลง MIDI</div>')
+    : `<div class="empty">${m.err ? esc(m.err) : 'กำลังค้นเพลง MIDI…'}</div>`;
+  return '<div class="sec">🎹 เพลง MIDI</div>' + body;
+}
+function midiAsk(q) {
+  if (!R.hasMidi || !q || (R.md && R.md.q === q)) return;
+  const m = R.md = { q }; const show = () => { if (R.md === m && R.view === 'songs') render(); };
+  clearTimeout(midiAsk.h);
+  midiAsk.h = setTimeout(async () => {
+    try {
+      const r = await run('midiFind', R.cred, q); if (r.items) { m.items = r.items; show(); return; }
+      for (const end = Date.now() + 15000; Date.now() < end && R.md === m;) {
+        await new Promise(k => setTimeout(k, 900));
+        if (R.md !== m) return;
+        const got = await run('midiGot', R.cred, r.id); if (got) { m.items = got; show(); return; }
+      }
+      m.err = 'เครื่องที่เปิดเพลงยังไม่ตอบ ลองแตะช่องค้นหาแล้วพิมพ์ใหม่อีกครั้ง';
+    } catch (e) { m.err = e.message || String(e); }
+    show();
+  }, 500);
+  setTimeout(show);
 }
 function setView(v) {
   R.view = v;
   $('tS').setAttribute('aria-pressed', v === 'songs'); $('tY').setAttribute('aria-pressed', v === 'yt'); $('tQ').setAttribute('aria-pressed', v === 'queue'); $('tH').setAttribute('aria-pressed', v === 'hit'); $('tL').setAttribute('aria-pressed', v === 'pl');
   if (v === 'pl') loadPl();
   if (v === 'hit') loadHit();
+  $('bMic').classList.toggle('hide', v === 'yt' && !!R.noSearch);
   $('go').classList.toggle('hide', v !== 'yt'); $('karaBox').classList.toggle('hide', v !== 'yt' || !!R.noSearch);
   $('go').textContent = R.noSearch ? 'เพิ่ม' : 'ค้นหา';
   $('q').placeholder = v === 'yt' ? (R.noSearch ? 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์)' : 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
@@ -255,11 +289,35 @@ function setView(v) {
 }
 let qt;
 $('q').addEventListener('input', () => {
-  if (R.view === 'queue' || R.view === 'hit' || R.view === 'pl') setView('songs');
+  if (R.view === 'queue' || R.view === 'hit' || R.view === 'pl') setView(R.noLib && !R.hasMidi ? 'yt' : 'songs');
   if (R.view === 'yt') { if (ytIdOf($('q').value) || /[?&]list=[\w-]+/.test($('q').value)) ytFind(); return; }
   clearTimeout(qt); qt = setTimeout(render, 150);
 });
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && R.view === 'yt') { e.preventDefault(); ytFind(); } });
+// ---------- ค้นด้วยเสียงพูด: ใช้ตัวฟังเสียงของเบราว์เซอร์ ถ้าเครื่องหรือ Google ไม่ให้ใช้ไมค์ ให้พูดผ่านปุ่มไมค์บนแป้นพิมพ์แทน ----------
+let micOff = false, micRec = null, micStop = false;
+function micKeyboard() { $('q').focus(); toast('ใช้ไมค์ในหน้านี้ไม่ได้ กดปุ่มไมค์บนแป้นพิมพ์แล้วพูดชื่อเพลงได้เลย', 5000); }
+function listen(done) {
+  const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+  if (micRec) { micStop = true; micRec.abort(); return; }
+  micStop = false;
+  if (!SR || micOff) return micKeyboard();
+  const r = new SR(); r.lang = 'th-TH'; r.interimResults = false; r.maxAlternatives = 1;
+  let ok = false, fail = '', heard = false; // heard = ไมค์เริ่มรับเสียงจริง
+  const end = () => { clearTimeout(h); if (micRec !== r) return; micRec = null; $('bMic').classList.remove('on'); if (ok || micStop) return;
+    if (!heard || (fail && fail !== 'no-speech' && fail !== 'aborted')) { micOff = true; micKeyboard(); } else if (fail !== 'aborted') toast('ไม่ได้ยินเสียง ลองกด 🎤 แล้วพูดใหม่', 2500); };
+  const h = setTimeout(() => { fail ||= 'no-speech'; try { r.abort(); } catch {} end(); }, 10000);
+  r.onresult = (e) => { const t = String(e.results[0][0].transcript || '').replace(/[.。?!]+$/, '').trim(); if (!t) return; ok = true; $('q').value = t; done(t); };
+  r.onaudiostart = () => { heard = true; };
+  r.onerror = (e) => { fail = e.error || 'error'; };
+  r.onend = end;
+  micRec = r; $('bMic').classList.add('on');
+  try { r.start(); toast('🎤 พูดชื่อเพลงหรือชื่อศิลปิน…', 3000); } catch (e) { fail = 'start'; end(); }
+}
+$('bMic').addEventListener('click', () => listen(() => {
+  if (R.view === 'yt') { toast('กด “ค้นหา” เพื่อค้นใน YouTube'); return; }
+  if (R.view !== 'songs') setView(R.noLib && !R.hasMidi ? 'yt' : 'songs'); else render();
+}));
 $('go').addEventListener('click', ytFind);
 $('tS').addEventListener('click', () => setView('songs'));
 $('tY').addEventListener('click', () => setView('yt'));
@@ -358,16 +416,16 @@ async function cmd(c, label) {
 }
 $('cNext').addEventListener('click', () => cmd('next', 'สั่งข้ามเพลงแล้ว'));
 $('cToggle').addEventListener('click', () => cmd('toggle', 'สั่งเล่น/หยุดแล้ว'));
-$('cVocal').addEventListener('click', () => cmd('vocal', 'สั่งสลับเสียงร้องแล้ว (เปิด → ซ้าย → ขวา → ตัดกลาง)'));
+$('cVocal').addEventListener('click', () => cmd('vocal', 'สั่งสลับเสียงร้อง / เมโลดี้แล้ว'));
 $('cFull').addEventListener('click', () => cmd('full', 'สั่งเปิด/ปิดเต็มจอแล้ว'));
 $('cRestart').addEventListener('click', () => cmd('restart', '⟲ สั่งเริ่มเพลงนี้ใหม่แล้ว'));
 $('cPanel').addEventListener('click', () => $('panel').classList.toggle('hide'));
 $('pClose').addEventListener('click', () => $('panel').classList.add('hide'));
-const PLABEL = { toggle: 'สั่งเล่น/หยุดแล้ว', next: 'สั่งข้ามเพลงแล้ว', restart: '⟲ เริ่มเพลงนี้ใหม่แล้ว', back10: '⏪ ถอย 10 วินาที', fwd10: '⏩ ไป 10 วินาที', vocal: 'สลับโหมดตัดเสียงร้องแล้ว', keyup: '♯ เพิ่มคีย์', keydown: '♭ ลดคีย์', keyreset: 'กลับคีย์ 0', volup: '🔊 ดังขึ้น', voldown: '🔉 เบาลง', full: 'สั่งเปิด/ปิดเต็มจอแล้ว' };
+const PLABEL = { toggle: 'สั่งเล่น/หยุดแล้ว', next: 'สั่งข้ามเพลงแล้ว', restart: '⟲ เริ่มเพลงนี้ใหม่แล้ว', back10: '⏪ ถอย 10 วินาที', fwd10: '⏩ ไป 10 วินาที', vocal: 'สลับเสียงร้อง / เมโลดี้แล้ว', keyup: '♯ เพิ่มคีย์', keydown: '♭ ลดคีย์', keyreset: 'กลับคีย์ 0', volup: '🔊 ดังขึ้น', voldown: '🔉 เบาลง', full: 'สั่งเปิด/ปิดเต็มจอแล้ว' };
 $('panel').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (b) cmd(b.dataset.c, PLABEL[b.dataset.c]); });
 $('kUp').addEventListener('click', () => cmd('keyup', 'สั่งเพิ่มคีย์ครึ่งเสียง'));
 $('kDn').addEventListener('click', () => cmd('keydown', 'สั่งลดคีย์ครึ่งเสียง'));
-// แจ้งเพลงเสีย (เพลงที่กำลังเล่นอยู่บนแท็บเล็ต)
+// แจ้งเพลงเสีย (เพลงที่กำลังเล่นอยู่บนจอหลัก)
 $('repBtn').addEventListener('click', () => { if (!R.now) return; R.repFor = R.now.code; $('repNote').value = ''; $('repBox').classList.toggle('hide'); });
 $('repCancel').addEventListener('click', () => { $('repBox').classList.add('hide'); R.repFor = null; });
 $('repOpts').addEventListener('click', async (e) => {
