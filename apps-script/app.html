@@ -11,7 +11,7 @@ const fmt = (s) => { s = Math.max(0, s|0); return (s/60|0) + ':' + String(s%60).
 const gs = (fn, ...a) => K.gsRun(fn, ...a);
 const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(s) && /[-_]|\d/.test(s) && /[a-z]/i.test(s) ? s : ''); };
 
-const S = { libs:new Map(), songs:[], byCode:new Map(), sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
+const S = { libs:new Map(), songs:[], byCode:new Map(), midi:new Map(), packs:[], sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
 let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false, perGuest:0 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
@@ -38,9 +38,10 @@ async function loadStored(name) { const dir = await opfs(); if (!dir) return nul
 async function removeStored(name) { const dir = await opfs(); if (dir) try { await dir.removeEntry(name); } catch {} }
 
 // ---------- library ----------
-async function addZipLib(id, label, src) {
-  const zip = await K.openZip(src);
-  const idx = K.indexZip(zip);
+const playable = s => !s.kind && s.has.some(x => x === 'mid' || x === 'kar' || x === 'emk'); // เพลง MIDI ในเครื่อง
+async function addZipLib(id, label, src, zip, idx) {
+  zip ||= await K.openZip(src);
+  idx ||= K.indexZip(zip);
   let dbf = null;
   if (idx.dbf) { try { dbf = K.parseDBF(await K.readEntry(zip, idx.dbf)); } catch (e) { console.warn(e); } }
   const lib = { id, label, zip, idx, dbf };
@@ -50,8 +51,8 @@ async function addZipLib(id, label, src) {
   for (const e of idx.sf2) S.sfOpts.push({ label: label + ': ' + e.name.split('/').pop() + ` (${(e.size/1048576).toFixed(0)} MB)`, load: async () => (await K.readEntry(zip, e)).buffer });
   rebuildLibrary();
   if (!dbf && idx.byStem.size) nameSongs(lib).catch(e => { console.warn(e); $('sName').innerHTML = `<span class="er">อ่านชื่อเพลงไม่สำเร็จ: ${esc(e.message || e)}</span>`; });
-  const midiN = lib.songs.filter(s => s.kind !== 'vcd' && s.has.some(x => x === 'mid' || x === 'kar' || x === 'emk')).length;
-  return `${zip.entries.length.toLocaleString()} ไฟล์ · MIDI ${midiN.toLocaleString()} เพลง · VCD ${idx.videos.length} ไฟล์` + (idx.dbf ? ' · พบ SONG.DBF' : '');
+  const midiN = lib.songs.filter(playable).length;
+  return `${midiN.toLocaleString()} เพลง` + (idx.videos.length ? ` · วิดีโอ ${idx.videos.length} ไฟล์` : '');
 }
 // ไม่มี SONG.DBF ใน ZIP: อ่านชื่อเพลง/นักร้องจากไฟล์เนื้อร้อง แล้วจำไว้ในเครื่อง ครั้งต่อไปไม่ต้องอ่านใหม่
 async function nameSongs(lib) {
@@ -62,7 +63,7 @@ async function nameSongs(lib) {
   const refresh = () => { if (S.view === 'songs') render(); };
   const id = lib.zip.src.size + ':' + lib.zip.entries.length;
   try {
-    const f = await loadStored('names.json'), j = f && JSON.parse(await f.text());
+    const f = await loadStored(namesOf(lib.id)), j = f && JSON.parse(await f.text());
     if (j && j.id === id) {
       for (const s of songs) if (j.names[s.stem]) set(s, j.names[s.stem]);
       refresh(); say(`<span class="ok">ค้นด้วยชื่อเพลงได้ ${Object.keys(j.names).length.toLocaleString()} เพลง</span>`); return;
@@ -79,7 +80,7 @@ async function nameSongs(lib) {
   if (!live()) return;
   const n = Object.keys(names).length;
   refresh(); say(n ? `<span class="ok">ค้นด้วยชื่อเพลงได้ ${n.toLocaleString()} เพลง</span>` : 'ไม่พบชื่อเพลงใน ZIP ค้นได้ด้วยรหัสเพลงเท่านั้น');
-  if (n) try { await storeFile('names.json', new Blob([JSON.stringify({ id, names })])); } catch (e) { console.warn(e); }
+  if (n) try { await storeFile(namesOf(lib.id), new Blob([JSON.stringify({ id, names })])); } catch (e) { console.warn(e); }
 }
 function addVideoLib(id, label, items) {
   const lib = { id, label, songs: K.videoSongs(items, 'L') };
@@ -89,10 +90,15 @@ function addVideoLib(id, label, items) {
 function rebuildLibrary() {
   S.songs = [...S.libs.values()].flatMap(l => l.songs);
   S.byCode = new Map();
+  S.midi = new Map();
   for (const s of S.songs) {
-    if (s.kind !== 'drive') s.ok = s.kind === 'vcd' || s.has.some(x => x === 'mid' || x === 'kar' || x === 'emk');
+    if (s.kind !== 'drive') s.ok = s.kind === 'vcd' || playable(s);
+    if (playable(s)) { // รหัสซ้ำกันข้ามชุด: ชุดหลังได้ ~2, ~3 ต่อท้าย จะได้ไม่เล่นผิดเพลง
+      s.code0 ||= s.code; let c = s.code0, n = 1; while (S.midi.has(c)) c = s.code0 + '~' + ++n;
+      if (c !== s.code) { s.code = c; s.hay = ''; } S.midi.set(c, s);
+    }
     s.hay ||= (s.code + ' ' + s.title + ' ' + s.artist + ' ' + (s.album || '') + ' ' + (s.lyric || '')).toLowerCase();
-    if (!S.byCode.has(s.code)) S.byCode.set(s.code, s);
+    const o = S.byCode.get(s.code); if (!o || (!o.kind && s.kind)) S.byCode.set(s.code, s);
   }
   const okN = S.songs.filter(s => s.ok).length;
   $('libInfo').textContent = `${okN.toLocaleString()} เพลง` + (okN < S.songs.length ? ` (ยังไม่มีไฟล์ ${(S.songs.length - okN).toLocaleString()})` : '');
@@ -100,8 +106,13 @@ function rebuildLibrary() {
   S.sfOpts.forEach((o, i) => { const op = document.createElement('option'); op.value = i; op.textContent = o.label; sel.append(op); });
   if (keep && +keep < S.sfOpts.length) sel.value = keep;
   else if (!S.sfBuf && S.sfOpts.length) sel.value = '0';
-  dbgInfo(); render();
+  if (S.view === 'songs' && noSongs()) S.view = 'yt';
+  dbgInfo(); setTab(); render(); sfNote();
 }
+// ห้องที่ไม่ได้เปิดคลัง Drive และไม่มีเพลงในเครื่อง ไม่ต้องมีแท็บคลังเพลง
+const noSongs = () => !!S.noLib && !S.songs.length;
+const findSong = it => (it.src === 'midi' ? S.midi.get(it.code) : S.byCode.get(it.code)) || S.midi.get(it.code) || null;
+const songItem = s => ({ src: playable(s) ? 'midi' : 'drive', code: s.code, title: s.title, artist: s.artist || '' });
 function dbgInfo(extra) {
   const lib = [...S.libs.values()].find(l => l.dbf) || {}; const dbf = lib.dbf;
   const f = dbf ? dbf.fields.map(x => `${x.name}(${x.type}${x.len})`).join(', ') : 'ไม่มี';
@@ -152,19 +163,77 @@ $('bLink').addEventListener('click', async () => {
 });
 
 // ---------- local files ----------
+// ชุดเพลง MIDI: เพิ่มได้หลายชุด แต่ละชุดเป็นไฟล์ .zip หนึ่งไฟล์ในที่เก็บของเครื่องนี้ (library.zip = ชุดจากรุ่นก่อน)
+const namesOf = f => f === 'library.zip' ? 'names.json' : f + '.names.json';
+function savePacks() { try { localStorage.setItem('kk.packs', JSON.stringify(S.packs.filter(p => !p.temp).map(({ f, name, size }) => ({ f, name, size })))); } catch {} }
+function packView() {
+  $('midiBox').classList.toggle('hide', cfg.midi === false);
+  $('packList').innerHTML = S.packs.map((p, i) => `<div class="packrow"><span>${esc(p.name)}<br><span class="st">${esc(p.info || '')}${p.temp ? ' · ใช้เฉพาะครั้งนี้' : ''}</span></span><button data-pack="${i}">ลบ</button></div>`).join('');
+}
+function sfNote() {
+  if (cfg.midi === false || !S.midi.size || S.sfBuf || $('sfIn').value !== '') { if (/ยังไม่มีไฟล์เสียง/.test($('sSf').textContent)) $('sSf').textContent = ''; return; }
+  $('sSf').innerHTML = '<span class="er">ยังไม่มีไฟล์เสียง เพลง MIDI จะยังเล่นไม่ได้ เลือกไฟล์ .sf2 ก่อน</span>';
+}
+async function loadPacks() {
+  try { S.packs = JSON.parse(localStorage.getItem('kk.packs') || '[]'); } catch { S.packs = []; }
+  if (!S.packs.some(p => p.f === 'library.zip')) { const z = await loadStored('library.zip'); if (z) S.packs.unshift({ f: 'library.zip', name: 'ชุดที่เก็บไว้เดิม', size: z.size }); }
+  for (const p of [...S.packs]) {
+    const z = await loadStored(p.f);
+    if (!z) { S.packs = S.packs.filter(x => x !== p); continue; }
+    try { p.info = await addZipLib(p.f, p.name, z); } catch (e) { p.info = 'อ่านไม่ได้: ' + (e.message || e); }
+    packView();
+  }
+  savePacks(); packView();
+  const f = S.sfBuf ? null : await loadStored('font.sf2');
+  if (f) { S.sfBuf = await f.arrayBuffer(); S.sfName = 'font.sf2'; $('sSf').innerHTML = '<span class="ok">ใช้ SoundFont ที่เก็บไว้</span>'; }
+  sfNote();
+}
+function dropLib(p) { S.libs.delete(p.f); S.sfOpts = S.sfOpts.filter(o => !o.label.startsWith(p.name + ': ')); }
+async function addPack(file, name) {
+  if (S.packs.some(p => p.name === name && p.size === file.size)) throw new Error('เพิ่มชุดนี้ไว้แล้ว');
+  let zip; try { zip = await K.openZip(file); } catch (e) { throw new Error(e.message || String(e)); }
+  const idx = K.indexZip(zip);
+  if (!idx.videos.length && ![...idx.byStem.values()].some(g => g.mid || g.kar || g.emk)) throw new Error('ไม่พบเพลง MIDI (.mid หรือ .emk) ในไฟล์นี้');
+  const p = { f: 'pack-' + Date.now() + '.zip', name, size: file.size };
+  let f = file;
+  if ($('keep').checked) {
+    try { f = await storeFile(p.f, file, x => { $('pZip').style.width = (x * 100).toFixed(1) + '%'; $('sZip').textContent = `กำลังเก็บ ${name} ${(x * 100).toFixed(0)}%`; }); }
+    catch (e) { await removeStored(p.f); toast('เก็บสำเนาไม่ได้ (' + e.message + ') ใช้ได้เฉพาะครั้งนี้', 5000); f = file; p.temp = true; }
+  } else p.temp = true;
+  S.packs.push(p); savePacks();
+  p.info = f === file ? await addZipLib(p.f, name, f, zip, idx) : await addZipLib(p.f, name, f);
+  packView();
+  return p;
+}
 $('fZip').addEventListener('change', async (ev) => {
-  const file = ev.target.files[0]; if (!file) return;
+  const files = [...ev.target.files]; if (!files.length) return;
+  const zips = files.filter(f => /\.zip$/i.test(f.name)), loose = files.filter(f => /\.(emk|mid|kar|lyr|cur)$/i.test(f.name));
+  const ok = [], bad = files.filter(f => !zips.includes(f) && !loose.includes(f)).map(f => f.name + ': ' + (/\.(rar|7z)$/i.test(f.name) ? 'ต้องแปลงเป็น .zip ก่อน' : 'ไม่ใช่ไฟล์ MIDI'));
+  const jobs = zips.map(f => [f, f.name]);
+  if (loose.length) jobs.push([K.packFiles(loose), loose.length === 1 ? loose[0].name : `ไฟล์แยก ${loose.length} ไฟล์ (${loose[0].name} …)`]);
+  $('fZip').disabled = true;
+  for (const [f, name] of jobs) {
+    $('sZip').textContent = 'กำลังอ่าน ' + name + '…';
+    try { const p = await addPack(f, name); ok.push(name + ' · ' + p.info); } catch (e) { bad.push(name + ': ' + (e.message || e)); }
+  }
+  $('fZip').disabled = false; ev.target.value = ''; $('pZip').style.width = '0';
+  $('sZip').innerHTML = ok.map(x => `<span class="ok">เพิ่มแล้ว</span> ${esc(x)}`).concat(bad.map(x => `<span class="er">${esc(x)}</span>`)).join('<br>');
+});
+$('packList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-pack]'); if (!b) return;
+  const p = S.packs[+b.dataset.pack];
+  if (S.packArm !== p) { S.packArm = p; b.textContent = 'กดอีกครั้งเพื่อลบ'; setTimeout(() => { if (S.packArm === p) { S.packArm = null; packView(); } }, 4000); return; }
+  S.packArm = null; S.packs = S.packs.filter(x => x !== p); dropLib(p); savePacks(); packView(); rebuildLibrary();
+  await removeStored(p.f); await removeStored(namesOf(p.f)); $('sName').textContent = ''; toast('ลบ “' + p.name + '” แล้ว');
+});
+$('optMidi').checked = cfg.midi !== false; packView();
+$('optMidi').addEventListener('change', async () => {
+  cfg.midi = $('optMidi').checked; saveCfg(); $('optMidi').disabled = true;
   try {
-    let f = file;
-    if ($('keep').checked) {
-      $('sZip').textContent = 'กำลังคัดลอกเก็บไว้ในเครื่อง… (ครั้งแรกอาจใช้เวลาหลายนาที)';
-      try { f = await storeFile('library.zip', file, p => { $('pZip').style.width = (p*100).toFixed(1) + '%'; $('sZip').textContent = `กำลังคัดลอก ${(p*100).toFixed(0)}%`; }); }
-      catch (e) { toast('เก็บสำเนาไม่ได้ (' + e.message + ') จะใช้ไฟล์ชั่วคราวแทน', 5000); f = file; }
-    }
-    $('sZip').textContent = 'กำลังอ่านสารบัญ ZIP…';
-    S.sfOpts = S.sfOpts.filter(o => !o.label.startsWith('ในเครื่อง:'));
-    $('sZip').innerHTML = '<span class="ok">พร้อมแล้ว</span> · ' + esc(await addZipLib('localzip', 'ในเครื่อง', f));
-  } catch (e) { $('sZip').innerHTML = `<span class="er">${esc(e.message)}</span>`; }
+    if (cfg.midi) await loadPacks();
+    else { for (const p of S.packs) dropLib(p); S.packs = S.packs.filter(p => !p.temp); $('sName').textContent = ''; packView(); rebuildLibrary(); }
+    toast(cfg.midi ? 'เปิดเพลง MIDI แล้ว' : 'ปิดเพลง MIDI แล้ว ไฟล์ยังเก็บไว้ในเครื่อง');
+  } finally { $('optMidi').disabled = false; }
 });
 $('fDat').addEventListener('change', (ev) => {
   let files = [...ev.target.files]; if (!files.length) return;
@@ -185,7 +254,7 @@ async function useSoundFont(file) {
   if (S.synth) await loadFont();
 }
 $('sfIn').addEventListener('change', () => { if ($('sfIn').value !== '') { S.sfBuf = null; $('sSf').textContent = 'จะโหลดตอนเล่นเพลง MIDI ครั้งแรก'; } });
-$('bForget').addEventListener('click', async () => { await removeStored('library.zip'); await removeStored('names.json'); await removeStored('font.sf2'); toast('ลบสำเนาในเครื่องแล้ว'); });
+$('bForget').addEventListener('click', async () => { for (const p of S.packs) { dropLib(p); await removeStored(p.f); await removeStored(namesOf(p.f)); } S.packs = []; savePacks(); packView(); rebuildLibrary(); await removeStored('font.sf2'); toast('ลบสำเนาในเครื่องแล้ว'); });
 $('btnSetup').addEventListener('click', () => $('dlg').classList.remove('hide'));
 $('bDone').addEventListener('click', () => {
   ctxNow();
@@ -234,7 +303,7 @@ const Q = {
   async add(song, by) {
     const it = song.src === 'yt'
       ? { src: 'yt', vid: song.vid, code: 'YT:' + song.vid, title: song.title, artist: song.artist || '', dur: song.dur || '', by: by || 'แท็บเล็ต' }
-      : { code: song.code, title: song.title, artist: song.artist || '', by: by || 'แท็บเล็ต' };
+      : { ...(song.kind || song.has ? songItem(song) : { src: song.src || 'drive', code: song.code, title: song.title, artist: song.artist || '' }), by: by || 'แท็บเล็ต' };
     if (GAS) applyState(await gs('qAdd', { key: S.adminKey }, it));
     else {
       if (S.queue.some(x => x.code === it.code)) throw new Error('เพลงนี้อยู่ในคิวแล้ว');
@@ -261,7 +330,7 @@ function applyState(st) {
   S.ver = st.ver; S.queue = st.queue; S.now = st.now; if (st.pin) S.pin = st.pin;
   if (!!st.noSearch !== !!S.noSearch || !!st.noLib !== !!S.noLib) {
     S.noSearch = !!st.noSearch; S.noLib = !!st.noLib;
-    if (S.noLib && S.view === 'songs') S.view = 'yt';
+    if (noSongs() && S.view === 'songs') S.view = 'yt';
     setTab(); render();
   }
   if (st.yt) $('ytLeft').textContent = `· ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
@@ -533,8 +602,8 @@ async function next() {
       const it = await Q.pop();
       if (!it) { idle(); return; }
       if (it.src === 'yt') { await announce(it); await playYt(it); return; }
-      const song = S.byCode.get(it.code);
-      if (!song || !song.ok) { toast('ไม่พบไฟล์ของเพลง ' + it.title + ' ข้ามไปเพลงถัดไป', 4000); continue; }
+      const song = findSong(it);
+      if (!song || !song.ok) { toast((it.src === 'midi' && cfg.midi === false ? 'ปิดเพลง MIDI อยู่ ข้ามเพลง ' + it.title : 'ไม่พบไฟล์ของเพลง ' + it.title + ' ข้ามไปเพลงถัดไป'), 4000); continue; }
       await announce(it);
       await playSong(song, it); return;
     }
@@ -754,7 +823,7 @@ async function playNow(song) {
   if (S.busy) return; S.busy = true;
   try {
     stopCurrent();
-    const it = { code: song.code, title: song.title, artist: song.artist || '', by: 'แท็บเล็ต' };
+    const it = { ...songItem(song), by: 'แท็บเล็ต' };
     Q.setNow(it).catch(() => {});
     await playSong(song, it);
   } finally { S.busy = false; }
@@ -769,7 +838,7 @@ function setNowInfo(song, sub) {
 function logPlayed(it, song) {
   if (!GAS || !S.adminKey) return;
   const x = it || {};
-  gs('logPlay', S.adminKey, { code: x.code || song.code, title: x.title || song.title, artist: x.artist || song.artist || '', by: x.by || '', src: x.src || 'drive', vid: x.vid || '' }).catch(() => {});
+  gs('logPlay', S.adminKey, { code: x.code || song.code, title: x.title || song.title, artist: x.artist || song.artist || '', by: x.by || '', src: x.src || songItem(song).src, vid: x.vid || '' }).catch(() => {});
 }
 async function playSong(song, it) {
   S.cur = song; S.playing = true; $('bPlay').textContent = '⏸';
@@ -1349,7 +1418,7 @@ $('stZero').addEventListener('click', () => applyStart(stCtx && stCtx.kind === '
 $('stCancel').addEventListener('click', () => $('dlgSt').classList.add('hide'));
 // ---------- 📃 เพลย์ลิสต์ในแอป ----------
 const plCred = () => ({ key: S.adminKey });
-const plItem = (x) => Object.assign(x.src === 'yt' || x.vid ? { src: 'yt', vid: x.vid, title: x.title, artist: x.artist || '', dur: x.dur || '' } : { src: 'drive', code: x.code, title: x.title, artist: x.artist || '' }, +x.start > 0 ? { start: +x.start } : {});
+const plItem = (x) => Object.assign(x.src === 'yt' || x.vid ? { src: 'yt', vid: x.vid, title: x.title, artist: x.artist || '', dur: x.dur || '' } : { src: x.src === 'midi' ? 'midi' : 'drive', code: x.code, title: x.title, artist: x.artist || '' }, +x.start > 0 ? { start: +x.start } : {});
 const plKey = (x) => x.src === 'yt' || x.vid ? 'YT:' + x.vid : String(x.code);
 async function plLoadList() {
   if (!GAS) return;
@@ -1423,7 +1492,7 @@ async function loadTop() {
   catch (e) { if (S.view === 'top') $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
 function topRow(r, i, kind) {
-  return `<div class="row"><div><div class="t">${r.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(r.title || r.code)}</div><div class="a">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div>
+  return `<div class="row"><div><div class="t">${r.src === 'yt' ? '<span class="badge">YouTube</span>' : r.src === 'midi' ? '<span class="badge m">MIDI</span>' : ''}${esc(r.title || r.code)}</div><div class="a">${esc(r.artist || '')}${r.n ? ' · ร้อง ' + r.n + ' ครั้ง' : ''}</div></div>
   <div class="acts"><button data-tadd="${kind}:${i}" aria-label="เพิ่มเข้าคิว">＋</button><button data-tnow="${kind}:${i}" aria-label="ร้องเลย">▶</button></div></div>`;
 }
 function setTab() {
@@ -1431,12 +1500,12 @@ function setTab() {
   const yt = S.view === 'yt';
   $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
   $('q').placeholder = yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
-  $('tabSongs').classList.toggle('hide', !!S.noLib);
+  $('tabSongs').classList.toggle('hide', noSongs());
   $('bYtGo').textContent = S.noSearch ? 'เพิ่ม' : 'ค้นหา';
 }
 function songRow(s, i) {
   const sub = [s.artist, s.album && s.album !== s.artist ? s.album : '', s.sub].filter(Boolean).join(' · ');
-  return `<div class="row${s.ok ? '' : ' off'}"><div><div class="t">${esc(s.title || s.code)}</div><div class="a"><span class="c">${esc(s.code)}</span> · ${esc(sub || '—')}${s.ok ? '' : ' · ยังไม่มีไฟล์'}</div></div>
+  return `<div class="row${s.ok ? '' : ' off'}"><div><div class="t">${playable(s) ? '<span class="badge m">MIDI</span>' : ''}${esc(s.title || s.code)}</div><div class="a"><span class="c">${esc(s.code)}</span> · ${esc(sub || '—')}${s.ok ? '' : ' · ยังไม่มีไฟล์'}</div></div>
   <div class="acts">${GAS ? `<button data-pladd="song:${i}" aria-label="เพิ่มลงเพลย์ลิสต์">📃</button>` : ''}<button data-add="${i}" aria-label="เพิ่มเข้าคิว">＋</button><button data-now="${i}" aria-label="ร้องเลย">▶</button></div></div>`;
 }
 function ytRow(r, i) {
@@ -1446,7 +1515,7 @@ function ytRow(r, i) {
 function queueRow(q, i) {
   // ชื่อเพลงเต็มบรรทัดบน · รายละเอียด + ปุ่มเล็กบรรทัดล่าง
   return `<div class="qrow"><div class="qn">${i + 1}</div><div class="qb">
-  <div class="qt">${q.src === 'yt' ? '<span class="badge">YouTube</span>' : ''}${esc(q.title)}</div>
+  <div class="qt">${q.src === 'yt' ? '<span class="badge">YouTube</span>' : q.src === 'midi' ? '<span class="badge m">MIDI</span>' : ''}${esc(q.title)}</div>
   <div class="qm"><span class="qi">${q.start ? `<span class="stb">⏱ ${fmt(q.start)}</span> · ` : ''}${q.by ? '<span class="by">' + esc(q.by) + '</span>' : ''}${q.artist ? (q.by ? ' · ' : '') + esc(q.artist) : ''}${dlTag(q)}</span>
   <span class="qa"><button data-st="${esc(q.qid)}" aria-label="ตั้งเวลาเริ่ม" title="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(q.qid)}" aria-label="ร้องต่อไป" title="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(q.qid)}" aria-label="เลื่อนขึ้น" title="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(q.qid)}" aria-label="เลื่อนลง" title="เลื่อนลง">↓</button><button class="del" data-op="del" data-q="${esc(q.qid)}" aria-label="ลบ" title="ลบ">✕</button></span></div></div></div>`;
 }
@@ -1502,7 +1571,7 @@ $('list').addEventListener('click', async (e) => {
       const [k, i] = b.dataset.pladd.split(':');
       const x = k === 'song' ? shown[+i] : S.ytRes[+i];
       if (k === 'song' && !x.ok) return toast('เพลงนี้ยังไม่มีไฟล์');
-      await plAddDialog([k === 'song' ? { src: 'drive', code: x.code, title: x.title, artist: x.artist } : { src: 'yt', vid: x.vid, title: x.title, artist: x.artist, dur: x.dur }], (x.title || x.code));
+      await plAddDialog([k === 'song' ? songItem(x) : { src: 'yt', vid: x.vid, title: x.title, artist: x.artist, dur: x.dur }], (x.title || x.code));
     }
     else if (b.dataset.plsaveyt) await plAddDialog(S.ytRes, `${S.ytRes.length} เพลงจากเพลย์ลิสต์ YouTube`, S.ytPl && S.ytPl.title);
     else if (b.dataset.plsaveq) await plAddDialog(S.queue, `${S.queue.length} เพลงในคิวตอนนี้`, 'คิว ' + new Date().toLocaleDateString('th-TH'));
@@ -1540,7 +1609,7 @@ $('list').addEventListener('click', async (e) => {
         else if (VIEW === 'ctl') ctlPlayNow(it);
         else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } }
       } else {
-        const s = S.byCode.get(r.code); if (!s || !s.ok) return toast('เพลงนี้ไม่มีไฟล์ในคลังแล้ว');
+        const s = findSong(r); if (!s || !s.ok) return toast('เพลงนี้ไม่มีไฟล์ในคลังแล้ว');
         if (b.dataset.tadd) { await Q.add(s); toast('เพิ่มเข้าคิว: ' + s.title); } else playNow(s);
       }
     }
@@ -1652,7 +1721,7 @@ document.addEventListener('click', (e) => {
   toast({ toggle: 'สั่งเล่น/หยุด', next: 'สั่งข้ามไปเพลงถัดไป', restart: 'สั่งเริ่มเพลงใหม่', full: 'สั่งสลับเต็มจอ', keyup: 'สั่งเพิ่มคีย์', keydown: 'สั่งลดคีย์', vocal: 'สั่งเปลี่ยนเสียงร้อง' }[CTL_BTN[b.id]], 1500);
 }, true);
 async function ctlPlayNow(song) {
-  const it = song.src === 'yt' ? song : { code: song.code, title: song.title, artist: song.artist || '' };
+  const it = song.src === 'yt' ? song : songItem(song);
   try {
     try { await Q.add(it, 'จอควบคุม'); } catch (e) { if (!/อยู่ในคิวแล้ว/.test(e.message || '')) throw e; }
     const key = it.src === 'yt' ? 'YT:' + it.vid : String(it.code);
@@ -1681,10 +1750,7 @@ function startView(v) {
 // ---------- startup ----------
 (async () => {
   try {
-    const z = await loadStored('library.zip');
-    if (z) $('sZip').innerHTML = '<span class="ok">ใช้คลังที่เก็บไว้</span> · ' + esc(await addZipLib('localzip', 'ในเครื่อง', z));
-    const f = await loadStored('font.sf2');
-    if (f) { S.sfBuf = await f.arrayBuffer(); S.sfName = 'font.sf2'; $('sSf').innerHTML = '<span class="ok">ใช้ SoundFont ที่เก็บไว้</span>'; }
+    if (cfg.midi !== false) await loadPacks();
   } catch (e) { console.warn(e); }
   if (GAS) {
     $('sheetOn').classList.remove('hide'); $('btnQr').classList.remove('hide'); $('bLog').classList.remove('hide');

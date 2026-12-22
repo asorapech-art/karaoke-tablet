@@ -328,7 +328,7 @@ $('list').addEventListener('click', async (e) => {
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.hadd) {
       const r = itemOf(b.dataset.hadd);
-      apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName() } : { code: r.code, title: r.title, artist: r.artist, by: myName(), dev: DEV }));
+      apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName() } : { src: r.src === 'midi' ? 'midi' : 'drive', code: r.code, title: r.title, artist: r.artist, by: myName(), dev: DEV }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.op === 'clear') {
       if (R.clearArm) { R.clearArm = false; apply(await run('qOp', R.cred, '', 'clear')); toast('ล้างคิวแล้ว'); }

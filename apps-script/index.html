@@ -43,6 +43,8 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .row.off{opacity:.45}
 .row.yt{grid-template-columns:96px 1fr auto}
 .row.yt img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
+.badge.m{background:var(--line,#2c2c4a)!important;color:var(--dim)!important}
+.packrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
 .badge{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:2px;background:#ff3b3b;color:#fff}
 .ytk{display:flex;gap:8px;align-items:center;padding:0 14px 10px;font-size:14px;color:var(--dim)}
 .ytk input{min-height:20px;width:20px}
@@ -292,6 +294,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <button data-sec="sticker">🎉 สติกเกอร์</button>
     <button data-sec="screen">📺 จอแยก (2 จอ)</button>
     <button data-sec="lib" data-lock="1">🔒 คลังเพลง</button>
+    <button data-sec="midi" data-lock="1">🔒 เพลง MIDI</button>
     <button data-sec="links" data-lock="1" id="navLinks" class="hide">🔒 ลิงก์สมาชิก</button>
     <button data-sec="lock" data-lock="1">🔒 รหัสตั้งค่า</button>
   </nav>
@@ -370,23 +373,35 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
   </div>
   <div class="step">
-    <h3>คลังเพลงในเครื่อง (.zip) <span class="st">— ไม่บังคับ</span></h3>
-    <input type="file" id="fZip" accept=".zip,application/zip">
-    <label class="chk"><input type="checkbox" id="keep" checked> เก็บสำเนาไว้ในแท็บเล็ต ไม่ต้องเลือกใหม่ทุกครั้ง</label>
-    <div class="pbar"><i id="pZip"></i></div>
-    <div class="st" id="sZip">ยังไม่ได้เลือก</div>
-    <div class="st" id="sName"></div>
-  </div>
-  <div class="step">
     <h3>วิดีโอ VCD (.dat) แยกไฟล์ <span class="st">— ไม่บังคับ</span></h3>
     <input type="file" id="fDat" multiple>
     <div class="st" id="sDat">ไฟล์ที่เลือกตรงนี้ต้องเลือกใหม่ทุกครั้งที่เปิด</div>
   </div>
+   </section>
+   <section class="sec hide" data-sec="midi">
+    <h3 class="sech">🔒 เพลง MIDI</h3>
   <div class="step">
-    <h3>SoundFont (เสียงเครื่องดนตรี สำหรับเพลง MIDI เท่านั้น)</h3>
+    <label class="chk"><input type="checkbox" id="optMidi" checked> เปิดใช้เพลง MIDI ในเครื่องนี้</label>
+    <div class="st">ปิดแล้วเพลง MIDI จะไม่ขึ้นในการค้นหา และแอปไม่อ่านไฟล์ตอนเปิด (เปิดเร็วขึ้น) ไฟล์ที่เก็บไว้ไม่หาย เปิดกลับเมื่อไหร่ก็ได้</div>
+  </div>
+  <div id="midiBox">
+  <div class="step">
+    <h3>เพิ่มไฟล์เพลง MIDI</h3>
+    <div class="st">เลือก .zip ทั้งชุด หรือเลือกไฟล์แยก .emk / .mid + .lyr + .cur ได้หลายไฟล์พร้อมกัน ชุดเดิมไม่หาย ไฟล์อยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเน็ต</div>
+    <input type="file" id="fZip" multiple accept=".zip,.emk,.mid,.kar,.lyr,.cur,application/zip">
+    <label class="chk"><input type="checkbox" id="keep" checked> เก็บสำเนาไว้ในเครื่องนี้ ไม่ต้องเลือกใหม่ทุกครั้ง</label>
+    <div class="pbar"><i id="pZip"></i></div>
+    <div class="st" id="sZip"></div>
+    <div class="st" id="sName"></div>
+    <div id="packList"></div>
+  </div>
+  <div class="step">
+    <h3>SoundFont (ไฟล์เสียงดนตรี .sf2)</h3>
+    <div class="st">เพลง MIDI ต้องมีไฟล์นี้จึงมีเสียง เลือกครั้งเดียว แอปจำไว้</div>
     <select id="sfIn"><option value="">— ใช้ไฟล์ .sf2 ที่เลือกเอง —</option></select>
     <input type="file" id="fSf" accept=".sf2,.sf3,.dls">
-    <div class="st" id="sSf">ไม่ต้องใช้ถ้ามีแต่วิดีโอ</div>
+    <div class="st" id="sSf"></div>
+  </div>
   </div>
    </section>
    <section class="sec hide" data-sec="links">

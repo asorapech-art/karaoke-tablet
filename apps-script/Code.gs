@@ -565,10 +565,11 @@ function qAddMany(cred, items, by, dev) {
           artist: String(it.artist || '').slice(0, 120), dur: String(it.dur || '').slice(0, 10), by: who });
         if (+it.start > 0) st.queue[st.queue.length - 1].start = Math.min(900, Math.round(+it.start));
       } else {
-        if (!r.lib) { skipped++; return; }
+        const midi = it.src === 'midi'; // เพลง MIDI อยู่ในเครื่องเล่น ไม่ได้มาจากคลังใน Drive ทุกห้องจองได้
+        if (!r.lib && !midi) { skipped++; return; }
         const code = String(it.code || '').slice(0, 40);
         if (!code || st.queue.some(function (x) { return !x.vid && x.code === code; })) { skipped++; return; }
-        st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: 'drive', code: code, title: String(it.title || '').slice(0, 150), artist: String(it.artist || '').slice(0, 120), by: who });
+        st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: midi ? 'midi' : 'drive', code: code, title: String(it.title || '').slice(0, 150), artist: String(it.artist || '').slice(0, 120), by: who });
         if (+it.start > 0) st.queue[st.queue.length - 1].start = Math.min(900, Math.round(+it.start));
       }
       added++; left--;
@@ -650,7 +651,8 @@ function qAdd(cred, item) {
   const yt = item.src === 'yt';
   const vid = yt ? String(item.vid || '').replace(/[^\w-]/g, '').slice(0, 20) : '';
   if (yt && vid.length !== 11) throw new Error('ลิงก์ YouTube ไม่ถูกต้อง');
-  if (!yt && !r.lib) throw new Error('ลิงก์นี้จองได้เฉพาะเพลงจาก YouTube');
+  const midi = item.src === 'midi'; // เพลง MIDI ในเครื่องเล่นของห้อง (ไม่ใช่คลังใน Drive)
+  if (!yt && !midi && !r.lib) throw new Error('ลิงก์นี้จองได้เฉพาะเพลงจาก YouTube');
   return withLock_(function () {
     const st = loadQ_(r.room);
     if (role === 'guest' && st.status && st.status.noAdd) throw new Error('ตอนนี้เป็นเวลาเงียบ งดรับจองเพลงเพิ่มครับ');
@@ -662,7 +664,7 @@ function qAdd(cred, item) {
     if (dup >= 0) throw new Error('เพลงนี้อยู่ในคิวแล้ว (ลำดับที่ ' + (dup + 1) + ')');
     const q = {
       qid: Utilities.getUuid().slice(0, 8),
-      src: yt ? 'yt' : 'drive',
+      src: yt ? 'yt' : midi ? 'midi' : 'drive',
       code: yt ? 'YT:' + vid : String(item.code || '').slice(0, 40),
       title: String(item.title || '').slice(0, 150),
       artist: String(item.artist || '').slice(0, 120),
@@ -937,7 +939,7 @@ function logPlay(key, it) {
     const sh = logTab_('hist');
     if (!sh.getRange(1, 8).getValue()) sh.getRange(1, 8).setValue('ห้อง').setFontWeight('bold'); // ชีตเก่าที่ยังไม่มีคอลัมน์ห้อง
     sh.appendRow([new Date(), code, String(it.title || '').slice(0, 150), String(it.artist || '').slice(0, 120),
-      String(it.by || '').slice(0, 30), it.src === 'yt' ? 'YouTube' : 'คลังเพลง', it.src === 'yt' ? String(it.vid || '').slice(0, 20) : '', p.room]);
+      String(it.by || '').slice(0, 30), it.src === 'yt' ? 'YouTube' : it.src === 'midi' ? 'MIDI' : 'คลังเพลง', it.src === 'yt' ? String(it.vid || '').slice(0, 20) : '', p.room]);
   });
   CacheService.getScriptCache().remove('top_' + p.room);
   return true;
@@ -958,14 +960,14 @@ function topSongs(cred) {
       const since = Date.now() - 90 * 864e5, count = {}, info = {}, seen = {};
       v.forEach(function (r) {
         const code = String(r[1]); if (!code) return;
-        info[code] = { code: code, title: String(r[2]), artist: String(r[3]), src: r[5] === 'YouTube' ? 'yt' : 'drive', vid: String(r[6] || '') };
+        info[code] = { code: code, title: String(r[2]), artist: String(r[3]), src: histSrc_(r[5]), vid: String(r[6] || '') };
         if (r[0] instanceof Date && r[0].getTime() >= since) count[code] = (count[code] || 0) + 1;
       });
       out.top = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }).slice(0, 30)
         .map(function (c) { const x = info[c]; x.n = count[c]; return x; });
       for (let i = v.length - 1; i >= 0 && out.recent.length < 30; i--) {
         const c = String(v[i][1]); if (!c || seen[c]) continue; seen[c] = 1;
-        out.recent.push({ code: c, title: String(v[i][2]), artist: String(v[i][3]), src: v[i][5] === 'YouTube' ? 'yt' : 'drive', vid: String(v[i][6] || '') });
+        out.recent.push({ code: c, title: String(v[i][2]), artist: String(v[i][3]), src: histSrc_(v[i][5]), vid: String(v[i][6] || '') });
       }
     }
   }
@@ -973,6 +975,7 @@ function topSongs(cred) {
   return out;
 }
 // ---------------- เพลย์ลิสต์ในแอป (เก็บในชีต "คาราโอเกะ_บันทึก" แผ่น "เพลย์ลิสต์" แยกตามห้อง) ----------------
+function histSrc_(v) { return v === 'YouTube' ? 'yt' : v === 'MIDI' ? 'midi' : 'drive'; }
 function plClean_(items) {
   return (items || []).slice(0, 300).map(function (it) {
     const x = plItem1_(it);
@@ -983,7 +986,7 @@ function plClean_(items) {
 function plItem1_(it) {
     return it.src === 'yt' || it.vid
       ? { src: 'yt', vid: String(it.vid || '').replace(/[^\w-]/g, '').slice(0, 11), code: 'YT:' + String(it.vid || '').slice(0, 11), title: String(it.title || '').slice(0, 120), artist: String(it.artist || '').slice(0, 80), dur: String(it.dur || '').slice(0, 10) }
-      : { src: 'drive', code: String(it.code || '').slice(0, 40), title: String(it.title || '').slice(0, 120), artist: String(it.artist || '').slice(0, 80) };
+      : { src: it.src === 'midi' ? 'midi' : 'drive', code: String(it.code || '').slice(0, 40), title: String(it.title || '').slice(0, 120), artist: String(it.artist || '').slice(0, 80) };
 }
 function plFind_(sh, room, id) {
   const v = sh.getDataRange().getValues();

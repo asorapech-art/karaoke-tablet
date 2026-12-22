@@ -95,6 +95,20 @@ async function openZip(srcIn) {
   return { src, entries };
 }
 
+// รวมไฟล์แยก (.mid .lyr .cur .emk) เป็น ZIP แบบไม่บีบอัด เพื่อเก็บและอ่านด้วยโค้ดชุดเดียวกับคลัง .zip
+function packFiles(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  for (const f of files) {
+    const n = enc.encode(f.name), h = new Uint8Array(30 + n.length), c = new Uint8Array(46 + n.length), a = dv(h), b = dv(c);
+    a.setUint32(0, 0x04034b50, true); a.setUint16(4, 20, true); a.setUint16(6, 0x800, true); a.setUint32(18, f.size, true); a.setUint32(22, f.size, true); a.setUint16(26, n.length, true); h.set(n, 30);
+    b.setUint32(0, 0x02014b50, true); b.setUint16(4, 20, true); b.setUint16(6, 20, true); b.setUint16(8, 0x800, true); b.setUint32(20, f.size, true); b.setUint32(24, f.size, true); b.setUint16(28, n.length, true); b.setUint32(42, off, true); c.set(n, 46);
+    parts.push(h, f); cd.push(c); off += h.length + f.size;
+  }
+  const e = new Uint8Array(22), d = dv(e);
+  d.setUint32(0, 0x06054b50, true); d.setUint16(8, cd.length, true); d.setUint16(10, cd.length, true); d.setUint32(12, cd.reduce((s, x) => s + x.length, 0), true); d.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, e], { type: 'application/zip' });
+}
+
 function checkEntry(ent) {
   if (ent.enc) throw new Error('ไฟล์ใน ZIP ถูกเข้ารหัส (มีรหัสผ่าน) อ่านไม่ได้');
   if (ent.method !== 0 && ent.method !== 8) throw new Error('ไม่รองรับการบีบอัดแบบ ' + ent.method + ' (' + ent.name + ')');
@@ -625,6 +639,6 @@ function pickEntry(list, hint) {
   return list.find(e => e.name.toLowerCase().replace(/\.[^.\/]+$/, '').endsWith(h)) || list[0];
 }
 
-const KaraokeCore = { prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
+const KaraokeCore = { packFiles, prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
 if (typeof module !== 'undefined') module.exports = KaraokeCore; else globalThis.KaraokeCore = KaraokeCore;
 </script>
