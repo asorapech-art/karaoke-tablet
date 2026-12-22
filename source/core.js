@@ -240,9 +240,61 @@ function parseLyr(u8) {
   return lines;
 }
 
+// ไฟล์ .cur บางชุดมีลายเซ็น "!" + base64 ต่อท้าย ถ้านับรวมเป็นจังหวะ เนื้อร้องจะเพี้ยนทั้งเพลง
+function trimCurSignature(u8) {
+  let p = u8.length;
+  while (p > 0 && u8[p - 1] === 0x3d && u8.length - p < 2) p--;
+  while (p > 0 && ((u8[p - 1] >= 0x30 && u8[p - 1] <= 0x39) || (u8[p - 1] >= 0x41 && u8[p - 1] <= 0x5a) || (u8[p - 1] >= 0x61 && u8[p - 1] <= 0x7a) || u8[p - 1] === 0x2b || u8[p - 1] === 0x2f)) p--;
+  return p > 0 && u8[p - 1] === 0x21 && u8.length - p >= 16 ? u8.subarray(0, p - 1) : u8;
+}
+// ตำแหน่งในลำดับไม่ลดที่ยาวที่สุด ใช้คัดค่าจังหวะที่กระโดดผิดออก
+function risingIdx(c, limit) {
+  const tail = [], prev = new Int32Array(c.length).fill(-1), keep = new Uint8Array(c.length);
+  for (let i = 0; i < c.length; i++) {
+    if (c[i] > limit) continue;
+    let lo = 0, hi = tail.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (c[tail[m]] <= c[i]) lo = m + 1; else hi = m; }
+    prev[i] = lo ? tail[lo - 1] : -1; tail[lo] = i;
+  }
+  for (let k = tail.length ? tail[tail.length - 1] : -1; k >= 0; k = prev[k]) keep[k] = 1;
+  return keep;
+}
+// รูปแบบ NCN มาตรฐาน: หัว 4 บรรทัด แล้วแต่ละบรรทัดมี 1 ช่องนำหน้า + 1 ช่องต่อตัวอักษร, tick = ค่า × PPQ / 24
+// คืนจังหวะที่เรียงเป็น [ตัวอักษรของบรรทัด…, ช่องคั่น] หรือ null ถ้าไฟล์ไม่เข้ารูปแบบนี้
+function fitNcn(lines, cur, timing) {
+  if (lines.length <= 4) return null;
+  const body = lines.slice(4), need = body.reduce((s, l) => s + l.length + 1, 0);
+  const limit = Math.floor(timing.maxTick * 24 / timing.ppq) || Infinity;
+  let best = null;
+  for (const shift of [1, 2, 0, 3, -1, -2]) {
+    const c = (shift < 0 ? new Array(-shift).fill(cur[0] || 0).concat(cur) : cur.slice(shift)).slice(0, need);
+    const keep = risingIdx(c, limit);
+    let last = 0; for (let i = 0; i < c.length; i++) if (keep[i]) { last = c[i]; break; }
+    for (let i = 0; i < c.length; i++) { if (keep[i]) last = c[i]; else c[i] = last; }
+    while (c.length < need) c.push(last);
+    // คะแนน: ระหว่างบรรทัดควรมีช่วงพักยาวกว่าระหว่างตัวอักษร
+    let at = 0, hit = 0, n = 0;
+    for (const l of body) {
+      const gaps = []; for (let j = 1; j < l.length; j++) gaps.push(c[at + j] - c[at + j - 1]);
+      if (l.trim().length > 2) {
+        n++; gaps.sort((a, b) => a - b);
+        if (c[at + l.length] - c[at + l.length - 1] > Math.max(2, 1.5 * gaps[gaps.length >> 1])) hit++;
+      }
+      at += l.length + 1;
+    }
+    const score = n ? hit / n : 0;
+    if (!best || score > best.score + (shift < 0 ? 0.1 : 0)) best = { cur: c, score, shift };
+    if (best.score > 0.8) break;
+  }
+  return best.score >= 0.5 ? best : null;
+}
+
 function buildKaraoke(lines, curU8, timing, opts = {}) {
+  curU8 = trimCurSignature(curU8);
   const cur = [];
   for (let i = 0; i + 1 < curU8.length; i += 2) cur.push(curU8[i] | (curU8[i + 1] << 8));
+  const fit = opts.header == null && opts.nl == null && !opts.scale ? fitNcn(lines, cur, timing) : null;
+  if (fit) { cur.length = 0; for (const v of fit.cur) cur.push(v); opts = { ...opts, header: 4, nl: 1, scale: timing.ppq / 24 }; }
   const N = cur.length;
   // auto-detect header lines (title/artist/key/...) and how many cursor slots each newline uses
   let best = null;
@@ -421,6 +473,35 @@ class VcdToTs {
   }
 }
 
+// ---------- ชื่อเพลงจากไฟล์เนื้อร้อง (.lyr บรรทัด 1 = ชื่อเพลง, 2 = นักร้อง, 3 = คีย์) ----------
+function lyrHeader(u8) {
+  const clean = s => (s || '').replace(/&(amp;)+/g, '&').replace(/[\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim();
+  const l = TH.decode(u8.subarray(0, 400)).split(/\r\n|\n|\r/);
+  const key = clean(l[2]);
+  return [clean(l[0]).slice(0, 100), clean(l[1]).slice(0, 100), /^[A-G][#b]?m?$/.test(key) ? key : ''];
+}
+// อ่านชื่อเพลงของรายการที่ยังไม่มีชื่อ อ่านไฟล์ที่อยู่ติดกันใน ZIP เป็นก้อนเดียวเพื่อให้เร็ว
+// onBatch(อ่านแล้ว, ทั้งหมด, [[song, [ชื่อ, นักร้อง, คีย์]]…]) เรียกหลังจบแต่ละก้อน
+async function readLyrNames(zip, idx, songs, onBatch) {
+  const todo = [];
+  for (const s of songs) { const g = idx.byStem.get(s.stem); const e = g && pickEntry(g.lyr, s.pathHint); if (e && !e.enc) todo.push({ s, e }); }
+  todo.sort((a, b) => a.e.off - b.e.off);
+  const size = e => 30 + e.nl + e.el + 64 + e.comp;
+  for (let i = 0; i < todo.length;) {
+    const from = todo[i].e.off; let j = i, end = from;
+    while (j < todo.length && j - i < 1000 && todo[j].e.off - end < 65536 && todo[j].e.off + size(todo[j].e) - from < 4194304) { end = todo[j].e.off + size(todo[j].e); j++; }
+    if (j === i) { end = from + size(todo[i].e); j = i + 1; }
+    const batch = todo.slice(i, j), out = [];
+    const buf = await zip.src.read(from, end - from);
+    const mem = { src: { read: async (o, n) => buf.subarray(o - from, o - from + n) } };
+    for (let k = 0; k < batch.length; k += 64) {
+      await Promise.all(batch.slice(k, k + 64).map(async ({ s, e }) => { try { out.push([s, lyrHeader(await readEntry(mem, e))]); } catch {} }));
+    }
+    i = j;
+    await onBatch(i, todo.length, out);
+  }
+}
+
 // ---------- Library index ----------
 function stemOf(path) { const b = path.split('/').pop(); const i = b.lastIndexOf('.'); return (i > 0 ? b.slice(0, i) : b).toLowerCase(); }
 function extOf(path) { const i = path.lastIndexOf('.'); return i > 0 ? path.slice(i + 1).toLowerCase() : ''; }
@@ -484,5 +565,5 @@ function pickEntry(list, hint) {
   return list.find(e => e.name.toLowerCase().replace(/\.[^.\/]+$/, '').endsWith(h)) || list[0];
 }
 
-const KaraokeCore = { prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, pickEntry, stemOf, extOf };
+const KaraokeCore = { prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, pickEntry, stemOf, extOf };
 if (typeof module !== 'undefined') module.exports = KaraokeCore; else globalThis.KaraokeCore = KaraokeCore;

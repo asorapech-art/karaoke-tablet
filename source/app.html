@@ -375,6 +375,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <label class="chk"><input type="checkbox" id="keep" checked> เก็บสำเนาไว้ในแท็บเล็ต ไม่ต้องเลือกใหม่ทุกครั้ง</label>
     <div class="pbar"><i id="pZip"></i></div>
     <div class="st" id="sZip">ยังไม่ได้เลือก</div>
+    <div class="st" id="sName"></div>
   </div>
   <div class="step">
     <h3>วิดีโอ VCD (.dat) แยกไฟล์ <span class="st">— ไม่บังคับ</span></h3>
@@ -470,8 +471,37 @@ async function addZipLib(id, label, src) {
   S.libs.set(id, lib);
   for (const e of idx.sf2) S.sfOpts.push({ label: label + ': ' + e.name.split('/').pop() + ` (${(e.size/1048576).toFixed(0)} MB)`, load: async () => (await K.readEntry(zip, e)).buffer });
   rebuildLibrary();
+  if (!dbf && idx.byStem.size) nameSongs(lib).catch(e => { console.warn(e); $('sName').innerHTML = `<span class="er">อ่านชื่อเพลงไม่สำเร็จ: ${esc(e.message || e)}</span>`; });
   const midiN = lib.songs.filter(s => s.kind !== 'vcd' && (s.has.includes('mid') || s.has.includes('kar'))).length;
   return `${zip.entries.length.toLocaleString()} ไฟล์ · MIDI ${midiN.toLocaleString()} เพลง · VCD ${idx.videos.length} ไฟล์` + (idx.dbf ? ' · พบ SONG.DBF' : '');
+}
+// ไม่มี SONG.DBF ใน ZIP: อ่านชื่อเพลง/นักร้องจากไฟล์เนื้อร้อง แล้วจำไว้ในเครื่อง ครั้งต่อไปไม่ต้องอ่านใหม่
+async function nameSongs(lib) {
+  const say = h => { $('sName').innerHTML = h; };
+  const songs = lib.songs.filter(s => s.kind !== 'vcd');
+  const set = (s, [t, a, k]) => { if (!t) return; s.title = t; s.artist = a; s.key = k; s.hay = (s.code + ' ' + t + ' ' + a).toLowerCase(); };
+  const live = () => S.libs.get(lib.id) === lib; // เลือกไฟล์ใหม่ระหว่างอ่าน = หยุด
+  const refresh = () => { if (S.view === 'songs') render(); };
+  const id = lib.zip.src.size + ':' + lib.zip.entries.length;
+  try {
+    const f = await loadStored('names.json'), j = f && JSON.parse(await f.text());
+    if (j && j.id === id) {
+      for (const s of songs) if (j.names[s.stem]) set(s, j.names[s.stem]);
+      refresh(); say(`<span class="ok">ค้นด้วยชื่อเพลงได้ ${Object.keys(j.names).length.toLocaleString()} เพลง</span>`); return;
+    }
+  } catch (e) { console.warn(e); }
+  const names = Object.create(null); let at = 0;
+  await K.readLyrNames(lib.zip, lib.idx, songs, (done, all, out) => {
+    if (!live()) throw new Error('เปลี่ยนไฟล์แล้ว');
+    for (const [s, h] of out) if (h[0]) { set(s, h); names[s.stem] = h; }
+    say(`กำลังอ่านชื่อเพลง ${done.toLocaleString()} / ${all.toLocaleString()} (ใช้แอปไปก่อนได้ อย่าปิดหน้านี้)`);
+    if (Date.now() - at > 3000) { at = Date.now(); refresh(); }
+    return new Promise(r => setTimeout(r)); // ให้หน้าจอได้ทำงาน
+  }).catch(e => { if (live()) throw e; });
+  if (!live()) return;
+  const n = Object.keys(names).length;
+  refresh(); say(n ? `<span class="ok">ค้นด้วยชื่อเพลงได้ ${n.toLocaleString()} เพลง</span>` : 'ไม่พบชื่อเพลงใน ZIP ค้นได้ด้วยรหัสเพลงเท่านั้น');
+  if (n) try { await storeFile('names.json', new Blob([JSON.stringify({ id, names })])); } catch (e) { console.warn(e); }
 }
 function addVideoLib(id, label, items) {
   const lib = { id, label, songs: K.videoSongs(items, 'L') };
@@ -559,21 +589,25 @@ $('fZip').addEventListener('change', async (ev) => {
   } catch (e) { $('sZip').innerHTML = `<span class="er">${esc(e.message)}</span>`; }
 });
 $('fDat').addEventListener('change', (ev) => {
-  const files = [...ev.target.files]; if (!files.length) return;
+  let files = [...ev.target.files]; if (!files.length) return;
+  const sf = files.find(f => /\.(sf2|sf3|dls)$/i.test(f.name)); // เลือก SoundFont ผิดช่อง: ส่งไปช่องที่ถูกให้
+  files = files.filter(f => !/\.(sf2|sf3|dls)$/i.test(f.name));
+  if (sf) { useSoundFont(sf); $('sDat').innerHTML = `<span class="ok">${esc(sf.name)} เป็นไฟล์เสียงดนตรี ย้ายไปช่อง SoundFont ให้แล้ว</span>`; }
+  if (!files.length) return;
   addVideoLib('localdat', 'ไฟล์ VCD', files.map(f => ({ src: new K.BlobSource(f), path: f.name, size: f.size })));
   $('sDat').innerHTML = `<span class="ok">เพิ่ม ${files.length} ไฟล์แล้ว</span> (รหัส L001…)`;
 });
-$('fSf').addEventListener('change', async (ev) => {
-  const file = ev.target.files[0]; if (!file) return;
+$('fSf').addEventListener('change', (ev) => { if (ev.target.files[0]) useSoundFont(ev.target.files[0]); });
+async function useSoundFont(file) {
   $('sSf').textContent = 'กำลังเก็บ…';
   let f = file;
   try { f = await storeFile('font.sf2', file); } catch {}
   S.sfBuf = await f.arrayBuffer(); S.sfName = file.name; $('sfIn').value = '';
   $('sSf').innerHTML = `<span class="ok">${esc(file.name)}</span> ${(file.size/1048576).toFixed(1)} MB`;
   if (S.synth) await loadFont();
-});
+}
 $('sfIn').addEventListener('change', () => { if ($('sfIn').value !== '') { S.sfBuf = null; $('sSf').textContent = 'จะโหลดตอนเล่นเพลง MIDI ครั้งแรก'; } });
-$('bForget').addEventListener('click', async () => { await removeStored('library.zip'); await removeStored('font.sf2'); toast('ลบสำเนาในเครื่องแล้ว'); });
+$('bForget').addEventListener('click', async () => { await removeStored('library.zip'); await removeStored('names.json'); await removeStored('font.sf2'); toast('ลบสำเนาในเครื่องแล้ว'); });
 $('btnSetup').addEventListener('click', () => $('dlg').classList.remove('hide'));
 $('bDone').addEventListener('click', () => {
   ctxNow();
