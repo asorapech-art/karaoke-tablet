@@ -26,6 +26,7 @@ const VIDEO_EXT = ['dat', 'mpg', 'mpeg', 'vob', 'avi', 'wmv', 'mp4', 'mkv', 'mov
 // ---------------- หน้าเว็บ ----------------
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.terms !== undefined) return termsPage_();
   const page = p.admin !== undefined ? 'admin' : (p.room || p.ctl) ? 'remote' : 'index';
   return HtmlService.createTemplateFromFile(page).evaluate()
     .setTitle(page === 'admin' ? 'คาราโอเกะ · หน้าแอดมิน' : p.room ? 'จองเพลงคาราโอเกะ' : 'คาราOK')
@@ -208,7 +209,7 @@ function friendList_() {
   return Object.keys(f).map(function (id) {
     const x = f[id];
     return { id: id, name: x.name, on: x.on !== false, created: x.created, link: exec + '?key=' + x.key,
-      paid: !!x.exp, lib: libOf_(x), midi: midiOf_(x), exp: x.exp || 0, trial: x.tr || 0, days: x.exp ? Math.max(0, Math.ceil((x.exp - Date.now()) / 86400000)) : 0 };
+      paid: !!x.exp, lib: libOf_(x), midi: midiOf_(x), exp: x.exp || 0, trial: x.tr || 0, tm: x.tm && x.tm.v === TERMS_VER ? x.tm.t : 0, days: x.exp ? Math.max(0, Math.ceil((x.exp - Date.now()) / 86400000)) : 0 };
   }).sort(function (a, b) { return a.created - b.created; });
 }
 /**
@@ -288,6 +289,51 @@ function fileOf_(p, id) {
   return fid;
 }
 
+// ---------------- ข้อกำหนดการใช้งาน ----------------
+// แก้ข้อความแล้วเปลี่ยน TERMS_VER ด้วย ลูกค้าทุกห้องจะถูกขอให้กดรับทราบใหม่ · อ่านได้โดยไม่ต้องมีลิงก์ห้องที่ …/exec?terms
+const TERMS_VER = '2026-12-23';
+const TERMS = [
+  ['คุณจ่ายค่าอะไร', ['ค่าบริการเป็นค่าใช้ระบบจัดคิวเพลงตามจำนวนวันที่ตกลงกัน ไม่ใช่การซื้อเพลง วิดีโอ หรือสิทธิ์ในเพลง', 'ลิงก์ไม่ต่ออายุอัตโนมัติ เมื่อลิงก์หมดอายุ คิวและเพลย์ลิสต์ของห้องจะถูกลบ']],
+  ['เพลงจาก YouTube', ['วิดีโอเล่นผ่านตัวเล่นของ YouTube การใช้แอปนี้ถือว่าคุณตกลงตามข้อกำหนดในการให้บริการของ YouTube ด้วย', 'อาจมีโฆษณา และบางคลิปอาจถูกเจ้าของลบหรือปิดได้ทุกเมื่อ จึงรับประกันไม่ได้ว่าจะมีทุกเพลง', 'ห้ามดาวน์โหลดหรือบันทึกคลิป และห้ามปิดกั้นโฆษณาหรือส่วนใดของตัวเล่น', 'แอปนี้ไม่ใช่บริการของ YouTube, Google หรือค่ายเพลงใด']],
+  ['ลิขสิทธิ์เพลง', ['เพลง เนื้อร้อง และวิดีโอเป็นของเจ้าของลิขสิทธิ์ การใช้แอปไม่ได้ให้สิทธิ์ใด ๆ ในงานเหล่านั้น', 'ใช้ร้องส่วนตัวกับครอบครัวและเพื่อน ไม่ใช่เพื่อการค้า']],
+  ['ร้านค้า งานที่เก็บเงิน หรือที่สาธารณะ', ['ข้อกำหนดของ YouTube ไม่อนุญาตให้ฉายวิดีโอต่อสาธารณะหรือใช้เชิงพาณิชย์', 'การเปิดเพลงในร้านหรือที่สาธารณะต้องได้รับอนุญาตจากเจ้าของลิขสิทธิ์ก่อน สอบถามกรมทรัพย์สินทางปัญญา สายด่วน 1368', 'ร้านที่ให้บริการคาราโอเกะอาจต้องมีใบอนุญาตประกอบกิจการ สอบถามหน่วยงานในพื้นที่', 'ค่าบริการของแอปไม่รวมค่าลิขสิทธิ์หรือใบอนุญาตเหล่านี้ ผู้ใช้ต้องขอเอง']],
+  ['ไฟล์เพลงของคุณเอง', ['ถ้าเพิ่มไฟล์ MIDI เอง ใช้เฉพาะไฟล์ที่คุณมีสิทธิ์ใช้ ไฟล์อยู่ในเครื่องของคุณ ไม่ได้ส่งมาที่ระบบ']],
+  ['การใช้ลิงก์', ['ลิงก์จอหลักคุมห้องของคุณได้ อย่าส่งต่อหรือขายต่อ ให้แขกใช้ QR จองเพลงแทน', 'ถ้าใช้ผิดกฎหมายหรือละเมิดสิทธิ์ผู้อื่น ผู้ขายอาจปิดลิงก์ได้']],
+  ['ข้อมูลส่วนบุคคล', ['ระบบเก็บชื่อห้อง ชื่อที่แขกพิมพ์ รหัสสุ่มประจำเครื่อง คิว เพลย์ลิสต์ และประวัติการร้อง เพื่อจัดคิวและแสดงเพลงที่ร้องบ่อย เก็บในบัญชี Google ของผู้ขาย', 'ประวัติการร้องเก็บไว้จนกว่าผู้ขายจะลบ ขอดูหรือขอลบได้โดยติดต่อผู้ขาย แขกใช้ชื่อเล่นแทนชื่อจริงได้', 'แอปใช้บริการ YouTube API และตัวเล่นของ YouTube ซึ่ง Google อาจเก็บข้อมูลตามนโยบายความเป็นส่วนตัวของ Google']],
+  ['ติดต่อและแจ้งละเมิดลิขสิทธิ์', ['ติดต่อผู้ขาย: {ติดต่อ}', 'ถ้าข้อกำหนดเปลี่ยน แอปจะขอให้กดรับทราบใหม่']]
+];
+const TERMS_LINKS = [['ข้อกำหนดของ YouTube', 'https://www.youtube.com/t/terms'], ['นโยบายความเป็นส่วนตัวของ Google', 'https://policies.google.com/privacy']];
+/** ข้อความล่าสุด (ทุกหน้าใช้ชุดเดียวกัน) */
+function termsText() {
+  const c = getProp_('SHOP_CONTACT') || 'ช่องทางแชตที่ส่งลิงก์นี้ให้คุณ';
+  return { ver: TERMS_VER, items: TERMS.map(function (x) { return [x[0], x[1].map(function (t) { return t.replace('{ติดต่อ}', c); })]; }), links: TERMS_LINKS };
+}
+function termsPage_() {
+  const h = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  const t = termsText();
+  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><base target="_blank"><style>body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.65 system-ui,"Noto Sans Thai",sans-serif}main{max-width:640px;margin:0 auto;padding:24px 18px 48px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;color:#ffd23f;margin:22px 0 4px}ul{margin:0;padding-left:20px}li{margin:4px 0}a{color:#5ee0ff}small{color:#9a97c4}</style></head><body><main><h1>ข้อกำหนดการใช้งาน คาราOK</h1><small>ฉบับวันที่ ' + h(t.ver) + '</small>'
+    + t.items.map(function (x) { return '<h2>' + h(x[0]) + '</h2><ul>' + x[1].map(function (l) { return '<li>' + h(l) + '</li>'; }).join('') + '</ul>'; }).join('')
+    + '<p>' + t.links.map(function (l) { return '<a href="' + h(l[1]) + '" rel="noopener">' + h(l[0]) + '</a>'; }).join(' · ') + '</p></main></body></html>')
+    .setTitle('ข้อกำหนดการใช้งาน คาราOK').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+/** ผู้ซื้อกดรับทราบจากจอหลัก: จำวันที่และฉบับไว้กับลิงก์ */
+function termsOk(key, ver) {
+  const p = requirePlayer_(key);
+  if (p.owner) return true;
+  if (ver !== TERMS_VER) throw new Error('ข้อกำหนดเพิ่งเปลี่ยน โหลดหน้าใหม่แล้วอ่านอีกครั้ง');
+  return withLock_(function () {
+    const f = friends_(); if (!f[p.room]) throw new Error('ไม่พบลิงก์นี้');
+    f[p.room].tm = { v: ver, t: Date.now() }; saveFriends_(f);
+    return true;
+  });
+}
+/** แอดมิน: ช่องทางติดต่อผู้ขายที่ขึ้นในข้อกำหนด (ไม่ส่งค่า = อ่านอย่างเดียว) */
+function shopContact(key, v) {
+  requireAdmin_(key);
+  if (v !== undefined && v !== null) setProp_('SHOP_CONTACT', String(v).trim().slice(0, 120));
+  return { contact: getProp_('SHOP_CONTACT') || '', link: ScriptApp.getService().getUrl() + '?terms' };
+}
+
 // ---------------- รายชื่อเพลง ----------------
 function readSongs_() {
   const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
@@ -322,7 +368,8 @@ function getLibrary(key) {
   if (p.owner) songs = songsWithFiles_();
   else if (p.lib) songs = songsWithFiles_().map(function (r) { r = r.slice(); r[5] = r[5] ? '@' + norm_(r[0]) : ''; return r; }); // ไม่ส่ง file ID ออกไป
   return { songs: songs, folder: p.owner ? (getProp_('VIDEO_FOLDER') || DEFAULT_FOLDER) : '', mapped: !!loadMap_(), vocals: p.lib ? vocals : {},
-    role: p.owner ? 'owner' : 'friend', name: p.name, paid: !!p.paid, lib: !!p.lib, midi: !!p.midi, exp: p.exp || 0, lockOn: !!getProp_(lockKey_(p.room)) };
+    role: p.owner ? 'owner' : 'friend', name: p.name, paid: !!p.paid, lib: !!p.lib, midi: !!p.midi, exp: p.exp || 0, lockOn: !!getProp_(lockKey_(p.room)),
+    terms: !p.owner && ((friends_()[p.room] || {}).tm || {}).v !== TERMS_VER };
 }
 function songsWithFiles_() {
   const map = loadMap_() || {};

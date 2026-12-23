@@ -59,7 +59,9 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .foot .btns{display:flex;gap:6px}
 .foot .btns{flex:none}.foot .btns button{white-space:nowrap;padding:0 10px}
 #trialTag{display:block;min-height:0;padding:0;background:none;color:var(--hot);font-size:13px;text-align:left}
-#dlgHi,#dlgEnd{z-index:12}
+#dlgHi,#dlgEnd,#dlgTerms{z-index:12}
+.terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul{margin:0;padding-left:18px}.terms a{color:var(--cool)}
+.tmck{display:flex;gap:10px;align-items:center;margin-top:12px}.tmck input{width:22px;height:22px;min-height:22px;flex:none}
 .coach{position:fixed;inset:0;z-index:12}
 .coach .ring{position:absolute;border:2px solid var(--hot);border-radius:12px;box-shadow:0 0 0 200vmax #05040ecc;transition:all .2s}
 .coach .tip{position:absolute;width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -447,7 +449,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
    </section>
   </div>
-  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
+  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bTerms">ข้อกำหนดการใช้งาน</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
  </div>
 </div>
 <div class="dlg hide" id="dlgLock"><div class="card" style="width:min(360px,100%)"><h2>🔒 ใส่รหัสตั้งค่า</h2><p>หมวดนี้ล็อกไว้</p>
@@ -455,6 +457,9 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
   <div class="cardfoot"><button id="unlockCancel">ยกเลิก</button><button class="pri" id="unlockGo">ปลดล็อก</button></div></div></div>
 <div class="dlg hide" id="dlgHi"><div class="card" style="width:min(440px,100%)"><h2>ยินดีต้อนรับสู่ คาราOK 🎤</h2><p id="hiText"></p>
   <div class="cardfoot"><button id="hiSkip">ข้าม</button><button class="pri" id="hiGo">เริ่มดูวิธีใช้ (ไม่ถึง 1 นาที)</button></div></div></div>
+<div class="dlg hide" id="dlgTerms"><div class="card" style="width:min(560px,100%)" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2>
+  <div class="terms" id="tmBody" tabindex="0"></div><label class="tmck" id="tmCk"><input type="checkbox" id="tmYes"> ฉันอ่านและรับทราบข้อกำหนดการใช้งานแล้ว</label>
+  <div class="cardfoot"><button class="pri" id="tmGo">ยอมรับและเริ่มใช้งาน</button></div></div></div>
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
 <div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endGo">ลองเชื่อมต่ออีกครั้ง</button></div></div></div>
 <div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>

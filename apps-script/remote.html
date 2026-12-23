@@ -27,6 +27,8 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .namedlg h2{font:600 22px/1.2 Mitr,sans-serif;margin:0}
 .namedlg p{margin:0;color:var(--dim);font-size:14px}
 .namedlg input{font-size:20px!important;min-height:54px!important}
+.terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul{margin:0;padding-left:18px}.terms a{color:var(--cool)}
+.tlink{background:transparent;color:var(--cool);min-height:32px;padding:0;font-size:14px;text-decoration:underline}
 .how{margin:0;padding-left:22px;display:grid;gap:10px}.how b{color:var(--hot)}.namedlg{overflow-y:auto}
 .role{display:inline-block;background:var(--cool);color:#00202a;font-size:12px;font-weight:600;border-radius:6px;padding:0 8px;margin-left:6px;vertical-align:3px}
 .now{margin:10px 16px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#2b1d5c,#1a1640)}
@@ -95,9 +97,10 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 </head>
 <body>
 <header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div><button id="meBtn" class="me hide" aria-label="เปลี่ยนชื่อ">👤 <span id="meName"></span> · เปลี่ยน</button> <button id="helpBtn" class="me">❓ วิธีใช้</button></header>
-<div class="namedlg hide" id="helpDlg"><div class="box" role="dialog" aria-label="วิธีใช้"><h2>วิธีจองเพลง</h2><ol class="how" id="howList"></ol><button class="pri" id="helpOk">เข้าใจแล้ว</button></div></div>
+<div class="namedlg hide" id="helpDlg"><div class="box" role="dialog" aria-label="วิธีใช้"><h2>วิธีจองเพลง</h2><ol class="how" id="howList"></ol><button class="tlink" data-terms="1">ข้อกำหนดการใช้งานและข้อมูลส่วนบุคคล</button><button class="pri" id="helpOk">เข้าใจแล้ว</button></div></div>
 <div class="namedlg hide" id="nameDlg"><form class="box" id="nameForm"><h2>👋 สวัสดี! คุณชื่ออะไร</h2><p>ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป</p>
-  <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button></form></div>
+  <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button><p>ชื่อและเพลงที่จองจะเก็บไว้เพื่อจัดคิว กดเริ่มถือว่ารับทราบ<br><button type="button" class="tlink" data-terms="1">ข้อกำหนดการใช้งาน</button></p></form></div>
+<div class="namedlg hide" id="termsDlg" style="z-index:21"><div class="box" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2><div class="terms" id="tmBody" tabindex="0"></div><button class="pri" id="tmOk">ปิด</button></div></div>
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
   <div class="keyrow hide" id="keyRow"><span>คีย์</span><button id="kDn" aria-label="ลดคีย์">♭ ลด</button><b id="kVal">0</b><button id="kUp" aria-label="เพิ่มคีย์">♯ เพิ่ม</button></div>
   <div class="cheerrow" id="cheerRow"></div>
@@ -156,6 +159,13 @@ $('helpBtn').addEventListener('click', () => {
     ...(R.admin ? ['<b>คุมเพลง</b> ใช้ปุ่มด้านล่างหยุดหรือข้ามเพลง กด ☰ ดูปุ่มทั้งหมด'] : [])].map(x => `<li>${x}</li>`).join('');
   $('helpDlg').classList.remove('hide');
 });
+const termsHTML = (t) => t.items.map(x => `<h3>${esc(x[0])}</h3><ul>${x[1].map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('') + '<p>' + t.links.map(l => `<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(' · ') + '</p>';
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest('[data-terms]')) return;
+  $('tmBody').textContent = 'กำลังโหลด…'; $('termsDlg').classList.remove('hide');
+  try { $('tmBody').innerHTML = termsHTML(await run('termsText')); } catch (err) { $('tmBody').textContent = 'โหลดไม่ได้ ลองใหม่อีกครั้ง'; }
+});
+$('tmOk').addEventListener('click', () => $('termsDlg').classList.add('hide'));
 $('helpOk').addEventListener('click', () => $('helpDlg').classList.add('hide'));
 showMe(); if (!$('name').value.trim()) askName();
 const fmtT = (s) => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
