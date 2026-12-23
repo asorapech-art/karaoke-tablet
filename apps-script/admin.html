@@ -50,7 +50,11 @@
   </section>
 
   <section id="app" class="hide">
-    <div class="top"><h1>สร้างลิงก์</h1><button id="bOut">ออกจากระบบ</button></div>
+    <div class="top"><h1>หน้าแอดมิน</h1><button id="bOut">ออกจากระบบ</button></div>
+    <h2>แจ้งโอน <span id="oN"></span></h2>
+    <div class="card" id="orders"><div class="msg" style="margin-top:0">กำลังโหลด…</div></div>
+    <div class="msg" id="mOrd"></div>
+    <h2>สร้างลิงก์</h2>
     <div class="card">
       <label for="name">ชื่อลูกค้า</label>
       <input id="name" type="text" maxlength="30" placeholder="เช่น ร้านป้าแดง">
@@ -84,10 +88,16 @@
 
     <h2>หน้าขาย</h2>
     <div class="card">
-      <div class="msg" style="margin-top:0">ขึ้นให้ลูกค้าเห็นเองเมื่อหมดเวลาทดลองหรือลิงก์หมดอายุ</div>
+      <div class="msg" style="margin-top:0">ขึ้นให้ลูกค้าเห็นเองเมื่อหมดเวลาทดลองหรือลิงก์หมดอายุ ลูกค้าเลือกแพ็กเกจ โอน และแจ้งโอนได้ในหน้านั้น</div>
       <label for="packs">แพ็กเกจและราคา (บรรทัดละ 1 แพ็กเกจ คั่นด้วย =)</label>
-      <textarea id="packs" rows="3" maxlength="600" placeholder="ชื่อแพ็กเกจ = ราคา"></textarea>
-      <label for="shopUrl">ลิงก์ปุ่มสั่งซื้อ เช่น ลิงก์ LINE ของร้าน</label>
+      <textarea id="packs" rows="3" maxlength="600" placeholder="30 วัน = 39 บาท"></textarea>
+      <label for="pp">พร้อมเพย์รับเงิน (แนะนำเบอร์มือถือ ลูกค้าอาจเห็นเลขนี้เมื่อสแกน)</label>
+      <input id="pp" type="text" inputmode="numeric" maxlength="20" placeholder="เว้นว่าง = ไม่รับโอนในหน้านี้" autocomplete="off">
+      <label for="ppName">ชื่อบัญชี (ให้ลูกค้าเทียบก่อนโอน)</label>
+      <input id="ppName" type="text" maxlength="80" autocomplete="off">
+      <label for="mail">อีเมลรับแจ้งโอน</label>
+      <input id="mail" type="text" inputmode="email" maxlength="120" placeholder="เว้นว่าง = Gmail ที่ติดตั้งแอป" autocomplete="off">
+      <label for="shopUrl">ลิงก์ทักร้าน เช่น ลิงก์ LINE ของร้าน</label>
       <input id="shopUrl" type="text" maxlength="300" placeholder="https://line.me/…" autocomplete="off">
       <button class="pri" id="bSale">บันทึกหน้าขาย</button>
       <div class="link" id="sLink" style="margin-top:12px"></div><div class="acts"><button id="bSaleCopy">คัดลอกลิงก์หน้าขาย</button></div>
@@ -157,13 +167,32 @@ $('bLogin').addEventListener('click', async () => {
   try {
     const r = await run('adminLogin', $('pw').value);
     TOK = r.token; sessionStorage.setItem('admTok', TOK); $('pw').value = '';
-    showApp(r.owner); load(); catReload(); shopLoad();
+    showApp(r.owner); ordLoad(); load(); catReload(); shopLoad();
   } catch (e) { flash($('mLogin'), errText(e), 'er'); }
   b.disabled = false;
 });
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bLogin').click(); });
 $('bOut').addEventListener('click', () => logout());
 $('days').addEventListener('change', () => { $('daysC').classList.toggle('hide', $('days').value !== 'c'); $('tHint').classList.toggle('hide', $('days').value !== 't'); });
+// ---------- แจ้งโอน ----------
+let ORD = { wait: [], done: [] }, OSURE = '';
+function ordRender(r) {
+  ORD = r; const n = r.wait.length, tm = (t) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  $('oN').textContent = n ? '(' + n + ' รออนุมัติ)' : ''; document.title = (n ? '(' + n + ') ' : '') + 'คาราโอเกะ · หน้าแอดมิน';
+  $('orders').innerHTML = (n ? r.wait.map((o) => `<div class="item"><b>${esc(o.rn)} · ${o.amt.toLocaleString()} บาท</b><div class="meta">${esc(o.name)} · ${o.old ? 'ต่อลิงก์เดิม' : 'ลูกค้าใหม่'}<br>โอนจาก ${esc(o.payer)} เวลา ${esc(o.at)} น. · แจ้งเมื่อ ${tm(o.t)}</div>
+      <div class="acts" style="margin-top:8px"><button class="buy" data-oy="${o.id}">อนุมัติ</button><button data-on="${o.id}">ไม่พบยอด</button></div></div>`).join('') : '<div class="msg" style="margin-top:0">ไม่มีรายการรออนุมัติ</div>')
+    + (r.done.length ? `<details class="item"><summary class="meta">ตรวจแล้วล่าสุด</summary>${r.done.map((o) => `<div class="meta">${tm(o.done)} · ${esc(o.rn)} · ${o.amt.toLocaleString()} บาท · ${o.st === 'ok' ? '<span class="ok">อนุมัติ</span>' : '<span class="er">ไม่พบยอด</span>'}</div>`).join('')}</details>` : '');
+}
+async function ordLoad() { try { ordRender(await call('orderList')); } catch (e) { flash($('mOrd'), e.message, 'er'); } }
+$('orders').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const yes = b.dataset.oy !== undefined, id = b.dataset.oy || b.dataset.on, o = ORD.wait.find((x) => x.id === id); if (!o) return;
+  if (OSURE !== b.className + id) { OSURE = b.className + id; const t = b.textContent; b.textContent = yes ? 'เช็กเงินเข้าแล้ว กดอีกครั้ง' : 'กดอีกครั้งว่าไม่พบยอด'; setTimeout(() => { OSURE = ''; b.textContent = t; }, 5000); return; }
+  OSURE = ''; b.disabled = true;
+  try { const r = await call('orderSet', id, yes); ordRender(r.orders); render(r.list); flash($('mOrd'), yes ? 'อนุมัติ ' + o.rn + ' แล้ว ' + o.days + ' วัน จอลูกค้าจะเปิดเอง' : 'แจ้งลูกค้าว่ายังไม่พบยอดแล้ว', 'ok'); }
+  catch (err) { flash($('mOrd'), err.message, 'er'); b.disabled = false; }
+});
+setInterval(() => { if (TOK && !document.hidden && !OSURE) ordLoad(); }, 30000);
 // ---------- รายการเพลง YouTube ----------
 let CAT = null, CBUSY = false, CDEL = '';
 // ช่องแนะนำ: ช่องคาราโอเกะที่คลิปตัวอย่างอนุญาตให้เล่นนอก YouTube
@@ -208,10 +237,12 @@ $('cList').addEventListener('click', async (e) => {
 // ---------- ข้อกำหนดการใช้งาน ----------
 let TERMS_URL = '', SHOP_PAGE = '';
 function shopShow(r) { TERMS_URL = r.link; SHOP_PAGE = r.shop; $('tLink').textContent = r.link; $('sLink').textContent = r.shop; }
-function shopFill(r) { shopShow(r); $('shop').value = r.contact; $('packs').value = r.packs; $('shopUrl').value = r.url; }
+function shopFill(r) { shopShow(r); $('shop').value = r.contact; saleFill(r); }
+function saleFill(r) { $('packs').value = r.packs; $('shopUrl').value = r.url; $('pp').value = r.pp; $('ppName').value = r.ppName; $('mail').value = r.mail; }
 async function shopLoad() { try { shopFill(await call('shopContact')); } catch (e) { flash($('mShop'), e.message, 'er'); } }
 $('bShop').addEventListener('click', async () => { try { shopShow(await call('shopContact', { contact: $('shop').value })); flash($('mShop'), 'บันทึกแล้ว', 'ok'); } catch (e) { flash($('mShop'), e.message, 'er'); } });
-$('bSale').addEventListener('click', async () => { try { const r = await call('shopContact', { packs: $('packs').value, url: $('shopUrl').value }); shopShow(r); $('packs').value = r.packs; $('shopUrl').value = r.url; flash($('mSale'), 'บันทึกแล้ว', 'ok'); } catch (e) { flash($('mSale'), e.message, 'er'); } });
+$('bSale').addEventListener('click', async () => { try { const r = await call('shopContact', { packs: $('packs').value, url: $('shopUrl').value, pp: $('pp').value, ppName: $('ppName').value, mail: $('mail').value }); shopShow(r); saleFill(r);
+  if (r.bad.length) flash($('mSale'), 'บันทึกแล้ว แต่ลูกค้ายังกดซื้อไม่ได้: ' + r.bad.join(', ') + ' ให้พิมพ์แบบ 30 วัน = 39 บาท', 'er'); else flash($('mSale'), r.packs && !r.pp ? 'บันทึกแล้ว ใส่พร้อมเพย์ด้วย ลูกค้าถึงจะโอนในหน้านี้ได้' : 'บันทึกแล้ว', 'ok'); } catch (e) { flash($('mSale'), e.message, 'er'); } });
 $('bSaleCopy').addEventListener('click', async () => { const ok = SHOP_PAGE && await copy(SHOP_PAGE); flash($('mSale'), ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้', ok ? 'ok' : 'er'); });
 $('bTerms').addEventListener('click', async () => { flash($('mShop'), TERMS_URL && await copy(TERMS_URL) ? 'คัดลอกแล้ว ส่งให้ลูกค้าอ่านก่อนจ่ายเงินได้เลย' : 'คัดลอกไม่ได้', TERMS_URL ? 'ok' : 'er'); });
 const termsLine = () => TERMS_URL ? '\n\nข้อกำหนดการใช้งานและลิขสิทธิ์ (อ่านก่อนใช้)\n' + TERMS_URL : '';
@@ -256,7 +287,7 @@ $('list').addEventListener('click', async (e) => {
 });
 $('bOwner').addEventListener('click', async (e) => { e.target.textContent = (await copy($('owner').textContent)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (e.target.textContent = 'คัดลอก'), 2000); });
 
-if (TOK) { showApp(); load(); catReload(); shopLoad(); }
+if (TOK) { showApp(); ordLoad(); load(); catReload(); shopLoad(); }
 </script>
 </body>
 </html>

@@ -25,13 +25,14 @@
 ## โครงสร้าง
 
 ```
-apps-script/      วางในโปรเจกต์ Apps Script (7 ไฟล์ คัดลอกได้ทันที)
+apps-script/      วางในโปรเจกต์ Apps Script (8 ไฟล์ คัดลอกได้ทันที)
   appsscript.json เปิดบริการ YouTube Data API v3 + ตั้งค่าเว็บแอป
   Code.gs         ฝั่งเซิร์ฟเวอร์: รายชื่อเพลง, อ่านไฟล์ Drive, YouTube, คิว
   index.html      หน้าจอหลัก (HTML + CSS) ดึง core และ app ด้วย include
   core.html       ตัวอ่าน ZIP/DBF/MIDI/NCN, ตัวแปลง VCD → MPEG-TS, Drive  (สร้างจาก source/core.js)
   app.html        โค้ดหน้าจอหลัก: คิว, ตัวเล่น, YouTube, QR            (สร้างจาก source/app.html)
   remote.html     หน้ามือถือ (แขก/ผู้ควบคุม)
+  shop.html       หน้าขาย (?shop และตอนหมดเวลา): เลือกแพ็กเกจ โอนด้วย QR พร้อมเพย์ แจ้งโอน รอแอดมินอนุมัติ
   admin.html      หน้าแอดมิน (?admin) เข้าด้วยรหัสผ่าน สร้างลิงก์ขาย 30/60/ตั้งเอง เลือกเปิดคลังเพลงได้
                   ลิงก์ทดลอง 2 ชั่วโมง (เริ่มนับเมื่อเปิดครั้งแรก) หมดเวลาแล้วแจ้งและเข้าหน้าขาย (?shop) เอง เปลี่ยนเป็น 30 วันโดยใช้ลิงก์เดิมได้
 source/           ต้นฉบับของหน้าจอหลัก — แก้ที่นี่แล้วรัน python3 build.py
@@ -41,8 +42,8 @@ web/index.html    หน้าจอหลักแบบไฟล์เดี�
 ## ติดตั้ง (บัญชี a.sorapech@gmail.com)
 
 1. แชร์โฟลเดอร์ **VIDEO** และชีต **SONG.DBF** ให้บัญชีที่จะติดตั้ง (สิทธิ์ผู้มีสิทธิ์อ่าน)
-2. สร้างโปรเจกต์ที่ script.google.com แล้ววางไฟล์ทั้ง 6 ไฟล์จาก `apps-script/`
-   (ไฟล์ HTML ตั้งชื่อ `index`, `core`, `app`, `remote` — ไม่ต้องพิมพ์ .html; เปิด “แสดงไฟล์ appsscript.json” ในการตั้งค่าโปรเจกต์ก่อน)
+2. สร้างโปรเจกต์ที่ script.google.com แล้ววางไฟล์ทั้ง 8 ไฟล์จาก `apps-script/`
+   (ไฟล์ HTML ตั้งชื่อ `index`, `core`, `app`, `remote`, `admin`, `shop` — ไม่ต้องพิมพ์ .html; เปิด “แสดงไฟล์ appsscript.json” ในการตั้งค่าโปรเจกต์ก่อน)
 3. รันฟังก์ชัน `authorize` แล้วกดอนุญาต จากนั้นรัน `linkFilesNow`
 4. Deploy → New deployment → Web app — Execute as: **Me**, Who has access: **Anyone**
 5. รัน `showLinks` แล้วเปิด “ลิงก์สำหรับจอหลัก” บน Tab S10 (เก็บลิงก์นี้เป็นความลับ)

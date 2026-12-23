@@ -146,10 +146,11 @@ function expired_(x) { return !!(x.exp && Date.now() >= x.exp + (x.tr === 2 ? 3 
 function purgeExpired_() {
   const f = friends_(); const dead = Object.keys(f).filter(function (id) { return expired_(f[id]); });
   if (!dead.length) return;
+  const hold = {}; orders_().forEach(function (o) { if (o.st === 'wait' && o.room) hold[o.room] = 1; }); // แจ้งโอนแล้วรออนุมัติ อย่าเพิ่งลบห้อง
   withLock_(function () {
     const g = friends_();
     dead.forEach(function (id) {
-      if (!g[id] || !expired_(g[id])) return;
+      if (!g[id] || !expired_(g[id]) || hold[id]) return;
       delete g[id];
       try { PROPS.deleteProperty('KQ_' + id); CacheService.getScriptCache().remove('KQ_' + id); delProp_(lockKey_(id)); } catch (e) { }
     });
@@ -158,7 +159,7 @@ function purgeExpired_() {
     try {
       if (getProp_('LOG_SHEET')) {
         const sh = logTab_('pl'), v = sh.getDataRange().getValues();
-        for (let i = v.length - 1; i >= 1; i--) if (dead.indexOf(String(v[i][2])) >= 0) sh.deleteRow(i + 1);
+        for (let i = v.length - 1; i >= 1; i--) if (dead.indexOf(String(v[i][2])) >= 0 && !hold[String(v[i][2])]) sh.deleteRow(i + 1);
       }
     } catch (e) { }
   });
@@ -296,15 +297,15 @@ function fileOf_(p, id) {
 
 // ---------------- ข้อกำหนดการใช้งาน ----------------
 // แก้ข้อความแล้วเปลี่ยน TERMS_VER ด้วย ลูกค้าทุกห้องจะถูกขอให้กดรับทราบใหม่ · อ่านได้โดยไม่ต้องมีลิงก์ห้องที่ …/exec?terms
-const TERMS_VER = '2026-12-23';
+const TERMS_VER = '2026-12-23 (2)';
 const TERMS = [
-  ['คุณจ่ายค่าอะไร', ['ค่าบริการเป็นค่าใช้ระบบจัดคิวเพลงตามจำนวนวันที่ตกลงกัน ไม่ใช่การซื้อเพลง วิดีโอ หรือสิทธิ์ในเพลง', 'ลิงก์ไม่ต่ออายุอัตโนมัติ เมื่อลิงก์หมดอายุ คิวและเพลย์ลิสต์ของห้องจะถูกลบ']],
+  ['คุณจ่ายค่าอะไร', ['ค่าบริการเป็นค่าใช้ระบบจัดคิวเพลงตามจำนวนวันที่ตกลงกัน ไม่ใช่การซื้อเพลง วิดีโอ หรือสิทธิ์ในเพลง', 'ถ้าโอนเงินในหน้าสั่งซื้อ ห้องจะเปิดหลังผู้ขายตรวจพบยอดโอนแล้ว', 'ลิงก์ไม่ต่ออายุอัตโนมัติ เมื่อลิงก์หมดอายุ คิวและเพลย์ลิสต์ของห้องจะถูกลบ']],
   ['เพลงจาก YouTube', ['วิดีโอเล่นผ่านตัวเล่นของ YouTube การใช้แอปนี้ถือว่าคุณตกลงตามข้อกำหนดในการให้บริการของ YouTube ด้วย', 'อาจมีโฆษณา และบางคลิปอาจถูกเจ้าของลบหรือปิดได้ทุกเมื่อ จึงรับประกันไม่ได้ว่าจะมีทุกเพลง', 'ห้ามดาวน์โหลดหรือบันทึกคลิป และห้ามปิดกั้นโฆษณาหรือส่วนใดของตัวเล่น', 'แอปนี้ไม่ใช่บริการของ YouTube, Google หรือค่ายเพลงใด']],
   ['ลิขสิทธิ์เพลง', ['เพลง เนื้อร้อง และวิดีโอเป็นของเจ้าของลิขสิทธิ์ การใช้แอปไม่ได้ให้สิทธิ์ใด ๆ ในงานเหล่านั้น', 'ใช้ร้องส่วนตัวกับครอบครัวและเพื่อน ไม่ใช่เพื่อการค้า']],
   ['ร้านค้า งานที่เก็บเงิน หรือที่สาธารณะ', ['ข้อกำหนดของ YouTube ไม่อนุญาตให้ฉายวิดีโอต่อสาธารณะหรือใช้เชิงพาณิชย์', 'การเปิดเพลงในร้านหรือที่สาธารณะต้องได้รับอนุญาตจากเจ้าของลิขสิทธิ์ก่อน สอบถามกรมทรัพย์สินทางปัญญา สายด่วน 1368', 'ร้านที่ให้บริการคาราโอเกะอาจต้องมีใบอนุญาตประกอบกิจการ สอบถามหน่วยงานในพื้นที่', 'ค่าบริการของแอปไม่รวมค่าลิขสิทธิ์หรือใบอนุญาตเหล่านี้ ผู้ใช้ต้องขอเอง']],
   ['ไฟล์เพลงของคุณเอง', ['ถ้าเพิ่มไฟล์ MIDI เอง ใช้เฉพาะไฟล์ที่คุณมีสิทธิ์ใช้ ไฟล์อยู่ในเครื่องของคุณ ไม่ได้ส่งมาที่ระบบ']],
   ['การใช้ลิงก์', ['ลิงก์จอหลักคุมห้องของคุณได้ อย่าส่งต่อหรือขายต่อ ให้แขกใช้ QR จองเพลงแทน', 'ถ้าใช้ผิดกฎหมายหรือละเมิดสิทธิ์ผู้อื่น ผู้ขายอาจปิดลิงก์ได้']],
-  ['ข้อมูลส่วนบุคคล', ['ระบบเก็บชื่อห้อง ชื่อที่แขกพิมพ์ รหัสสุ่มประจำเครื่อง คิว เพลย์ลิสต์ และประวัติการร้อง เพื่อจัดคิวและแสดงเพลงที่ร้องบ่อย เก็บในบัญชี Google ของผู้ขาย', 'ประวัติการร้องเก็บไว้จนกว่าผู้ขายจะลบ ขอดูหรือขอลบได้โดยติดต่อผู้ขาย แขกใช้ชื่อเล่นแทนชื่อจริงได้', 'แอปใช้บริการ YouTube API และตัวเล่นของ YouTube ซึ่ง Google อาจเก็บข้อมูลตามนโยบายความเป็นส่วนตัวของ Google']],
+  ['ข้อมูลส่วนบุคคล', ['ระบบเก็บชื่อห้อง ชื่อที่แขกพิมพ์ รหัสสุ่มประจำเครื่อง คิว เพลย์ลิสต์ และประวัติการร้อง เพื่อจัดคิวและแสดงเพลงที่ร้องบ่อย เก็บในบัญชี Google ของผู้ขาย', 'เมื่อแจ้งโอน ระบบเก็บชื่อบัญชีที่โอน เวลาโอน แพ็กเกจ และยอด เพื่อให้ผู้ขายตรวจสอบ และลบจากรายการหลังตรวจแล้วประมาณ 30 วัน', 'ประวัติการร้องเก็บไว้จนกว่าผู้ขายจะลบ ขอดูหรือขอลบได้โดยติดต่อผู้ขาย แขกใช้ชื่อเล่นแทนชื่อจริงได้', 'แอปใช้บริการ YouTube API และตัวเล่นของ YouTube ซึ่ง Google อาจเก็บข้อมูลตามนโยบายความเป็นส่วนตัวของ Google']],
   ['ติดต่อและแจ้งละเมิดลิขสิทธิ์', ['ติดต่อผู้ขาย: {ติดต่อ}', 'ถ้าข้อกำหนดเปลี่ยน แอปจะขอให้กดรับทราบใหม่']]
 ];
 const TERMS_LINKS = [['ข้อกำหนดของ YouTube', 'https://www.youtube.com/t/terms'], ['นโยบายความเป็นส่วนตัวของ Google', 'https://policies.google.com/privacy']];
@@ -333,35 +334,150 @@ function termsOk(key, ver) {
     return true;
   });
 }
-/** แอดมิน: ข้อมูลร้านในข้อกำหนดและหน้าขาย (ไม่ส่งค่า = อ่านอย่างเดียว) v = { contact, url, packs } */
+/** แอดมิน: ข้อมูลร้านในข้อกำหนดและหน้าขาย (ไม่ส่งค่า = อ่านอย่างเดียว) v = { contact, url, packs, pp, ppName, mail } */
 function shopContact(key, v) {
   requireAdmin_(key);
   if (typeof v === 'string') v = { contact: v };
   if (v) {
     const url = v.url === undefined ? undefined : String(v.url).trim().slice(0, 300);
     if (url && !/^https:\/\/[^\s"'<>]+$/.test(url)) throw new Error('ลิงก์สั่งซื้อต้องขึ้นต้นด้วย https://');
+    const pp = v.pp === undefined ? undefined : String(v.pp).replace(/[\s-]/g, '');
+    if (pp && !/^(0\d{9}|\d{13}|\d{15})$/.test(pp)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก เลขผู้เสียภาษี 13 หลัก หรือ e-Wallet 15 หลัก');
+    const mail = v.mail === undefined ? undefined : String(v.mail).trim().slice(0, 120);
+    if (mail && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(mail)) throw new Error('อีเมลไม่ถูกต้อง');
+    if (pp !== undefined) setProp_('SHOP_PP', pp);
+    if (mail !== undefined) setProp_('SHOP_MAIL', mail);
+    if (v.ppName !== undefined) setProp_('SHOP_PPNAME', String(v.ppName).trim().slice(0, 80));
     if (v.contact !== undefined) setProp_('SHOP_CONTACT', String(v.contact).trim().slice(0, 120));
     if (url !== undefined) setProp_('SHOP_URL', url);
     if (v.packs !== undefined) setProp_('SHOP_PACKS', String(v.packs).split('\n').map(function (s) { return s.trim().slice(0, 80); }).filter(String).slice(0, 8).join('\n'));
   }
   const exec = ScriptApp.getService().getUrl();
-  return { contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', packs: getProp_('SHOP_PACKS') || '', link: exec + '?terms', shop: exec + '?shop' };
+  return { contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', packs: getProp_('SHOP_PACKS') || '', pp: getProp_('SHOP_PP') || '', ppName: getProp_('SHOP_PPNAME') || '', mail: getProp_('SHOP_MAIL') || '', bad: packs_().filter(function (p) { return !p.ok; }).map(function (p) { return p.name; }), link: exec + '?terms', shop: exec + '?shop' };
 }
 
 // ---------------- หน้าขาย (ขึ้นหลังหมดเวลาทดลอง และเปิดตรง ๆ ได้ที่ …/exec?shop) ----------------
-/** เนื้อหาหน้าขาย ใช้ชุดเดียวกันทั้งในแอปและหน้า ?shop · แพ็กเกจ 1 บรรทัด = "ชื่อ = ราคา" */
-function shopHtml() {
-  const h = htmlEsc_, packs = (getProp_('SHOP_PACKS') || '').split('\n').filter(String), url = getProp_('SHOP_URL'), c = getProp_('SHOP_CONTACT');
-  return '<h1>ใช้คาราOK ต่อ</h1><p class="shLead">ร้องต่อได้ด้วยลิงก์เดิม ไม่ต้องตั้งค่าใหม่</p>'
-    + '<ul class="shHas"><li>เพื่อนสแกน QR จองเพลงจากมือถือ ไม่ต้องลงแอป</li><li>คิวเดียวกันทุกเครื่อง เพลงจบแล้วขึ้นเพลงถัดไปให้</li><li>ต่อขึ้นจอทีวี เต็มจอไม่มีเมนูบัง</li></ul>'
-    + (packs.length ? '<div class="shPacks">' + packs.map(function (s) { const i = s.indexOf('='), a = i < 0 ? s : s.slice(0, i).trim(), b = i < 0 ? '' : s.slice(i + 1).trim(); return '<div><span>' + h(a) + '</span><b>' + h(b) + '</b></div>'; }).join('') + '</div>' : '')
-    + (url ? '<a class="shBuy" href="' + h(url) + '" target="_blank" rel="noopener">ทักร้านเพื่อสั่งซื้อ</a>' : '')
-    + '<p class="shTo">' + (c ? 'ติดต่อร้าน: ' + h(c) : url ? '' : (packs.length ? 'สั่งซื้อ' : 'สอบถามราคา') + 'ได้ที่แชตที่ส่งลิงก์นี้ให้คุณ') + '</p>'
-    + '<p class="shNote">ค่าบริการเป็นค่าระบบจัดคิว ไม่ใช่ค่าเพลง · <a href="' + h(ScriptApp.getService().getUrl() + '?terms') + '" target="_blank" rel="noopener">ข้อกำหนดการใช้งาน</a></p>';
+// หน้าจออยู่ใน shop.html · ลูกค้าเลือกแพ็กเกจ โอนด้วย QR พร้อมเพย์ แล้วแจ้งโอน → แอดมินเช็กเงินเข้าเอง แล้วกดอนุมัติ
+const ORD_WAIT_MAX = 30, ORD_HOUR_MAX = 20, ORD_KEEP = 30, ORD_WAIT_KEEP = 14; // รออนุมัติพร้อมกัน, แจ้งโอนต่อชั่วโมง, วันที่เก็บหลังตรวจ, วันที่เก็บถ้ายังไม่ตรวจ
+/** "30 วัน = 39 บาท" → { name, price, days, amt, ok } · ok = สั่งซื้อในหน้าได้ (รู้จำนวนวันและราคา) */
+function packs_() {
+  const num = function (s) { return s.replace(/[๐-๙]/g, function (c) { return String(c.charCodeAt(0) - 0x0E50); }).replace(/(\d),(?=\d)/g, '$1'); };
+  return (getProp_('SHOP_PACKS') || '').split('\n').filter(String).map(function (s) {
+    const i = s.indexOf('='), name = (i < 0 ? s : s.slice(0, i)).trim(), price = i < 0 ? '' : s.slice(i + 1).trim();
+    const d = num(name).match(/(\d+)\s*(วัน|เดือน|ปี)/), a = num(price).match(/^\D*(\d+(?:\.\d{1,2})?)\D*$/);
+    const days = d ? Math.min(3650, +d[1] * (d[2] === 'ปี' ? 365 : d[2] === 'เดือน' ? 30 : 1)) : 0, amt = a ? +a[1] : 0;
+    return { name: name, price: price, days: days, amt: amt, ok: days > 0 && amt > 0 };
+  });
+}
+function pack_(name, amt) {
+  const p = packs_().filter(function (x) { return x.ok && x.name === name && x.amt === +amt; })[0];
+  if (!p) throw new Error('แพ็กเกจหรือราคาเพิ่งเปลี่ยน โหลดหน้าใหม่แล้วเลือกอีกครั้ง');
+  return p;
+}
+function shopInfo() {
+  return { packs: packs_(), pay: !!getProp_('SHOP_PP'), payName: getProp_('SHOP_PPNAME') || '', contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', terms: ScriptApp.getService().getUrl() + '?terms' };
 }
 function shopPage_() {
-  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><style>body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}main{max-width:480px;margin:0 auto;padding:28px 18px 48px}h1{font-size:26px;margin:0}p{margin:8px 0}.shLead,.shTo{color:#c9c6ea}.shNote{color:#9a97c4;font-size:13px}.shNote a{color:#5ee0ff}.shHas{margin:14px 0;padding-left:20px}.shPacks{border:1px solid #2c2c4a;border-radius:12px;margin:16px 0}.shPacks div{display:flex;justify-content:space-between;gap:12px;padding:12px 14px}.shPacks div+div{border-top:1px solid #2c2c4a}.shPacks b{color:#ffd23f}.shBuy{display:block;text-align:center;background:#ffd23f;color:#1a1600;font-weight:600;text-decoration:none;border-radius:10px;padding:12px}</style></head><body><main>' + shopHtml() + '</main></body></html>')
+  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><base target="_blank"><style>:root{color-scheme:dark}body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}main{max-width:440px;margin:0 auto;padding:28px 18px 48px}</style></head><body><main id="shop"></main>' + include('shop') + '<script>KKShop.open(document.getElementById("shop"));</script></body></html>')
     .setTitle('คาราOK').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+/** ข้อความใน QR พร้อมเพย์ (มาตรฐาน EMVCo) id = เบอร์มือถือ 10 หลัก / เลขผู้เสียภาษี 13 หลัก / e-Wallet 15 หลัก */
+function ppPayload_(id, amt) {
+  const f = function (t, v) { return t + ('0' + v.length).slice(-2) + v; };
+  const acc = id.length === 10 ? f('01', '0066' + id.slice(1)) : id.length === 13 ? f('02', id) : f('03', id);
+  const s = f('00', '01') + f('01', '12') + f('29', f('00', 'A000000677010111') + acc) + f('58', 'TH') + f('53', '764') + f('54', (+amt).toFixed(2)) + '6304';
+  let c = 0xFFFF;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
+  return s + ('000' + c.toString(16).toUpperCase()).slice(-4);
+}
+function orderQr(name, amt) {
+  const id = getProp_('SHOP_PP'); if (!id) throw new Error('ร้านยังไม่ได้เปิดรับโอนในหน้านี้');
+  return ppPayload_(id, pack_(name, amt).amt);
+}
+// 1 รายการ = 1 ค่าใน Script Properties: { id, tok, t, st: wait|ok|no, name, days, amt, payer, at, room, rn: ชื่อห้อง, key: ลิงก์เดิม, done }
+function orders_() {
+  const now = Date.now(), out = [];
+  PROPS.getKeys().forEach(function (k) {
+    if (k.indexOf('ORD_') !== 0) return;
+    let o = null; try { o = JSON.parse(PROPS.getProperty(k)); } catch (e) { }
+    if (!o || now > (o.st === 'wait' ? o.t + ORD_WAIT_KEEP * 86400000 : o.done + ORD_KEEP * 86400000)) { PROPS.deleteProperty(k); return; }
+    out.push(o);
+  });
+  return out.sort(function (a, b) { return a.t - b.t; });
+}
+function orderPut_(o) { PROPS.setProperty('ORD_' + o.id, JSON.stringify(o)); }
+/** ลูกค้าแจ้งโอน (ไม่ต้องมีลิงก์ก็ได้) → รหัสลับไว้เปิดดูผล */
+function orderNew(v) {
+  v = v || {};
+  if (!getProp_('SHOP_PP')) throw new Error('ร้านยังไม่ได้เปิดรับโอนในหน้านี้');
+  const p = pack_(String(v.name || ''), v.amt), clean = function (s, n) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, n); };
+  const payer = clean(v.payer, 60), at = String(v.at || ''), key = /^[0-9a-f]{32}$/.test(v.key || '') && v.key !== adminKey_() ? v.key : '';
+  if (!payer) throw new Error('ใส่ชื่อบัญชีที่ใช้โอน');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) throw new Error('ใส่เวลาที่โอน');
+  const o = withLock_(function () {
+    const cache = CacheService.getScriptCache(), hk = 'ORDH_' + Math.floor(Date.now() / 3600000), n = +(cache.get(hk) || 0), all = orders_(), f = friends_();
+    const wait = all.filter(function (x) { return x.st === 'wait'; }), old = key ? wait.filter(function (x) { return x.key === key; })[0] : null;
+    if (n >= ORD_HOUR_MAX || (!old && wait.length >= ORD_WAIT_MAX)) throw new Error('มีคนแจ้งโอนพร้อมกันมาก ถ้าโอนแล้วไม่ต้องโอนซ้ำ ทักร้านพร้อมสลิปได้เลย');
+    cache.put(hk, String(n + 1), 3600);
+    const room = key ? Object.keys(f).filter(function (id) { return f[id].key === key; })[0] || '' : '';
+    const rn = room ? f[room].name : clean(v.room, 30) || (key ? payer.slice(0, 30) : '');
+    if (!rn) throw new Error('ใส่ชื่อห้อง');
+    const r = { id: old ? old.id : Utilities.getUuid().replace(/-/g, '').slice(0, 10), tok: old ? old.tok : Utilities.getUuid().replace(/-/g, ''), t: Date.now(), st: 'wait', name: p.name, days: p.days, amt: p.amt, payer: payer, at: at, room: room, rn: rn, key: key };
+    orderPut_(r); return r;
+  });
+  try { orderMail_(o); } catch (e) { console.warn('ส่งอีเมลแจ้งโอนไม่ได้: ' + e.message); }
+  return { tok: o.tok };
+}
+function shopMail_() {
+  const m = getProp_('SHOP_MAIL'); if (m) return m;
+  try { return DriveApp.getFileById(ScriptApp.getScriptId()).getOwner().getEmail(); } catch (e) { return ''; } // ไม่ได้ตั้งไว้ = ส่งหาเจ้าของสคริปต์
+}
+function orderMail_(o) {
+  const to = shopMail_(); if (!to) return;
+  const cache = CacheService.getScriptCache(), k = 'ORDM_' + o.id; if (cache.get(k)) return; cache.put(k, '1', 300); // แก้ข้อมูลซ้ำใน 5 นาที ไม่ส่งซ้ำ
+  MailApp.sendEmail({ to: to, name: 'คาราOK', subject: 'คาราOK: แจ้งโอน ' + o.amt + ' บาท จาก ' + o.rn,
+    body: 'ห้อง: ' + o.rn + '\nแพ็กเกจ: ' + o.name + '\nยอด: ' + o.amt + ' บาท\nเวลาที่โอน: ' + o.at + '\n\nเช็กเงินเข้าในแอปธนาคารก่อน แล้วกดอนุมัติในหน้าแอดมิน\n' + ScriptApp.getService().getUrl() + '?admin' });
+}
+/** ลูกค้าดูผลด้วยรหัสลับของตัวเอง */
+function orderCheck(tok) {
+  tok = String(tok || ''); if (!/^[0-9a-f]{32}$/.test(tok)) return { st: 'none' };
+  const o = orders_().filter(function (x) { return x.tok === tok; })[0];
+  if (!o) return { st: 'none' };
+  if (o.st !== 'ok') return { st: o.st };
+  const x = friends_()[o.room];
+  return x ? { st: 'ok', link: ScriptApp.getService().getUrl() + '?key=' + x.key } : { st: 'none' };
+}
+/** แอดมิน: รายการรออนุมัติ และที่ตรวจแล้วล่าสุด */
+function orderList(key) { requireAdmin_(key); return orderList_(); }
+function orderList_() {
+  const pub = function (o) { return { id: o.id, t: o.t, st: o.st, name: o.name, days: o.days, amt: o.amt, payer: o.payer, at: o.at, rn: o.rn, old: !!o.key, done: o.done || 0 }; }, all = orders_();
+  return { wait: all.filter(function (o) { return o.st === 'wait'; }).map(pub), done: all.filter(function (o) { return o.st !== 'wait'; }).sort(function (a, b) { return b.done - a.done; }).slice(0, 10).map(pub) };
+}
+/** แอดมินกด: yes = พบเงินแล้ว เปิดลิงก์ให้ (ลิงก์เดิมถ้ามี), ไม่ใช่ = ไม่พบยอด */
+function orderSet(key, id, yes) {
+  requireAdmin_(key);
+  return withLock_(function () {
+    const o = orders_().filter(function (x) { return x.id === id; })[0];
+    if (!o) throw new Error('ไม่พบรายการนี้แล้ว');
+    if (o.st !== 'wait') return { orders: orderList_(), list: friendList_() }; // กดซ้ำหรือกดจากอีกเครื่องแล้ว ไม่เพิ่มวันซ้ำ
+    if (yes) {
+      const f = friends_(), now = Date.now(), ms = o.days * 86400000;
+      let rid = o.key ? Object.keys(f).filter(function (k) { return f[k].key === o.key; })[0] : '';
+      if (rid) {
+        const x = f[rid];
+        if (x.tr) { delete x.tr; x.exp = now + ms; } else if (x.exp) x.exp = Math.max(now, x.exp) + ms;
+        x.on = true;
+      } else {
+        if (Object.keys(f).length >= 30) throw new Error('มีลิงก์ที่ยังใช้งานครบ 30 ลิงก์แล้ว ลบลิงก์ที่ไม่ใช้ก่อน แล้วกดอนุมัติอีกครั้ง');
+        rid = 'f' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+        f[rid] = { name: o.rn, key: o.key || Utilities.getUuid().replace(/-/g, ''), pin: newFriendPin_(), on: true, created: now, lib: false, midi: true, exp: now + ms };
+      }
+      saveFriends_(f); o.room = rid; o.st = 'ok';
+      const st = loadQ_(rid); saveQ_(st); // ให้ทุกจอของห้องเห็นการเปลี่ยนทันที
+    } else o.st = 'no';
+    o.done = Date.now(); orderPut_(o);
+    return { orders: orderList_(), list: friendList_() };
+  });
 }
 
 // ---------------- รายชื่อเพลง ----------------
@@ -1379,6 +1495,7 @@ function authorize() {
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
   });
   adminKey_(); roomPin_();
+  Logger.log('ส่งอีเมลแจ้งโอนได้อีกวันนี้: ' + MailApp.getRemainingDailyQuota());
   try { YouTube.Search.list('id', { q: 'karaoke', maxResults: 1 }); } catch (e) { Logger.log('ยังไม่ได้เปิดบริการ YouTube Data API: ' + e.message); }
   Logger.log('ให้สิทธิ์เรียบร้อย');
 }
