@@ -60,6 +60,11 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .foot .btns{flex:none}.foot .btns button{white-space:nowrap;padding:0 10px}
 #trialTag{display:block;min-height:0;padding:0;background:none;color:var(--hot);font-size:13px;text-align:left}
 #dlgHi,#dlgEnd,#dlgTerms{z-index:12}
+#dlgEnd{cursor:default}
+.nag{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:11;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--hot);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #0008}
+.nag button{white-space:nowrap}.nag .x{background:none;min-width:44px;padding:0}
+.nag.tv{top:12px;bottom:auto}
+.theater .nag:not(.tv),.tvmode .nag:not(.tv){display:none}
 .terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul{margin:0;padding-left:18px}.terms a{color:var(--cool)}
 .tmck{display:flex;gap:10px;align-items:center;margin-top:12px}.tmck input{width:22px;height:22px;min-height:22px;flex:none}
 .coach{position:fixed;inset:0;z-index:12}
@@ -434,7 +439,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่
       · ลิงก์ที่มีวันหมดอายุค้น YouTube ได้วันละ 10 ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
       · ติ๊ก “เปิดคลังเพลง” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 2 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 1 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
     <div id="fList"></div>
     <h3 style="margin-top:14px">หน้าแอดมิน (สร้างลิงก์จากโทรศัพท์)</h3>
     <div class="st">ตั้งรหัสผ่านแล้วเปิดหน้าแอดมินจากโทรศัพท์ได้เลย ไม่ต้องเข้า Apps Script · <span id="admInfo"></span></div>
@@ -461,6 +466,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
   <div class="terms" id="tmBody" tabindex="0"></div><label class="tmck" id="tmCk"><input type="checkbox" id="tmYes"> ฉันอ่านและรับทราบข้อกำหนดการใช้งานแล้ว</label>
   <div class="cardfoot"><button class="pri" id="tmGo">ยอมรับและเริ่มใช้งาน</button></div></div></div>
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
+<div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
 <div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
 <div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
 

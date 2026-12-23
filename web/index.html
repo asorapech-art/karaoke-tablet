@@ -60,6 +60,11 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .foot .btns{flex:none}.foot .btns button{white-space:nowrap;padding:0 10px}
 #trialTag{display:block;min-height:0;padding:0;background:none;color:var(--hot);font-size:13px;text-align:left}
 #dlgHi,#dlgEnd,#dlgTerms{z-index:12}
+#dlgEnd{cursor:default}
+.nag{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:11;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--hot);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #0008}
+.nag button{white-space:nowrap}.nag .x{background:none;min-width:44px;padding:0}
+.nag.tv{top:12px;bottom:auto}
+.theater .nag:not(.tv),.tvmode .nag:not(.tv){display:none}
 .terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul{margin:0;padding-left:18px}.terms a{color:var(--cool)}
 .tmck{display:flex;gap:10px;align-items:center;margin-top:12px}.tmck input{width:22px;height:22px;min-height:22px;flex:none}
 .coach{position:fixed;inset:0;z-index:12}
@@ -434,7 +439,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่
       · ลิงก์ที่มีวันหมดอายุค้น YouTube ได้วันละ 10 ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
       · ติ๊ก “เปิดคลังเพลง” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 2 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 1 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
     <div id="fList"></div>
     <h3 style="margin-top:14px">หน้าแอดมิน (สร้างลิงก์จากโทรศัพท์)</h3>
     <div class="st">ตั้งรหัสผ่านแล้วเปิดหน้าแอดมินจากโทรศัพท์ได้เลย ไม่ต้องเข้า Apps Script · <span id="admInfo"></span></div>
@@ -461,6 +466,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
   <div class="terms" id="tmBody" tabindex="0"></div><label class="tmck" id="tmCk"><input type="checkbox" id="tmYes"> ฉันอ่านและรับทราบข้อกำหนดการใช้งานแล้ว</label>
   <div class="cardfoot"><button class="pri" id="tmGo">ยอมรับและเริ่มใช้งาน</button></div></div></div>
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
+<div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
 <div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
 <div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
 
@@ -1531,6 +1537,7 @@ function toggleKeys() { $('dlgKeys').classList.toggle('hide'); }
 function closeTop() {
   if (tourAt >= 0) { endTour(); return; }
   const open = [...document.querySelectorAll('.dlg:not(.hide)')];
+  if (S.expAt && Date.now() > S.expAt && !$('dlgEnd').classList.contains('hide')) return; // หมดเวลาแล้ว อยู่หน้าสั่งซื้อจนกว่าร้านจะเปิดห้อง
   if (open.length) { open[open.length - 1].classList.add('hide'); return; }
   if (isTheater()) setTheater(false);
 }
@@ -1721,6 +1728,7 @@ function showLeft() {
 function showEnd() {
   $('endClose').classList.add('hide'); $('endGo').classList.remove('hide');
   if (!$('dlgEnd').classList.contains('hide')) return;
+  hideNag(); if (isTheater()) setTheater(false);
   endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
   $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
@@ -1740,8 +1748,37 @@ $('endGo').addEventListener('click', async () => {
   catch { toast('ลิงก์ยังใช้ไม่ได้', 3000); }
   $('endGo').disabled = false;
 });
-$('trialTag').addEventListener('click', () => { $('endGo').classList.add('hide'); $('endClose').classList.remove('hide'); $('dlgEnd').classList.remove('hide'); showSale(); }); // ซื้อก่อนหมดเวลาได้
-setInterval(() => { if (!S.expAt) return; showLeft(); if (Date.now() > S.expAt && !S.playing) showEnd(); }, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
+// ลิงก์ทดลอง: เตือนให้สั่งซื้อทุก 15 นาที (เหลือ 45 / 30 / 15) · กำลังร้องเต็มจออยู่ ไม่ขึ้นบังเพลง รอช่วงเปลี่ยนเพลง
+const NAG = [45, 30, 15], bigScreen = () => VIEW === 'tv' || isTheater();
+function nagTick() {
+  const ms = S.expAt - Date.now(); if (!S.trial || ms <= 0) { hideNag(); return; }
+  const at = NAG.filter(m => ms <= m * 60000).pop(); if (!at) return;
+  const id = S.adminKey.slice(0, 8) + ':' + at;
+  if (S.nagged === undefined) try { S.nagged = localStorage.getItem('kk.nag') || ''; } catch { S.nagged = ''; }
+  if (S.nagged === id) return;
+  if (bigScreen() && S.playing) return;
+  S.nagged = id; try { localStorage.setItem('kk.nag', id); } catch {}
+  showNag();
+}
+function showNag() {
+  clearTimeout(showNag.h);
+  if (!$('dlgEnd').classList.contains('hide')) return; // เปิดหน้าสั่งซื้ออยู่แล้ว
+  const tv = bigScreen();
+  $('nagT').textContent = 'ทดลองใช้เหลือ ' + leftTxt(S.expAt - Date.now()) + ' สั่งซื้อแล้วร้องต่อได้ด้วยลิงก์เดิม';
+  $('buyNag').classList.toggle('tv', tv); $('buyNag').classList.remove('hide');
+  if (tv) showNag.h = setTimeout(hideNag, 10000);
+}
+function hideNag() { clearTimeout(showNag.h); $('buyNag').classList.add('hide'); }
+const hideTvNag = () => { if (cfg.ann !== false && $('buyNag').classList.contains('tv')) hideNag(); };
+function openSale() { hideNag(); if (isTheater()) setTheater(false); $('endGo').classList.add('hide'); $('endClose').classList.remove('hide'); $('dlgEnd').classList.remove('hide'); showSale(); }
+$('nagX').addEventListener('click', hideNag);
+$('nagBuy').addEventListener('click', openSale);
+$('trialTag').addEventListener('click', openSale); // ซื้อก่อนหมดเวลาได้
+setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
+  if (Date.now() <= S.expAt) return;
+  if (S.playing && S.trial && Date.now() > S.expAt + 300000) { stopCurrent(); idle(); } // ทดลอง: ให้ร้องเพลงที่ค้างจนจบ แต่ไม่เกิน 5 นาที
+  if (!S.playing) showEnd();
+}, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
 const TOUR = [
@@ -1800,7 +1837,7 @@ function welcome() {
   if (S.terms && VIEW !== 'tv') { showTerms(true); return; }
   let seen = ''; try { seen = localStorage.getItem('kk.tour'); } catch {}
   if (S.owner || VIEW || seen) return;
-  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 2 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
+  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 1 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
   $('dlgHi').classList.remove('hide');
 }
 const hiDone = () => { try { localStorage.setItem('kk.tour', '1'); } catch {} $('dlgHi').classList.add('hide'); if (!$('dlg').classList.contains('hide')) $('bDone').click(); };
@@ -1861,10 +1898,11 @@ async function next() {
         return;
       }
       if (!it) { idle(); return; }
-      if (it.src === 'yt') { await announce(it); await playYt(it); return; }
+      S.playing = false; nagTick(); // เปลี่ยนเพลง: ถ้าถึงรอบเตือน ขึ้นตอนนี้
+      if (it.src === 'yt') { await announce(it); hideTvNag(); await playYt(it); return; }
       const song = findSong(it);
       if (!song || !song.ok) { toast((it.src === 'midi' && (cfg.midi === false || S.noMidi) ? 'ปิดเพลง MIDI อยู่ ข้ามเพลง ' + it.title : 'ไม่พบไฟล์ของเพลง ' + it.title + ' ข้ามไปเพลงถัดไป'), 4000); continue; }
-      await announce(it);
+      await announce(it); hideTvNag();
       await playSong(song, it); return;
     }
   } finally { S.busy = false; }
@@ -1878,7 +1916,7 @@ function announce(it) {
   $('anB').textContent = it.by && !isSelf(it.by) ? '🎤 ' + it.by : '';
   el.classList.remove('hide');
   return new Promise((res) => {
-    let n = 5; $('anN').textContent = n;
+    let n = $('buyNag').classList.contains('hide') ? 5 : 10; $('anN').textContent = n; // มีแจ้งเตือนสั่งซื้อ: ให้เวลาอ่านเพิ่ม
     const done = () => { clearInterval(t); el.classList.add('hide'); el.onclick = null; S.annSkip = null; res(); };
     const t = setInterval(() => { n--; $('anN').textContent = n; if (n <= 0) done(); }, 1000);
     el.onclick = done; S.annSkip = done;
@@ -2035,7 +2073,7 @@ $('fAdd').addEventListener('click', async () => {
   const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อก่อน'); return; }
   const dv = $('fDays').value, trial = dv === 't', days = trial ? 0 : dv === 'c' ? Math.floor(+$('fDaysC').value || 0) : +dv;
   if (dv === 'c' && days < 1) { toast('ใส่จำนวนวันก่อน'); return; }
-  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 2 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
+  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 1 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
   catch (e) { toast(e.message || String(e), 4000); }
 });
 $('fDays').addEventListener('change', () => $('fDaysC').classList.toggle('hide', $('fDays').value !== 'c'));

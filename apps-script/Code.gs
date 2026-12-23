@@ -131,7 +131,7 @@ function saveFriends_(f) { setProp_('FRIENDS', JSON.stringify(f)); }
 // ---------- ลิงก์ขาย (มีวันหมดอายุ): หมดอายุแล้วลบตัวเอง ไม่มีปุ่มค้นหา YouTube (วางลิงก์/เพลย์ลิสต์แทน ไม่ใช้โควตา) ----------
 const MEMBER_DAYS = 30;          // อายุลิงก์สมาชิก (วัน)
 // ลิงก์ทดลอง: tr = 1 ยังไม่เคยเปิด (เก็บไว้ให้เปิดได้ TRIAL_WAIT วัน), 2 = เริ่มนับเวลาแล้ว · ใช้ได้เหมือนลิงก์ขายทุกอย่าง
-const TRIAL_HOURS = 2, TRIAL_WAIT = 7;
+const TRIAL_HOURS = 1, TRIAL_WAIT = 7;
 /** เปิดลิงก์ทดลองครั้งแรก = เริ่มนับ TRIAL_HOURS ชั่วโมงตั้งแต่ตอนนี้ */
 function trialStart_(id) {
   return withLock_(function () {

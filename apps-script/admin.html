@@ -62,10 +62,10 @@
       <input id="name" type="text" maxlength="30" placeholder="เช่น ร้านป้าแดง">
       <label for="days">อายุลิงก์</label>
       <div class="row">
-        <select id="days"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 2 ชั่วโมง</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select>
+        <select id="days"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 1 ชั่วโมง</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select>
         <input id="daysC" class="hide" type="number" min="1" max="3650" placeholder="จำนวนวัน">
       </div>
-      <div class="msg hide" id="tHint">เริ่มนับ 2 ชั่วโมงเมื่อลูกค้าเปิดลิงก์ครั้งแรก (ต้องเปิดภายใน 7 วัน) หมดเวลาแล้วขึ้นหน้าขาย · ลูกค้าจ่ายเงินแล้วกด “เปลี่ยนเป็น 30 วัน” ใช้ลิงก์เดิมต่อได้เลย</div>
+      <div class="msg hide" id="tHint">เริ่มนับ 1 ชั่วโมงเมื่อลูกค้าเปิดลิงก์ครั้งแรก (ต้องเปิดภายใน 7 วัน) เตือนให้สั่งซื้อทุก 15 นาที หมดเวลาแล้วขึ้นหน้าขาย · ลูกค้าจ่ายเงินแล้วกด “เปลี่ยนเป็น 30 วัน” ใช้ลิงก์เดิมต่อได้เลย</div>
       <label class="chk"><input type="checkbox" id="lib"><span>เปิดคลังเพลง VCD/MPG ใน Drive<small>ไม่ติ๊ก = เล่นได้เฉพาะ YouTube · เครื่องลูกค้าไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive</small></span></label>
       <label class="chk"><input type="checkbox" id="midi" checked><span>ใช้เพลง MIDI ของตัวเองได้<small>ลูกค้าเลือกไฟล์จากเครื่องของเขาเอง ไฟล์ไม่ผ่านระบบของคุณ · เปลี่ยนภายหลังได้</small></span></label>
       <button class="pri" id="bAdd">สร้างลิงก์ใหม่</button>
@@ -266,7 +266,7 @@ $('bTerms').addEventListener('click', async () => { flash($('mShop'), TERMS_URL 
 const termsLine = () => TERMS_URL ? '\n\nข้อกำหนดการใช้งานและลิขสิทธิ์ (อ่านก่อนใช้)\n' + TERMS_URL : '';
 const lineText = (f) => lineText0(f) + termsLine();
 const lineText0 = (f) => f.trial
-  ? 'ลิงก์ทดลอง คาราOK ของ ' + f.name + ' ใช้ฟรี 2 ชั่วโมง (เริ่มนับเมื่อเปิดครั้งแรก)\n' + f.link
+  ? 'ลิงก์ทดลอง คาราOK ของ ' + f.name + ' ใช้ฟรี 1 ชั่วโมง (เริ่มนับเมื่อเปิดครั้งแรก)\n' + f.link
     + '\n\nวิธีใช้\n1. เปิดลิงก์ด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์ แล้วกด “เริ่มดูวิธีใช้”\n2. ' + (CAT && CAT.n ? 'พิมพ์ชื่อเพลงแล้วกด ▶ หรือวางลิงก์จาก YouTube' : 'วางลิงก์เพลงจาก YouTube แล้วกด “เพิ่ม”') + '\n3. กด “QR จองเพลง” ให้เพื่อนสแกน\n4. ต่อทีวี แล้วกด ⛶ เต็มจอ\n\nลิงก์นี้คุมห้องของคุณได้ อย่าส่งต่อ ให้เพื่อนใช้ QR แทน\nชอบแล้วทักกลับมาได้เลย ใช้ลิงก์เดิมต่อได้ทันที'
   : 'ลิงก์คาราโอเกะของ ' + f.name + '\n' + f.link;
 $('bAdd').addEventListener('click', async () => {

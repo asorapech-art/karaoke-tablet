@@ -420,6 +420,7 @@ function toggleKeys() { $('dlgKeys').classList.toggle('hide'); }
 function closeTop() {
   if (tourAt >= 0) { endTour(); return; }
   const open = [...document.querySelectorAll('.dlg:not(.hide)')];
+  if (S.expAt && Date.now() > S.expAt && !$('dlgEnd').classList.contains('hide')) return; // หมดเวลาแล้ว อยู่หน้าสั่งซื้อจนกว่าร้านจะเปิดห้อง
   if (open.length) { open[open.length - 1].classList.add('hide'); return; }
   if (isTheater()) setTheater(false);
 }
@@ -610,6 +611,7 @@ function showLeft() {
 function showEnd() {
   $('endClose').classList.add('hide'); $('endGo').classList.remove('hide');
   if (!$('dlgEnd').classList.contains('hide')) return;
+  hideNag(); if (isTheater()) setTheater(false);
   endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
   $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
@@ -629,8 +631,37 @@ $('endGo').addEventListener('click', async () => {
   catch { toast('ลิงก์ยังใช้ไม่ได้', 3000); }
   $('endGo').disabled = false;
 });
-$('trialTag').addEventListener('click', () => { $('endGo').classList.add('hide'); $('endClose').classList.remove('hide'); $('dlgEnd').classList.remove('hide'); showSale(); }); // ซื้อก่อนหมดเวลาได้
-setInterval(() => { if (!S.expAt) return; showLeft(); if (Date.now() > S.expAt && !S.playing) showEnd(); }, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
+// ลิงก์ทดลอง: เตือนให้สั่งซื้อทุก 15 นาที (เหลือ 45 / 30 / 15) · กำลังร้องเต็มจออยู่ ไม่ขึ้นบังเพลง รอช่วงเปลี่ยนเพลง
+const NAG = [45, 30, 15], bigScreen = () => VIEW === 'tv' || isTheater();
+function nagTick() {
+  const ms = S.expAt - Date.now(); if (!S.trial || ms <= 0) { hideNag(); return; }
+  const at = NAG.filter(m => ms <= m * 60000).pop(); if (!at) return;
+  const id = S.adminKey.slice(0, 8) + ':' + at;
+  if (S.nagged === undefined) try { S.nagged = localStorage.getItem('kk.nag') || ''; } catch { S.nagged = ''; }
+  if (S.nagged === id) return;
+  if (bigScreen() && S.playing) return;
+  S.nagged = id; try { localStorage.setItem('kk.nag', id); } catch {}
+  showNag();
+}
+function showNag() {
+  clearTimeout(showNag.h);
+  if (!$('dlgEnd').classList.contains('hide')) return; // เปิดหน้าสั่งซื้ออยู่แล้ว
+  const tv = bigScreen();
+  $('nagT').textContent = 'ทดลองใช้เหลือ ' + leftTxt(S.expAt - Date.now()) + ' สั่งซื้อแล้วร้องต่อได้ด้วยลิงก์เดิม';
+  $('buyNag').classList.toggle('tv', tv); $('buyNag').classList.remove('hide');
+  if (tv) showNag.h = setTimeout(hideNag, 10000);
+}
+function hideNag() { clearTimeout(showNag.h); $('buyNag').classList.add('hide'); }
+const hideTvNag = () => { if (cfg.ann !== false && $('buyNag').classList.contains('tv')) hideNag(); };
+function openSale() { hideNag(); if (isTheater()) setTheater(false); $('endGo').classList.add('hide'); $('endClose').classList.remove('hide'); $('dlgEnd').classList.remove('hide'); showSale(); }
+$('nagX').addEventListener('click', hideNag);
+$('nagBuy').addEventListener('click', openSale);
+$('trialTag').addEventListener('click', openSale); // ซื้อก่อนหมดเวลาได้
+setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
+  if (Date.now() <= S.expAt) return;
+  if (S.playing && S.trial && Date.now() > S.expAt + 300000) { stopCurrent(); idle(); } // ทดลอง: ให้ร้องเพลงที่ค้างจนจบ แต่ไม่เกิน 5 นาที
+  if (!S.playing) showEnd();
+}, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
 const TOUR = [
@@ -689,7 +720,7 @@ function welcome() {
   if (S.terms && VIEW !== 'tv') { showTerms(true); return; }
   let seen = ''; try { seen = localStorage.getItem('kk.tour'); } catch {}
   if (S.owner || VIEW || seen) return;
-  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 2 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
+  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 1 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
   $('dlgHi').classList.remove('hide');
 }
 const hiDone = () => { try { localStorage.setItem('kk.tour', '1'); } catch {} $('dlgHi').classList.add('hide'); if (!$('dlg').classList.contains('hide')) $('bDone').click(); };
@@ -750,10 +781,11 @@ async function next() {
         return;
       }
       if (!it) { idle(); return; }
-      if (it.src === 'yt') { await announce(it); await playYt(it); return; }
+      S.playing = false; nagTick(); // เปลี่ยนเพลง: ถ้าถึงรอบเตือน ขึ้นตอนนี้
+      if (it.src === 'yt') { await announce(it); hideTvNag(); await playYt(it); return; }
       const song = findSong(it);
       if (!song || !song.ok) { toast((it.src === 'midi' && (cfg.midi === false || S.noMidi) ? 'ปิดเพลง MIDI อยู่ ข้ามเพลง ' + it.title : 'ไม่พบไฟล์ของเพลง ' + it.title + ' ข้ามไปเพลงถัดไป'), 4000); continue; }
-      await announce(it);
+      await announce(it); hideTvNag();
       await playSong(song, it); return;
     }
   } finally { S.busy = false; }
@@ -767,7 +799,7 @@ function announce(it) {
   $('anB').textContent = it.by && !isSelf(it.by) ? '🎤 ' + it.by : '';
   el.classList.remove('hide');
   return new Promise((res) => {
-    let n = 5; $('anN').textContent = n;
+    let n = $('buyNag').classList.contains('hide') ? 5 : 10; $('anN').textContent = n; // มีแจ้งเตือนสั่งซื้อ: ให้เวลาอ่านเพิ่ม
     const done = () => { clearInterval(t); el.classList.add('hide'); el.onclick = null; S.annSkip = null; res(); };
     const t = setInterval(() => { n--; $('anN').textContent = n; if (n <= 0) done(); }, 1000);
     el.onclick = done; S.annSkip = done;
@@ -924,7 +956,7 @@ $('fAdd').addEventListener('click', async () => {
   const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อก่อน'); return; }
   const dv = $('fDays').value, trial = dv === 't', days = trial ? 0 : dv === 'c' ? Math.floor(+$('fDaysC').value || 0) : +dv;
   if (dv === 'c' && days < 1) { toast('ใส่จำนวนวันก่อน'); return; }
-  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 2 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
+  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 1 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
   catch (e) { toast(e.message || String(e), 4000); }
 });
 $('fDays').addEventListener('change', () => $('fDaysC').classList.toggle('hide', $('fDays').value !== 'c'));
