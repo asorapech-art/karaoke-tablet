@@ -35,6 +35,11 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/** ลิงก์ของแอปสำหรับส่งต่อ: ตัดชื่อโดเมนของบัญชีองค์กรออก (/a/macros/โรงเรียน/s/… หรือ /a/โรงเรียน/macros/s/…) ให้เหลือลิงก์กลางที่ทุกคนเปิดได้ */
+function appUrl_() {
+  return String(ScriptApp.getService().getUrl() || '').replace(/^(https:\/\/script\.google\.com)\/a\/(?:macros\/[^\/]+|[^\/]+\/macros)\/s\//, '$1/macros/s/');
+}
+
 /** ใช้ในหน้า index: <?!= include('core') ?> */
 function include(name) {
   return HtmlService.createHtmlOutputFromFile(name).getContent();
@@ -42,7 +47,7 @@ function include(name) {
 
 /** รันในตัวแก้ไขสคริปต์ (หลัง Deploy แล้ว) เพื่อดูลิงก์ */
 function showLinks() {
-  const url = ScriptApp.getService().getUrl();
+  const url = appUrl_();
   Logger.log('ลิงก์สำหรับจอหลัก (เก็บไว้เป็นความลับ):\n' + url + '?key=' + adminKey_());
   Logger.log('หน้าแอดมิน (สร้างลิงก์ขาย ต้องตั้งรหัสผ่านในหน้าตั้งค่าของจอหลักก่อน):\n' + url + '?admin');
   Logger.log('รหัสห้องปัจจุบัน: ' + roomPin_());
@@ -95,11 +100,11 @@ function setAdminPassword(key, pw) {
   if (pw.length < 6) throw new Error('รหัสผ่านต้องยาวอย่างน้อย 6 ตัว');
   const salt = Utilities.getUuid();
   setProp_('ADMIN_PW', salt + '$' + pwHash_(pw, salt));
-  return { link: ScriptApp.getService().getUrl() + '?admin' };
+  return { link: appUrl_() + '?admin' };
 }
 function adminInfo(key) {
   requireAdmin_(key);
-  return { link: ScriptApp.getService().getUrl() + '?admin', hasPw: !!getProp_('ADMIN_PW') };
+  return { link: appUrl_() + '?admin', hasPw: !!getProp_('ADMIN_PW') };
 }
 /** เข้าระบบหน้าแอดมิน → รหัสชั่วคราว (6 ชั่วโมง) ผิดเกิน 5 ครั้งล็อก 15 นาที */
 function adminLogin(pw) {
@@ -116,7 +121,7 @@ function adminLogin(pw) {
   cache.remove('ADM_BAD');
   const tok = 'S:' + Utilities.getUuid().replace(/-/g, '');
   cache.put('ADM_' + tok, '1', 21600);
-  return { token: tok, owner: ScriptApp.getService().getUrl() + '?key=' + adminKey_() };
+  return { token: tok, owner: appUrl_() + '?key=' + adminKey_() };
 }
 function adminLogout(tok) { if (tok) CacheService.getScriptCache().remove('ADM_' + tok); return true; }
 // ---------- ลิงก์เพื่อน: แต่ละคนได้ "ห้อง" ของตัวเอง (คิว รหัสห้อง QR แยกกัน) เล่นเพลงจากคลังเดียวกัน ----------
@@ -211,7 +216,7 @@ function friendList(key) {
   return friendList_();
 }
 function friendList_() {
-  const f = friends_(), exec = ScriptApp.getService().getUrl();
+  const f = friends_(), exec = appUrl_();
   return Object.keys(f).map(function (id) {
     const x = f[id];
     return { id: id, name: x.name, on: x.on !== false, created: x.created, link: exec + '?key=' + x.key,
@@ -352,7 +357,7 @@ function shopContact(key, v) {
     if (url !== undefined) setProp_('SHOP_URL', url);
     if (v.packs !== undefined) setProp_('SHOP_PACKS', String(v.packs).split('\n').map(function (s) { return s.trim().slice(0, 80); }).filter(String).slice(0, 8).join('\n'));
   }
-  const exec = ScriptApp.getService().getUrl();
+  const exec = appUrl_();
   return { contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', packs: getProp_('SHOP_PACKS') || '', pp: getProp_('SHOP_PP') || '', ppName: getProp_('SHOP_PPNAME') || '', mail: getProp_('SHOP_MAIL') || '', bad: packs_().filter(function (p) { return !p.ok; }).map(function (p) { return p.name; }), link: exec + '?terms', shop: exec + '?shop' };
 }
 
@@ -375,7 +380,7 @@ function pack_(name, amt) {
   return p;
 }
 function shopInfo() {
-  return { packs: packs_(), pay: !!getProp_('SHOP_PP'), payName: getProp_('SHOP_PPNAME') || '', contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', terms: ScriptApp.getService().getUrl() + '?terms' };
+  return { packs: packs_(), pay: !!getProp_('SHOP_PP'), payName: getProp_('SHOP_PPNAME') || '', contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', terms: appUrl_() + '?terms' };
 }
 /** slip = รหัสแนบสลิป (จาก QR บนจอที่แจ้งโอนไว้แล้ว) เปิดเป็นหน้าแนบสลิปอย่างเดียว */
 function shopPage_(slip) {
@@ -475,7 +480,7 @@ function orderNew(v) {
   if (bytes) try { slipSave_(o.sk, bytes); slip = true; } catch (e) { console.warn('เก็บสลิปไม่ได้: ' + e.message); } // แจ้งโอนสำเร็จแล้ว ให้แนบใหม่ในหน้าถัดไป
   o.sf = slip;
   try { orderMail_(o); } catch (e) { console.warn('ส่งอีเมลแจ้งโอนไม่ได้: ' + e.message); }
-  return { tok: o.tok, sk: o.sk, slip: slip, up: ScriptApp.getService().getUrl() + '?shop=' + o.sk };
+  return { tok: o.tok, sk: o.sk, slip: slip, up: appUrl_() + '?shop=' + o.sk };
 }
 function shopMail_() {
   const m = getProp_('SHOP_MAIL'); if (m) return m;
@@ -485,7 +490,7 @@ function orderMail_(o) {
   const to = shopMail_(); if (!to) return;
   const cache = CacheService.getScriptCache(), k = 'ORDM_' + o.id; if (cache.get(k)) return; cache.put(k, '1', 300); // แก้ข้อมูลซ้ำใน 5 นาที ไม่ส่งซ้ำ
   MailApp.sendEmail({ to: to, name: 'คาราOK', subject: 'คาราOK: แจ้งโอน ' + o.amt + ' บาท จาก ' + o.rn,
-    body: 'ห้อง: ' + o.rn + '\nแพ็กเกจ: ' + o.name + '\nยอด: ' + o.amt + ' บาท\nเวลาที่โอน: ' + o.at + '\nสลิป: ' + (o.sf ? 'แนบแล้ว ดูได้ในหน้าแอดมิน' : 'ยังไม่แนบ') + '\n\nเช็กเงินเข้าในแอปธนาคารก่อน แล้วกดอนุมัติในหน้าแอดมิน\n' + ScriptApp.getService().getUrl() + '?admin' });
+    body: 'ห้อง: ' + o.rn + '\nแพ็กเกจ: ' + o.name + '\nยอด: ' + o.amt + ' บาท\nเวลาที่โอน: ' + o.at + '\nสลิป: ' + (o.sf ? 'แนบแล้ว ดูได้ในหน้าแอดมิน' : 'ยังไม่แนบ') + '\n\nเช็กเงินเข้าในแอปธนาคารก่อน แล้วกดอนุมัติในหน้าแอดมิน\n' + appUrl_() + '?admin' });
 }
 /** ลูกค้าดูผลด้วยรหัสลับของตัวเอง */
 function orderCheck(tok) {
@@ -494,7 +499,7 @@ function orderCheck(tok) {
   if (!o) return { st: 'none' };
   if (o.st !== 'ok') return { st: o.st, slip: !!o.sf };
   const x = friends_()[o.room];
-  return x ? { st: 'ok', link: ScriptApp.getService().getUrl() + '?key=' + x.key } : { st: 'none' };
+  return x ? { st: 'ok', link: appUrl_() + '?key=' + x.key } : { st: 'none' };
 }
 /** แอดมิน: รายการรออนุมัติ และที่ตรวจแล้วล่าสุด */
 function orderList(key) { requireAdmin_(key); return orderList_(); }
@@ -695,7 +700,7 @@ function getDriveToken(key) {
 }
 function getUrls(key) {
   const p = requirePlayer_(key);
-  const exec = ScriptApp.getService().getUrl();
+  const exec = appUrl_();
   return { exec: exec, guest: exec + '?room=' + roomPinOf_(p.room), ctl: exec + '?ctl=' + key };
 }
 
