@@ -1854,7 +1854,13 @@ async function next() {
   try {
     stopCurrent();
     for (;;) {
-      const it = await Q.pop();
+      let it;
+      try { it = await Q.pop(); }
+      catch (e) { // หมดเวลาระหว่างเพลง: เพลงจบแล้วเข้าหน้าแจ้งหมดเวลา ไม่ค้างที่จอว่าง
+        const t = e.message || String(e); idle();
+        if ((S.expAt && Date.now() > S.expAt) || /ลิงก์นี้ใช้ไม่ได้แล้ว/.test(t)) showEnd(); else toast(t, 5000);
+        return;
+      }
       if (!it) { idle(); return; }
       if (it.src === 'yt') { await announce(it); await playYt(it); return; }
       const song = findSong(it);
@@ -2098,7 +2104,7 @@ function setNowInfo(song, sub) {
 function logPlayed(it, song) {
   if (!GAS || !S.adminKey) return;
   const x = it || {};
-  gs('logPlay', S.adminKey, { code: x.code || song.code, title: x.title || song.title, artist: x.artist || song.artist || '', by: x.by || '', src: x.src || songItem(song).src, vid: x.vid || '' }).catch(() => {});
+  gs('logPlay', S.adminKey, { code: x.code || song.code, title: x.title || song.title, artist: x.artist || (song && song.artist) || '', by: x.by || '', src: x.src || songItem(song).src, vid: x.vid || '' }).catch(() => {});
 }
 async function playSong(song, it) {
   S.cur = song; S.playing = true; $('bPlay').textContent = '⏸';
