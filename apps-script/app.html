@@ -660,7 +660,7 @@ $('trialTag').addEventListener('click', openSale); // ซื้อก่อน�
 setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
   if (Date.now() <= S.expAt) return;
   if (S.playing && S.trial && Date.now() > S.expAt + 300000) { stopCurrent(); idle(); } // ทดลอง: ให้ร้องเพลงที่ค้างจนจบ แต่ไม่เกิน 5 นาที
-  if (!S.playing) showEnd();
+  if (!S.playing && !S.busy) showEnd(); // busy = กำลังขึ้นเพลงถัดไป
 }, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
