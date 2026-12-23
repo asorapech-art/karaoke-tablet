@@ -35,9 +35,12 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/** ลิงก์ของแอปสำหรับส่งต่อ: ตัดชื่อโดเมนของบัญชีองค์กรออก (/a/macros/โรงเรียน/s/… หรือ /a/โรงเรียน/macros/s/…) ให้เหลือลิงก์กลางที่ทุกคนเปิดได้ */
+/** ลิงก์จริงที่ลูกค้าเปิด (Deploy ตัวเดียวกันทุกครั้งที่อัปเดต) ใช้เมื่อ Google คืนลิงก์ทดสอบ /dev มาให้ ซึ่งเปิดได้เฉพาะเจ้าของ */
+const LIVE_URL = 'https://script.google.com/macros/s/AKfycbx26zjOh5wE0w87snn8EhJuvmM3jPlmL8XBN4qNJNMwnucfWXuu1TJWW4ftKZEaTZog/exec';
+/** ลิงก์ของแอปสำหรับส่งต่อ: ต้องเป็น /exec เสมอ และตัดชื่อโดเมนของบัญชีองค์กรออก (/a/macros/โรงเรียน/s/… หรือ /a/โรงเรียน/macros/s/…) ให้เหลือลิงก์กลางที่ทุกคนเปิดได้ */
 function appUrl_() {
-  return String(ScriptApp.getService().getUrl() || '').replace(/^(https:\/\/script\.google\.com)\/a\/(?:macros\/[^\/]+|[^\/]+\/macros)\/s\//, '$1/macros/s/');
+  const u = String(ScriptApp.getService().getUrl() || '').replace(/^(https:\/\/script\.google\.com)\/a\/(?:macros\/[^\/]+|[^\/]+\/macros)\/s\//, '$1/macros/s/');
+  return /\/exec$/.test(u) ? u : LIVE_URL;
 }
 
 /** ใช้ในหน้า index: <?!= include('core') ?> */
