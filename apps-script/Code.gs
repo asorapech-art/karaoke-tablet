@@ -147,18 +147,20 @@ function trialStart_(id) {
 /** ลิงก์นี้เปิดคลังเพลงใน Drive ได้ไหม (ลิงก์เก่า: เพื่อน = ได้, สมาชิก = ไม่ได้) */
 function midiOf_(x) { return x.midi !== false; } // ใช้เพลง MIDI ในเครื่องตัวเองได้ไหม (ลิงก์เก่า = ได้)
 function libOf_(x) { return x.lib !== undefined ? !!x.lib : !x.paid; }
+function mlibOf_(x) { return !!x.mlib && !!midiLib_().x; } // เปิดคลัง MIDI ใน Drive ของเจ้าของ (ต้องติ๊กเอง ลิงก์เก่า = ไม่ได้)
 function alive_(x) { return x.on !== false && !(x.exp && Date.now() >= x.exp); }
-/** ถึงเวลาลบทิ้งหรือยัง: ลิงก์ทดลองที่หมดเวลาเก็บไว้อีก 3 วัน (เปิดไม่ได้ แต่กด “เปลี่ยนเป็น 30 วัน” ให้ใช้ลิงก์เดิมต่อได้) */
-function expired_(x) { return !!(x.exp && Date.now() >= x.exp + (x.tr === 2 ? 3 * 86400000 : 0)); }
+/** ถึงเวลาลบทิ้งหรือยัง: ลิงก์ที่หมดเวลาเปิดไม่ได้ แต่เก็บไว้อีก 3 วัน (ทดลอง) หรือ 7 วัน (ลิงก์ขาย) ให้เจ้าของต่ออายุลิงก์เดิมได้ */
+function expired_(x) { return !!(x.exp && Date.now() >= x.exp + (x.tr === 2 ? 3 : x.tr ? 0 : 7) * 86400000); }
 /** ลบลิงก์ที่หมดอายุ พร้อมคิวของห้องนั้น (ทำลายตัวเอง) */
-function purgeExpired_() {
-  const f = friends_(); const dead = Object.keys(f).filter(function (id) { return expired_(f[id]); });
+function purgeExpired_(now) { // now = ลบทันทีไม่รอช่วงต่ออายุ (ใช้ตอนลิงก์เต็ม)
+  const gone = function (x) { return expired_(x) || !!(now && x.exp && Date.now() >= x.exp); };
+  const f = friends_(); const dead = Object.keys(f).filter(function (id) { return gone(f[id]); });
   if (!dead.length) return;
   const hold = {}; orders_().forEach(function (o) { if (o.st === 'wait' && o.room) hold[o.room] = 1; }); // แจ้งโอนแล้วรออนุมัติ อย่าเพิ่งลบห้อง
   withLock_(function () {
     const g = friends_();
     dead.forEach(function (id) {
-      if (!g[id] || !expired_(g[id]) || hold[id]) return;
+      if (!g[id] || !gone(g[id]) || hold[id]) return;
       delete g[id];
       try { PROPS.deleteProperty('KQ_' + id); CacheService.getScriptCache().remove('KQ_' + id); delProp_(lockKey_(id)); } catch (e) { }
     });
@@ -175,9 +177,9 @@ function purgeExpired_() {
 /** รหัสเครื่องเล่น (ลิงก์ ?key=) → { room, owner, name } หรือ null */
 function player_(key) {
   if (!key) return null;
-  if (key === adminKey_()) return { room: 'main', owner: true, lib: true, midi: true, name: '' };
+  if (key === adminKey_()) return { room: 'main', owner: true, lib: true, midi: true, own: true, mlib: true, name: '' };
   const f = friends_();
-  for (const id in f) if (f[id].key === key && alive_(f[id])) return { room: id, owner: false, name: f[id].name, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]), exp: f[id].exp || 0, tr: f[id].tr || 0 };
+  for (const id in f) if (f[id].key === key && alive_(f[id])) return { room: id, owner: false, name: f[id].name, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]) || mlibOf_(f[id]), own: midiOf_(f[id]), mlib: mlibOf_(f[id]), exp: f[id].exp || 0, tr: f[id].tr || 0 };
   return null;
 }
 function requirePlayer_(key) {
@@ -199,7 +201,7 @@ function requireRoom_(cred) {
     const pin = String(cred.pin);
     if (pin === roomPin_()) return { role: 'guest', room: 'main', owner: false, lib: true, midi: true };
     const f = friends_();
-    for (const id in f) if (alive_(f[id]) && String(f[id].pin) === pin) return { role: 'guest', room: id, owner: false, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]) };
+    for (const id in f) if (alive_(f[id]) && String(f[id].pin) === pin) return { role: 'guest', room: id, owner: false, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]) || mlibOf_(f[id]) };
   }
   const g = friends_(); // ห้องที่หมดเวลา: บอกแค่ว่าหมดเวลา ไม่ส่งข้อมูลห้องออกไป
   for (const id in g) if (g[id].on !== false && !alive_(g[id]) && (cred.key ? g[id].key === cred.key : cred.pin && String(g[id].pin) === String(cred.pin))) throw new Error('ห้องนี้หมดเวลาแล้ว จองเพลงเพิ่มไม่ได้ ถามเจ้าของห้องได้เลย');
@@ -223,7 +225,7 @@ function friendList_() {
   return Object.keys(f).map(function (id) {
     const x = f[id];
     return { id: id, name: x.name, on: x.on !== false, created: x.created, link: exec + '?key=' + x.key,
-      paid: !!x.exp, lib: libOf_(x), midi: midiOf_(x), exp: x.exp || 0, trial: x.tr || 0, tm: x.tm && x.tm.v === TERMS_VER ? x.tm.t : 0, days: x.exp ? Math.max(0, Math.ceil((x.exp - Date.now()) / 86400000)) : 0 };
+      paid: !!x.exp, lib: libOf_(x), midi: midiOf_(x), mlib: !!x.mlib, exp: x.exp || 0, trial: x.tr || 0, tm: x.tm && x.tm.v === TERMS_VER ? x.tm.t : 0, days: x.exp ? Math.max(0, Math.ceil((x.exp - Date.now()) / 86400000)) : 0 };
   }).sort(function (a, b) { return a.created - b.created; });
 }
 /**
@@ -237,6 +239,7 @@ function friendAdd(key, name, opt) {
   name = String(name || '').trim().slice(0, 30);
   if (!name) throw new Error('ใส่ชื่อก่อน');
   purgeExpired_();
+  if (Object.keys(friends_()).length >= 30) purgeExpired_(true);
   return withLock_(function () {
     const f = friends_();
     if (Object.keys(f).length >= 30) throw new Error('มีลิงก์ที่ยังใช้งานครบ 30 ลิงก์แล้ว ลบลิงก์ที่ไม่ใช้ก่อน (ลิงก์ที่หมดอายุจะถูกลบเอง)');
@@ -244,6 +247,7 @@ function friendAdd(key, name, opt) {
     f[id] = { name: name, key: Utilities.getUuid().replace(/-/g, ''), pin: newFriendPin_(), on: true, created: Date.now() };
     f[id].lib = !!opt.lib;
     f[id].midi = opt.midi !== false;
+    if (opt.mlib) f[id].mlib = true;
     if (opt.trial) { f[id].tr = 1; f[id].exp = Date.now() + TRIAL_WAIT * 86400000; }
     else if (days) f[id].exp = Date.now() + days * 86400000;
     saveFriends_(f);
@@ -259,7 +263,10 @@ function friendSet(key, id, on) {
     return friendList_();
   });
 }
-/** เปลี่ยนสิทธิ์ของลิงก์ที่สร้างไปแล้ว: opt = { midi: ใช้เพลง MIDI ของตัวเองได้, lib: เปิดคลังเพลงใน Drive, buy: จำนวนวัน = เปลี่ยนลิงก์ทดลองเป็นลิงก์จริง (ลิงก์เดิม คิวเดิม) } */
+/**
+ * แก้ลิงก์ที่สร้างไปแล้ว (ลิงก์ คิว และ QR ของลูกค้าไม่เปลี่ยน) ส่งมาเฉพาะที่จะแก้
+ * opt = { name, exp: เวลาหมดอายุ (มิลลิวินาที, 0 = ไม่หมดอายุ), lib: คลัง VCD ใน Drive, mlib: คลัง MIDI ใน Drive, midi: MIDI ของลูกค้าเอง, buy: เปลี่ยนลิงก์ทดลองเป็นกี่วัน }
+ */
 function friendOpt(key, id, opt) {
   requireAdmin_(key);
   opt = opt || {};
@@ -267,6 +274,19 @@ function friendOpt(key, id, opt) {
     const f = friends_(); if (!f[id]) throw new Error('ไม่พบลิงก์นี้');
     if (opt.midi !== undefined) f[id].midi = !!opt.midi;
     if (opt.lib !== undefined) f[id].lib = !!opt.lib;
+    if (opt.mlib !== undefined) { if (opt.mlib) f[id].mlib = true; else delete f[id].mlib; }
+    if (opt.name !== undefined) {
+      const name = String(opt.name || '').trim().slice(0, 30);
+      if (!name) throw new Error('ใส่ชื่อก่อน');
+      f[id].name = name;
+    }
+    if (opt.exp !== undefined) {
+      const t = Math.floor(+opt.exp || 0);
+      if (t && t <= Date.now()) throw new Error('วันหมดอายุต้องเป็นวันนี้หรือวันข้างหน้า');
+      if (f[id].lib === undefined) f[id].lib = libOf_(f[id]);
+      delete f[id].tr; // กำหนดวันเอง = ไม่ใช่ลิงก์ทดลองแล้ว
+      if (t) f[id].exp = Math.min(t, Date.now() + 3650 * 86400000); else delete f[id].exp;
+    }
     if (opt.buy && f[id].tr) { delete f[id].tr; f[id].exp = Date.now() + Math.max(1, Math.min(3650, Math.floor(+opt.buy || 0))) * 86400000; }
     saveFriends_(f);
     const st = loadQ_(id); saveQ_(st); // ให้ทุกจอของห้องเห็นการเปลี่ยนทันที
@@ -289,7 +309,10 @@ function friendDel(key, id) {
  */
 function fileOf_(p, id) {
   id = String(id || '');
+  const m = MIDI_IDS.indexOf(id) < 0 ? null : midiLib_()[id.slice(6)];
+  if (m && p.mlib) return m.id;
   if (p.owner) return id;
+  if (MIDI_IDS.indexOf(id) >= 0) throw new Error('ลิงก์นี้ไม่ได้เปิดคลัง MIDI');
   if (!p.lib) throw new Error('ลิงก์นี้เล่นได้เฉพาะเพลงจาก YouTube');
   if (id.charAt(0) !== '@') throw new Error('ไฟล์นี้ไม่ได้อยู่ในคลังเพลง');
   const code = id.slice(1), cache = CacheService.getScriptCache(), ck = 'FID_' + Utilities.base64EncodeWebSafe(code);
@@ -597,7 +620,7 @@ function getLibrary(key) {
   if (p.owner) songs = songsWithFiles_();
   else if (p.lib) songs = songsWithFiles_().map(function (r) { r = r.slice(); r[5] = r[5] ? '@' + norm_(r[0]) : ''; return r; }); // ไม่ส่ง file ID ออกไป
   return { songs: songs, folder: p.owner ? (getProp_('VIDEO_FOLDER') || DEFAULT_FOLDER) : '', mapped: !!loadMap_(), vocals: p.lib ? vocals : {},
-    role: p.owner ? 'owner' : 'friend', name: p.name, paid: !!p.paid, lib: !!p.lib, midi: !!p.midi, exp: p.exp || 0, lockOn: !!getProp_(lockKey_(p.room)),
+    role: p.owner ? 'owner' : 'friend', name: p.name, paid: !!p.paid, lib: !!p.lib, midi: !!p.midi, own: !!p.own, mlib: midiPub_(p), exp: p.exp || 0, lockOn: !!getProp_(lockKey_(p.room)),
     terms: !p.owner && ((friends_()[p.room] || {}).tm || {}).v !== TERMS_VER };
 }
 function songsWithFiles_() {
@@ -702,6 +725,55 @@ function getFileMeta(key, id) {
   id = fileOf_(requirePlayer_(key), id);
   const f = DriveApp.getFileById(id);
   return { name: f.getName(), size: f.getSize(), mime: f.getMimeType() };
+}
+// ---------------- คลัง MIDI และ SoundFont ใน Drive ----------------
+// เจ้าของกด “นำเข้าจาก Drive” ที่จอหลักครั้งเดียว: จอหลักอ่านชื่อเพลงใน .zip ทำเป็นสารบัญ แล้วเก็บเป็นไฟล์เล็กใน Drive (คาราโอเกะ_midi.idx)
+// จอหลักทุกเครื่องโหลดแค่สารบัญ แล้วดึงทีละเพลงจาก .zip ตอนเล่น · เครื่องลูกค้าเห็นแค่ชื่อแทน @midi: ไม่เห็น ID ไฟล์จริง
+const MIDI_IDS = ['@midi:z', '@midi:x', '@midi:f']; // .zip, สารบัญ, SoundFont
+const DEFAULT_MIDI = 'https://drive.google.com/file/d/1bNPrX74YPofhVJxq28hz1eNSxd5vadOB/view';
+const DEFAULT_SF = 'https://drive.google.com/file/d/15MXjzwbZrZ1ZzAvoXcqcVOOCkVkuGAcu/view';
+/** { v: รุ่น, n: จำนวนเพลง, z/x/f: { id, s: ขนาด, n: ชื่อไฟล์ } } */
+function midiLib_() { try { return JSON.parse(getProp_('MIDILIB') || '{}'); } catch (e) { return {}; } }
+/** ข้อมูลที่จอหลักใช้โหลดคลัง: ID และชื่อไฟล์ส่งให้เครื่องเจ้าของเท่านั้น */
+function midiPub_(p) {
+  const m = midiLib_(); if (!p.mlib) return null;
+  const f = function (x) { return !x ? null : p.owner ? { s: x.s, n: x.n || '', i: x.id } : { s: x.s }; };
+  return { v: m.v || 0, n: m.n || 0, z: f(m.z), x: f(m.x), f: f(m.f) };
+}
+function midiMeta(key) { return midiPub_(requirePlayer_(key)); }
+/** เจ้าของ: สถานะคลังและลิงก์ที่ใช้อยู่ */
+function midiInfo(key) {
+  requireAdmin_(key);
+  const m = midiLib_(), u = function (x, d) { return x ? 'https://drive.google.com/file/d/' + x.id + '/view' : d; };
+  return { n: m.x ? m.n || 0 : 0, v: m.v || 0, zip: u(m.z, DEFAULT_MIDI), sf: u(m.f, DEFAULT_SF), zipN: m.z ? m.z.n : '', sfN: m.f ? m.f.n : '', sfS: m.f ? m.f.s : 0 };
+}
+/** เจ้าของ: ตรวจลิงก์ไฟล์ใน Drive ก่อนนำเข้า → { id, name, size } */
+function midiCheck(key, url, kind) {
+  requireAdmin_(key);
+  const id = fileId_(url); if (!id) throw new Error('ลิงก์ไฟล์ไม่ถูกต้อง');
+  let f; try { f = DriveApp.getFileById(id); f = { id: id, name: f.getName(), size: f.getSize() }; } catch (e) { throw new Error('เปิดไฟล์ใน Drive ไม่ได้ ตรวจว่าลิงก์เป็นของบัญชีที่ติดตั้งแอป'); }
+  if (!(kind === 'sf' ? /\.(sf2|sf3|dls)$/i : /\.zip$/i).test(f.name)) throw new Error('“' + f.name + '” ไม่ใช่ไฟล์ ' + (kind === 'sf' ? '.sf2' : '.zip'));
+  return f;
+}
+/** เจ้าของ: บันทึก SoundFont หรือคลังเพลง (b64 = สารบัญที่จอหลักทำไว้) */
+function midiSave(key, o) {
+  requireAdmin_(key);
+  o = o || {};
+  const c = o.url ? midiCheck(key, o.url, o.kind) : null;
+  let x = null;
+  if (o.kind === 'zip') {
+    if (!c || !o.b64 || !(o.n > 0)) throw new Error('ไม่มีสารบัญเพลง');
+    const bytes = Utilities.base64Decode(o.b64);
+    x = { id: DriveApp.createFile(Utilities.newBlob(bytes, 'application/octet-stream', 'คาราโอเกะ_midi.idx')).getId(), s: bytes.length };
+  }
+  return withLock_(function () {
+    const m = midiLib_(), old = m.x;
+    if (o.kind === 'zip') { m.z = { id: c.id, s: c.size, n: c.name.slice(0, 80) }; m.x = x; m.n = Math.floor(o.n); m.v = Date.now(); }
+    else if (o.kind === 'sf') m.f = c ? { id: c.id, s: c.size, n: c.name.slice(0, 80) } : undefined;
+    setProp_('MIDILIB', JSON.stringify(m));
+    if (x && old && old.id !== x.id) try { DriveApp.getFileById(old.id).setTrashed(true); } catch (e) { }
+    return midiInfo(key);
+  });
 }
 function readRange(id, start, len, key) {
   id = fileOf_(requirePlayer_(key), id);
@@ -871,7 +943,7 @@ function qAddMany(cred, items, by, dev) {
           artist: String(it.artist || '').slice(0, 120), dur: String(it.dur || '').slice(0, 10), by: who });
         if (+it.start > 0) st.queue[st.queue.length - 1].start = Math.min(900, Math.round(+it.start));
       } else {
-        const midi = it.src === 'midi'; // เพลง MIDI อยู่ในเครื่องเล่น ไม่ได้มาจากคลังใน Drive ทุกห้องจองได้
+        const midi = it.src === 'midi'; // เพลง MIDI ใช้สิทธิ์ MIDI ไม่ใช่สิทธิ์คลัง VCD
         if (midi ? !r.midi : !r.lib) { skipped++; return; }
         const code = String(it.code || '').slice(0, 40);
         if (!code || st.queue.some(function (x) { return !x.vid && x.code === code; })) { skipped++; return; }
@@ -1096,9 +1168,9 @@ function withLock_(fn) {
 function publicState_(st, role) {
   const fr = st.room !== 'main' ? friends_()[st.room] : null;
   const cat = catMeta_();
-  const noSearch = !!(fr && fr.exp), noLib = !!(fr && !libOf_(fr)), noMidi = !!(fr && !midiOf_(fr));
+  const noSearch = !!(fr && fr.exp), noLib = !!(fr && !libOf_(fr)), noMidi = !!(fr && !midiOf_(fr) && !mlibOf_(fr));
   const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [], role: role,
-    yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib, noMidi: noMidi, cfg: st.cfg || null, cat: cat.n || 0, catV: cat.v || 0,
+    yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib, noMidi: noMidi, noOwn: !!(fr && !midiOf_(fr)), mlib: !fr || mlibOf_(fr) ? midiLib_().v || 0 : 0, cfg: st.cfg || null, cat: cat.n || 0, catV: cat.v || 0,
     trial: !!(fr && fr.tr), left: fr && fr.exp ? fr.exp - Date.now() : 0 };
   if (role === 'admin') s.pin = st.pin;
   return s;
@@ -1156,7 +1228,7 @@ function qAdd(cred, item) {
   const yt = item.src === 'yt';
   const vid = yt ? String(item.vid || '').replace(/[^\w-]/g, '').slice(0, 20) : '';
   if (yt && vid.length !== 11) throw new Error('ลิงก์ YouTube ไม่ถูกต้อง');
-  const midi = item.src === 'midi'; // เพลง MIDI ในเครื่องเล่นของห้อง (ไม่ใช่คลังใน Drive)
+  const midi = item.src === 'midi'; // เพลง MIDI ของห้อง (ในเครื่อง หรือคลัง MIDI ใน Drive)
   if (midi && !r.midi) throw new Error('ห้องนี้ไม่ได้เปิดใช้เพลง MIDI');
   if (!yt && !midi && !r.lib) throw new Error('ลิงก์นี้จองได้เฉพาะเพลงจาก YouTube');
   return withLock_(function () {

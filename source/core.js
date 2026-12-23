@@ -638,5 +638,43 @@ function pickEntry(list, hint) {
   return list.find(e => e.name.toLowerCase().replace(/\.[^.\/]+$/, '').endsWith(h)) || list[0];
 }
 
-const KaraokeCore = { packFiles, prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
+// ---------- สารบัญย่อของคลัง MIDI ใน Drive ----------
+// บีบสารบัญ .zip กับชื่อเพลงไว้ในไฟล์เล็กไฟล์เดียว จอหลักจึงไม่ต้องอ่านสารบัญเต็ม (20+ MB) และไม่ต้องไล่อ่านชื่อเพลงเอง
+// 1 บรรทัด = 1 เพลง: รหัส, ชื่อ, นักร้อง, คีย์, ตำแหน่งไฟล์ (m/l/c/e + ตำแหน่ง.ขนาด.ความยาวหัว เป็นเลขฐาน 36, s = ไม่บีบอัด)
+const MIDX_HEAD = 'KKMIDI1', MIDX_KIND = { m: 'mid', l: 'lyr', c: 'cur', e: 'emk' };
+async function packMidiIndex(idx, songs) {
+  const out = [MIDX_HEAD], cell = x => String(x || '').replace(/[\t\r\n]+/g, ' ');
+  for (const s of songs) {
+    const g = idx.byStem.get(s.stem); if (!g) continue;
+    const mid = pickEntry(g.mid || g.kar, s.pathHint), pos = [];
+    for (const [k, e] of mid ? [['m', mid], ['l', pickEntry(g.lyr, s.pathHint)], ['c', pickEntry(g.cur, s.pathHint)]] : [['e', pickEntry(g.emk, s.pathHint)]])
+      if (e && !e.enc) pos.push(k + e.off.toString(36) + '.' + e.comp.toString(36) + '.' + (e.nl + e.el).toString(36) + (e.method ? '' : 's'));
+    if (!pos.length || !/^[me]/.test(pos[0])) continue;
+    out.push([cell(s.stem), s.title === s.stem ? '' : cell(s.title), cell(s.artist), cell(s.key), pos.join(' ')].join('\t'));
+  }
+  const z = new Blob([out.join('\n')]).stream().pipeThrough(new CompressionStream('gzip'));
+  return { u8: new Uint8Array(await new Response(z).arrayBuffer()), n: out.length - 1 };
+}
+async function openMidiIndex(u8, src) {
+  const text = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const lines = text.split('\n'); if (lines[0] !== MIDX_HEAD) throw new Error('สารบัญเพลง MIDI เสีย');
+  const pos = new Map(), songs = [], EMK = ['emk'], NCN = ['mid', 'lyr', 'cur'], MID = ['mid'];
+  for (let i = 1; i < lines.length; i++) {
+    const [stem, title, artist, key, p] = lines[i].split('\t'); if (!p) continue;
+    pos.set(stem, p);
+    songs.push({ code: stem, title: title || stem, artist, key, type: '', tempo: '', lyric: '', stem, pathHint: '', has: p[0] === 'e' ? EMK : p.includes(' l') ? NCN : MID });
+  }
+  const get = stem => {
+    const p = pos.get(stem); if (!p) return undefined;
+    const g = {};
+    for (const x of p.split(' ')) {
+      const [o, c, h] = x.slice(1).split('.'), raw = h.endsWith('s'), k = MIDX_KIND[x[0]];
+      g[k] = [{ name: stem + '.' + k, off: parseInt(o, 36), comp: parseInt(c, 36), nl: parseInt(raw ? h.slice(0, -1) : h, 36), el: 0, method: raw ? 0 : 8, enc: false }];
+    }
+    return g;
+  };
+  return { zip: { src, entries: [] }, idx: { byStem: { get, size: pos.size }, dbf: null, sf2: [], videos: [] }, songs };
+}
+
+const KaraokeCore = { packMidiIndex, openMidiIndex, packFiles, prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
 if (typeof module !== 'undefined') module.exports = KaraokeCore; else globalThis.KaraokeCore = KaraokeCore;

@@ -68,6 +68,7 @@
       </div>
       <div class="msg hide" id="tHint">เริ่มนับ 1 ชั่วโมงเมื่อลูกค้าเปิดลิงก์ครั้งแรก (ต้องเปิดภายใน 7 วัน) เตือนให้สั่งซื้อทุก 15 นาที หมดเวลาแล้วขึ้นหน้าขาย · ลูกค้าจ่ายเงินแล้วกด “เปลี่ยนเป็น 30 วัน” ใช้ลิงก์เดิมต่อได้เลย</div>
       <label class="chk"><input type="checkbox" id="lib"><span>เปิดคลังเพลง VCD/MPG ใน Drive<small>ไม่ติ๊ก = เล่นได้เฉพาะ YouTube · เครื่องลูกค้าไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive</small></span></label>
+      <label class="chk"><input type="checkbox" id="mlib"><span>เปิดคลังเพลง MIDI ใน Drive<small id="mlibNote">ลูกค้าค้นและเล่นเพลง MIDI ที่คุณนำเข้าไว้ได้ · ไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive</small></span></label>
       <label class="chk"><input type="checkbox" id="midi" checked><span>ใช้เพลง MIDI ของตัวเองได้<small>ลูกค้าเลือกไฟล์จากเครื่องของเขาเอง ไฟล์ไม่ผ่านระบบของคุณ · เปลี่ยนภายหลังได้</small></span></label>
       <button class="pri" id="bAdd">สร้างลิงก์ใหม่</button>
       <div class="msg" id="mAdd"></div>
@@ -148,20 +149,31 @@ async function call(fn, ...a) {
   catch (e) { const t = errText(e); if (/หมดเวลา|รหัสผู้ดูแล/.test(t)) logout('หมดเวลาเข้าระบบ เข้าใหม่อีกครั้ง'); throw new Error(t); }
 }
 const leftTxt = (t) => { const m = Math.max(1, Math.ceil((t - Date.now()) / 60000)); return m > 120 ? Math.ceil(m / 60) + ' ชั่วโมง' : m + ' นาที'; };
+let EDIT = '';
+const ymd = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function editForm(f) {
+  const chk = (id, on, t) => `<label class="chk"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span>${t}</span></label>`, day = f.trial || !f.exp ? '' : ymd(f.exp);
+  return `<div class="card" style="margin-top:10px"><label for="eName">ชื่อลูกค้า</label><input id="eName" type="text" maxlength="30" value="${esc(f.name)}">
+    <label for="eExp">ใช้ได้ถึงวันที่</label><div class="row"><input id="eExp" type="date" value="${day}" data-was="${day}"><button data-p="1">+30 วัน</button></div>
+    <div class="msg">${f.trial ? 'ลิงก์ทดลอง: ใส่วันที่ = เปลี่ยนเป็นลิงก์เต็ม เว้นว่าง = ทดลองต่อตามเดิม' : 'เว้นว่าง = ไม่หมดอายุ'}</div>
+    ${chk('eLib', f.lib, 'เปิดคลังเพลง VCD/MPG ใน Drive')}${chk('eMlib', f.mlib, 'เปิดคลังเพลง MIDI ใน Drive')}${chk('eMidi', f.midi, 'ใช้เพลง MIDI ของตัวเองได้')}
+    <div class="acts" style="margin-top:12px"><button class="buy" data-s="1">บันทึก</button><button data-x="1">ยกเลิก</button></div><div class="msg er" id="eMsg"></div></div>`;
+}
 function render(list) {
   LIST = list;
   const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
   const life = (f) => f.trial === 1 ? 'ทดลอง · ยังไม่เปิดใช้ (เปิดได้ถึง ' + dt(f.exp) + ')' : f.trial && f.exp < Date.now() ? 'ทดลอง · หมดเวลาแล้ว (ลบเองใน 3 วัน)' : f.trial ? 'ทดลอง · เหลือ ' + leftTxt(f.exp)
-    : f.exp ? `เหลือ ${f.days} วัน · ถึง ${dt(f.exp)}` : 'ไม่หมดอายุ';
+    : f.exp && f.exp < Date.now() ? `<span class="er">หมดอายุแล้ว ${dt(f.exp)}</span> กด “แก้ไข” เพื่อต่ออายุ (ลบเองใน 7 วัน)` : f.exp ? `เหลือ ${f.days} วัน · ถึง ${dt(f.exp)}` : 'ไม่หมดอายุ';
   $('list').innerHTML = list.length ? list.slice().reverse().map((f) => {
     const i = list.indexOf(f);
     return `<div class="item${f.on ? '' : ' off'}${f.id === NEW ? ' new' : ''}"><b>${esc(f.name)}</b>
-      <div class="meta">${life(f)} · ${f.lib ? 'เปิดคลังเพลง + YouTube' : 'YouTube'}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}<br>${f.tm ? '<span class="ok">รับทราบข้อกำหนดแล้ว ' + dt(f.tm) + '</span>' : 'ยังไม่กดรับทราบข้อกำหนด'}</div>
+      <div class="meta">${life(f)} · YouTube${f.lib ? ' + คลัง VCD' : ''}${f.mlib ? ' + คลัง MIDI' : ''}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}<br>${f.tm ? '<span class="ok">รับทราบข้อกำหนดแล้ว ' + dt(f.tm) + '</span>' : 'ยังไม่กดรับทราบข้อกำหนด'}</div>
       <div class="link">${esc(f.link)}</div>
-      <div class="acts">${f.trial ? `<button class="buy" data-b="${i}">เปลี่ยนเป็น 30 วัน</button>` : ''}<button data-c="${i}">คัดลอก</button><button data-l="${i}">ส่งทาง LINE</button><button data-t="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-m="${i}">MIDI: ${f.midi ? 'เปิด' : 'ปิด'}</button><button data-d="${i}">ลบ</button></div></div>`;
+      <div class="acts">${f.trial ? `<button class="buy" data-b="${i}">เปลี่ยนเป็น 30 วัน</button>` : ''}<button data-c="${i}">คัดลอก</button><button data-l="${i}">ส่งทาง LINE</button><button data-t="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-e="${i}">แก้ไข</button><button data-d="${i}">ลบ</button></div>${EDIT === f.id ? editForm(f) : ''}</div>`;
   }).join('') : '<div class="msg">ยังไม่มีลิงก์</div>';
 }
 async function load() {
+  call('midiInfo').then((m) => { if (!m.n) $('mlibNote').innerHTML = '<span class="er">ยังไม่ได้นำเข้า</span> เปิดลิงก์ของคุณ → ตั้งค่า → เพลง MIDI → “นำเข้าจาก Drive” ก่อน'; else $('mlibNote').textContent = m.n.toLocaleString() + ' เพลง · ลูกค้าค้นและเล่นได้ แต่ไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive'; }).catch(() => {});
   try { render(await call('friendList')); } catch (e) { $('list').innerHTML = `<div class="msg er">${esc(e.message)}</div>`; }
 }
 
@@ -278,7 +290,7 @@ $('bAdd').addEventListener('click', async () => {
   $('bAdd').disabled = true; flash(m, 'กำลังสร้าง…');
   try {
     const before = new Set(LIST.map((f) => f.id));
-    const list = await call('friendAdd', name, { days, trial, lib: $('lib').checked, midi: $('midi').checked });
+    const list = await call('friendAdd', name, { days, trial, lib: $('lib').checked, mlib: $('mlib').checked, midi: $('midi').checked });
     const f = list.find((x) => !before.has(x.id)); NEW = f ? f.id : '';
     render(list); $('name').value = '';
     if (f && await copy(lineText(f))) flash(m, trial ? 'สร้างลิงก์ทดลองให้ ' + name + ' แล้ว คัดลอกข้อความพร้อมวิธีใช้ไว้แล้ว วางส่งได้เลย' : 'สร้างลิงก์ให้ ' + name + ' แล้ว คัดลอกลิงก์พร้อมข้อกำหนดไว้แล้ว วางส่งได้เลย', 'ok');
@@ -288,7 +300,16 @@ $('bAdd').addEventListener('click', async () => {
 });
 $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const f = LIST[+(b.dataset.b ?? b.dataset.c ?? b.dataset.l ?? b.dataset.t ?? b.dataset.m ?? b.dataset.d)]; if (!f) return;
+  if (b.dataset.x) { EDIT = ''; render(LIST); return; }
+  if (b.dataset.p) { const f = LIST.find((x) => x.id === EDIT), v = $('eExp').value; $('eExp').value = ymd(Math.max(Date.now(), v ? new Date(v + 'T12:00').getTime() : (f && !f.trial && f.exp) || 0) + 30 * 86400000); return; }
+  if (b.dataset.s) {
+    const o = { name: $('eName').value, lib: $('eLib').checked, mlib: $('eMlib').checked, midi: $('eMidi').checked }, d = $('eExp');
+    if (d.value !== d.dataset.was) o.exp = d.value ? new Date(d.value + 'T23:59:59').getTime() : 0;
+    b.disabled = true;
+    try { const l = await call('friendOpt', EDIT, o); NEW = EDIT; EDIT = ''; render(l); flash($('mAdd'), 'บันทึกการแก้ไขแล้ว ลูกค้าใช้ลิงก์เดิมได้เลย', 'ok'); } catch (err) { b.disabled = false; flash($('eMsg'), err.message, 'er'); }
+    return;
+  }
+  const f = LIST[+(b.dataset.b ?? b.dataset.c ?? b.dataset.l ?? b.dataset.t ?? b.dataset.e ?? b.dataset.d)]; if (!f) return;
   try {
     if (b.dataset.b !== undefined) {
       if (BUY !== f.id) { BUY = f.id; b.textContent = 'กดอีกครั้งเพื่อยืนยัน'; setTimeout(() => { if (BUY === f.id) { BUY = ''; b.textContent = 'เปลี่ยนเป็น 30 วัน'; } }, 4000); return; }
@@ -297,7 +318,7 @@ $('list').addEventListener('click', async (e) => {
     else if (b.dataset.c !== undefined) { b.textContent = (await copy(f.link)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (b.textContent = 'คัดลอก'), 2000); }
     else if (b.dataset.l !== undefined) window.open('https://line.me/R/msg/text/?' + encodeURIComponent(lineText(f)), '_blank');
     else if (b.dataset.t !== undefined) render(await call('friendSet', f.id, !f.on));
-    else if (b.dataset.m !== undefined) render(await call('friendOpt', f.id, { midi: !f.midi }));
+    else if (b.dataset.e !== undefined) { EDIT = EDIT === f.id ? '' : f.id; render(LIST); }
     else if (b.dataset.d !== undefined) {
       if (DEL !== f.id) { DEL = f.id; b.textContent = 'กดอีกครั้งเพื่อลบ'; setTimeout(() => { if (DEL === f.id) { DEL = ''; b.textContent = 'ลบ'; } }, 4000); return; }
       DEL = ''; render(await call('friendDel', f.id));

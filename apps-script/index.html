@@ -160,6 +160,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 .frow .fa{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .frow .fa button{min-height:36px;font-size:13px;padding:0 10px}
 .frow.off{opacity:.5}
+.fedit{grid-column:1/-1;background:rgba(255,255,255,.04);border-radius:10px;padding:10px}
 .cheers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
 .cheer{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:center;animation:rise 3.2s ease-out forwards}
 .cheer b{font-size:clamp(48px,7vw,96px);line-height:1;display:flex;flex-direction:column;align-items:center}
@@ -480,7 +481,20 @@ textarea{font-size:16px}
     <div class="st">ปิดแล้วเพลง MIDI จะไม่ขึ้นในการค้นหา และแอปไม่อ่านไฟล์ตอนเปิด (เปิดเร็วขึ้น) ไฟล์ที่เก็บไว้ไม่หาย เปิดกลับเมื่อไหร่ก็ได้</div>
   </div>
   <div id="midiBox">
-  <div class="step">
+  <div class="step hide" id="dmStep">
+    <h3>เพลง MIDI จาก Google Drive</h3>
+    <div id="dmOwn" class="hide">
+      <div class="st">วางลิงก์ไฟล์ใน Drive ของคุณแล้วกดนำเข้าครั้งเดียว ทุกเครื่องของคุณค้นและเล่นได้เลยโดยไม่ต้องเลือกไฟล์ ดึงทีละเพลงตอนเล่น · ห้องลูกค้าใช้ได้เมื่อติ๊ก “คลัง MIDI” ในลิงก์ของเขา</div>
+      <div class="st">ไฟล์เพลง (.zip)</div><input id="dmZip" type="text" style="width:100%" placeholder="ลิงก์ไฟล์ .zip ใน Drive">
+      <div class="st">ไฟล์เสียงดนตรี SoundFont (.sf2)</div><input id="dmSf" type="text" style="width:100%" placeholder="ลิงก์ไฟล์ .sf2 ใน Drive">
+      <div class="inl"><button id="dmGo" class="pri">นำเข้าจาก Drive</button></div>
+    </div>
+    <div class="pbar"><i id="dmBar"></i></div>
+    <div class="st" id="dmMsg"></div>
+    <div class="inl"><button id="dmFont" class="hide">โหลดเสียงดนตรีจาก Drive</button></div>
+    <div class="st" id="dmFontMsg"></div>
+  </div>
+  <div class="step" id="ownMidi">
     <h3>เพิ่มไฟล์เพลง MIDI</h3>
     <div class="st">เลือก .zip ทั้งชุด หรือเลือกไฟล์แยก .emk / .mid + .lyr + .cur ได้หลายไฟล์พร้อมกัน ชุดเดิมไม่หาย ไฟล์อยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเน็ต</div>
     <input type="file" id="fZip" multiple accept=".zip,.emk,.mid,.kar,.lyr,.cur,application/zip">
@@ -502,10 +516,10 @@ textarea{font-size:16px}
    <section class="sec hide" data-sec="links">
   <div class="step" id="friendStep">
     <h3>ลิงก์สมาชิก / ลิงก์เพื่อน</h3>
-    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่
+    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้แล้ว 7 วันจึงถูกลบพร้อมคิว · กด “แก้ไข” เพื่อต่ออายุ เปลี่ยนชื่อ หรือเปลี่ยนสิทธิ์ได้ โดยลูกค้าใช้ลิงก์เดิม
       · ลิงก์ที่มีวันหมดอายุค้น YouTube ได้วันละ 10 ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
-      · ติ๊ก “เปิดคลังเพลง” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 1 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
+      · ติ๊ก “คลัง VCD” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ · “คลัง MIDI” = เล่นเพลง MIDI ที่นำเข้าจาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 1 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> คลัง VCD</label><label style="white-space:nowrap"><input type="checkbox" id="fMlib"> คลัง MIDI</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
     <div id="fList"></div>
     <h3 style="margin-top:14px">หน้าแอดมิน (สร้างลิงก์จากโทรศัพท์)</h3>
     <div class="st">ตั้งรหัสผ่านแล้วเปิดหน้าแอดมินจากโทรศัพท์ได้เลย ไม่ต้องเข้า Apps Script · <span id="admInfo"></span></div>
