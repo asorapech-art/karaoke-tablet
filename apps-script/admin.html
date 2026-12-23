@@ -11,8 +11,8 @@
   h1 { font-size: 20px; margin: 4px 0 12px; }
   h2 { font-size: 16px; margin: 18px 0 8px; color: #9aa4b2; font-weight: 600; }
   .card { background: #1b2027; border: 1px solid #2a313b; border-radius: 12px; padding: 14px; }
-  input, select, button { font: inherit; color: inherit; }
-  input[type=text], input[type=password], input[type=number], select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #39424f; background: #0f1216; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input[type=text], input[type=password], input[type=number], select, textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #39424f; background: #0f1216; }
   label { display: block; margin: 10px 0 4px; color: #b8c0cc; font-size: 14px; }
   .chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; color: #e8eaed; font-size: 15px; }
   .chk input { width: 20px; height: 20px; margin-top: 2px; }
@@ -56,10 +56,10 @@
       <input id="name" type="text" maxlength="30" placeholder="เช่น ร้านป้าแดง">
       <label for="days">อายุลิงก์</label>
       <div class="row">
-        <select id="days"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 24 ชั่วโมง</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select>
+        <select id="days"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 2 ชั่วโมง</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select>
         <input id="daysC" class="hide" type="number" min="1" max="3650" placeholder="จำนวนวัน">
       </div>
-      <div class="msg hide" id="tHint">เริ่มนับ 24 ชั่วโมงเมื่อลูกค้าเปิดลิงก์ครั้งแรก (ต้องเปิดภายใน 7 วัน) · ลูกค้าจ่ายเงินแล้วกด “เปลี่ยนเป็น 30 วัน” ใช้ลิงก์เดิมต่อได้เลย</div>
+      <div class="msg hide" id="tHint">เริ่มนับ 2 ชั่วโมงเมื่อลูกค้าเปิดลิงก์ครั้งแรก (ต้องเปิดภายใน 7 วัน) หมดเวลาแล้วขึ้นหน้าขาย · ลูกค้าจ่ายเงินแล้วกด “เปลี่ยนเป็น 30 วัน” ใช้ลิงก์เดิมต่อได้เลย</div>
       <label class="chk"><input type="checkbox" id="lib"><span>เปิดคลังเพลง VCD/MPG ใน Drive<small>ไม่ติ๊ก = เล่นได้เฉพาะ YouTube · เครื่องลูกค้าไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive</small></span></label>
       <label class="chk"><input type="checkbox" id="midi" checked><span>ใช้เพลง MIDI ของตัวเองได้<small>ลูกค้าเลือกไฟล์จากเครื่องของเขาเอง ไฟล์ไม่ผ่านระบบของคุณ · เปลี่ยนภายหลังได้</small></span></label>
       <button class="pri" id="bAdd">สร้างลิงก์ใหม่</button>
@@ -82,10 +82,22 @@
     <h2>ลิงก์ทั้งหมด</h2>
     <div class="card" id="list"><div class="msg">กำลังโหลด…</div></div>
 
+    <h2>หน้าขาย</h2>
+    <div class="card">
+      <div class="msg" style="margin-top:0">ขึ้นให้ลูกค้าเห็นเองเมื่อหมดเวลาทดลองหรือลิงก์หมดอายุ</div>
+      <label for="packs">แพ็กเกจและราคา (บรรทัดละ 1 แพ็กเกจ คั่นด้วย =)</label>
+      <textarea id="packs" rows="3" maxlength="600" placeholder="ชื่อแพ็กเกจ = ราคา"></textarea>
+      <label for="shopUrl">ลิงก์ปุ่มสั่งซื้อ เช่น ลิงก์ LINE ของร้าน</label>
+      <input id="shopUrl" type="text" maxlength="300" placeholder="https://line.me/…" autocomplete="off">
+      <button class="pri" id="bSale">บันทึกหน้าขาย</button>
+      <div class="link" id="sLink" style="margin-top:12px"></div><div class="acts"><button id="bSaleCopy">คัดลอกลิงก์หน้าขาย</button></div>
+      <div class="msg" id="mSale"></div>
+    </div>
+
     <h2>ข้อกำหนดการใช้งาน</h2>
     <div class="card">
       <div class="msg" style="margin-top:0">ลูกค้าต้องกดรับทราบก่อนใช้ครั้งแรก ดูได้ว่าใครกดแล้วในรายการลิงก์ด้านบน</div>
-      <label for="shop">ช่องทางติดต่อร้าน (ขึ้นในข้อกำหนด)</label>
+      <label for="shop">ช่องทางติดต่อร้าน (ขึ้นในข้อกำหนดและหน้าขาย)</label>
       <div class="row"><input id="shop" type="text" maxlength="120" placeholder="เช่น LINE @ชื่อร้าน"><button id="bShop" style="flex:0 0 auto">บันทึก</button></div>
       <div class="link" id="tLink" style="margin-top:12px"></div><div class="acts"><button id="bTerms">คัดลอกลิงก์ข้อกำหนด</button></div>
       <div class="msg" id="mShop"></div>
@@ -122,10 +134,11 @@ async function call(fn, ...a) {
   try { return await run(fn, TOK, ...a); }
   catch (e) { const t = errText(e); if (/หมดเวลา|รหัสผู้ดูแล/.test(t)) logout('หมดเวลาเข้าระบบ เข้าใหม่อีกครั้ง'); throw new Error(t); }
 }
+const leftTxt = (t) => { const m = Math.max(1, Math.ceil((t - Date.now()) / 60000)); return m > 120 ? Math.ceil(m / 60) + ' ชั่วโมง' : m + ' นาที'; };
 function render(list) {
   LIST = list;
   const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-  const life = (f) => f.trial === 1 ? 'ทดลอง · ยังไม่เปิดใช้ (เปิดได้ถึง ' + dt(f.exp) + ')' : f.trial && f.exp < Date.now() ? 'ทดลอง · หมดเวลาแล้ว (ลบเองใน 3 วัน)' : f.trial ? 'ทดลอง · เหลือ ' + Math.max(1, Math.ceil((f.exp - Date.now()) / 3600000)) + ' ชั่วโมง'
+  const life = (f) => f.trial === 1 ? 'ทดลอง · ยังไม่เปิดใช้ (เปิดได้ถึง ' + dt(f.exp) + ')' : f.trial && f.exp < Date.now() ? 'ทดลอง · หมดเวลาแล้ว (ลบเองใน 3 วัน)' : f.trial ? 'ทดลอง · เหลือ ' + leftTxt(f.exp)
     : f.exp ? `เหลือ ${f.days} วัน · ถึง ${dt(f.exp)}` : 'ไม่หมดอายุ';
   $('list').innerHTML = list.length ? list.slice().reverse().map((f) => {
     const i = list.indexOf(f);
@@ -193,15 +206,18 @@ $('cList').addEventListener('click', async (e) => {
   try { catRender(await call('ytCatDel', x.id)); flash($('cMsg'), 'เอา “' + x.title + '” ออกจากรายการแล้ว', 'ok'); } catch (err) { flash($('cMsg'), err.message, 'er'); }
 });
 // ---------- ข้อกำหนดการใช้งาน ----------
-let TERMS_URL = '';
-function shopShow(r) { TERMS_URL = r.link; $('shop').value = r.contact; $('tLink').textContent = r.link; }
-async function shopLoad() { try { shopShow(await call('shopContact')); } catch (e) { flash($('mShop'), e.message, 'er'); } }
-$('bShop').addEventListener('click', async () => { try { shopShow(await call('shopContact', $('shop').value)); flash($('mShop'), 'บันทึกแล้ว', 'ok'); } catch (e) { flash($('mShop'), e.message, 'er'); } });
+let TERMS_URL = '', SHOP_PAGE = '';
+function shopShow(r) { TERMS_URL = r.link; SHOP_PAGE = r.shop; $('tLink').textContent = r.link; $('sLink').textContent = r.shop; }
+function shopFill(r) { shopShow(r); $('shop').value = r.contact; $('packs').value = r.packs; $('shopUrl').value = r.url; }
+async function shopLoad() { try { shopFill(await call('shopContact')); } catch (e) { flash($('mShop'), e.message, 'er'); } }
+$('bShop').addEventListener('click', async () => { try { shopShow(await call('shopContact', { contact: $('shop').value })); flash($('mShop'), 'บันทึกแล้ว', 'ok'); } catch (e) { flash($('mShop'), e.message, 'er'); } });
+$('bSale').addEventListener('click', async () => { try { const r = await call('shopContact', { packs: $('packs').value, url: $('shopUrl').value }); shopShow(r); $('packs').value = r.packs; $('shopUrl').value = r.url; flash($('mSale'), 'บันทึกแล้ว', 'ok'); } catch (e) { flash($('mSale'), e.message, 'er'); } });
+$('bSaleCopy').addEventListener('click', async () => { const ok = SHOP_PAGE && await copy(SHOP_PAGE); flash($('mSale'), ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้', ok ? 'ok' : 'er'); });
 $('bTerms').addEventListener('click', async () => { flash($('mShop'), TERMS_URL && await copy(TERMS_URL) ? 'คัดลอกแล้ว ส่งให้ลูกค้าอ่านก่อนจ่ายเงินได้เลย' : 'คัดลอกไม่ได้', TERMS_URL ? 'ok' : 'er'); });
 const termsLine = () => TERMS_URL ? '\n\nข้อกำหนดการใช้งานและลิขสิทธิ์ (อ่านก่อนใช้)\n' + TERMS_URL : '';
 const lineText = (f) => lineText0(f) + termsLine();
 const lineText0 = (f) => f.trial
-  ? 'ลิงก์ทดลอง คาราOK ของ ' + f.name + ' ใช้ฟรี 24 ชั่วโมง (เริ่มนับเมื่อเปิดครั้งแรก)\n' + f.link
+  ? 'ลิงก์ทดลอง คาราOK ของ ' + f.name + ' ใช้ฟรี 2 ชั่วโมง (เริ่มนับเมื่อเปิดครั้งแรก)\n' + f.link
     + '\n\nวิธีใช้\n1. เปิดลิงก์ด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์ แล้วกด “เริ่มดูวิธีใช้”\n2. ' + (CAT && CAT.n ? 'พิมพ์ชื่อเพลงแล้วกด ▶ หรือวางลิงก์จาก YouTube' : 'วางลิงก์เพลงจาก YouTube แล้วกด “เพิ่ม”') + '\n3. กด “QR จองเพลง” ให้เพื่อนสแกน\n4. ต่อทีวี แล้วกด ⛶ เต็มจอ\n\nลิงก์นี้คุมห้องของคุณได้ อย่าส่งต่อ ให้เพื่อนใช้ QR แทน\nชอบแล้วทักกลับมาได้เลย ใช้ลิงก์เดิมต่อได้ทันที'
   : 'ลิงก์คาราโอเกะของ ' + f.name + '\n' + f.link;
 $('bAdd').addEventListener('click', async () => {

@@ -498,7 +498,7 @@ $('repOpts').addEventListener('click', async (e) => {
     toast(r.dup ? 'เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ' : 'แจ้งแล้ว ขอบคุณครับ', 3000);
   } catch (err) { toast(err.message || String(err), 4000); }
 });
-async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { $('sub').innerHTML = `<span style="color:var(--bad)">${esc(e.message || e)}</span>`; } }
+async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { const t = e.message || String(e); $('sub').innerHTML = `<span style="color:var(--bad)">${esc(t)}</span>`; if (/หมดเวลาแล้ว/.test(t)) $('list').innerHTML = `<div class="empty">${esc(t)}</div>`; } }
 
 google.script.url.getLocation(async (loc) => {
   const p = loc.parameter || {};

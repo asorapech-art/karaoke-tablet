@@ -27,6 +27,7 @@ const VIDEO_EXT = ['dat', 'mpg', 'mpeg', 'vob', 'avi', 'wmv', 'mp4', 'mkv', 'mov
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.terms !== undefined) return termsPage_();
+  if (p.shop !== undefined) return shopPage_();
   const page = p.admin !== undefined ? 'admin' : (p.room || p.ctl) ? 'remote' : 'index';
   return HtmlService.createTemplateFromFile(page).evaluate()
     .setTitle(page === 'admin' ? 'คาราโอเกะ · หน้าแอดมิน' : p.room ? 'จองเพลงคาราโอเกะ' : 'คาราOK')
@@ -125,8 +126,8 @@ function saveFriends_(f) { setProp_('FRIENDS', JSON.stringify(f)); }
 // ---------- ลิงก์ขาย (มีวันหมดอายุ): หมดอายุแล้วลบตัวเอง ไม่มีปุ่มค้นหา YouTube (วางลิงก์/เพลย์ลิสต์แทน ไม่ใช้โควตา) ----------
 const MEMBER_DAYS = 30;          // อายุลิงก์สมาชิก (วัน)
 // ลิงก์ทดลอง: tr = 1 ยังไม่เคยเปิด (เก็บไว้ให้เปิดได้ TRIAL_WAIT วัน), 2 = เริ่มนับเวลาแล้ว · ใช้ได้เหมือนลิงก์ขายทุกอย่าง
-const TRIAL_HOURS = 24, TRIAL_WAIT = 7;
-/** เปิดลิงก์ทดลองครั้งแรก = เริ่มนับ 24 ชั่วโมงตั้งแต่ตอนนี้ */
+const TRIAL_HOURS = 2, TRIAL_WAIT = 7;
+/** เปิดลิงก์ทดลองครั้งแรก = เริ่มนับ TRIAL_HOURS ชั่วโมงตั้งแต่ตอนนี้ */
 function trialStart_(id) {
   return withLock_(function () {
     const f = friends_(), x = f[id];
@@ -173,7 +174,9 @@ function player_(key) {
 function requirePlayer_(key) {
   const p = player_(key);
   if (!p) {
+    const f = friends_(), over = Object.keys(f).some(function (id) { return f[id].key === key && f[id].on !== false && f[id].tr === 2; });
     try { purgeExpired_(); } catch (e) { }
+    if (over) throw new Error('หมดเวลาทดลองแล้ว ลิงก์นี้ใช้ไม่ได้แล้ว');
     throw new Error('ลิงก์นี้ใช้ไม่ได้แล้ว (หมดอายุ หรือเจ้าของปิดลิงก์) ขอลิงก์ใหม่จากเจ้าของ');
   }
   return p;
@@ -189,6 +192,8 @@ function requireRoom_(cred) {
     const f = friends_();
     for (const id in f) if (alive_(f[id]) && String(f[id].pin) === pin) return { role: 'guest', room: id, owner: false, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]) };
   }
+  const g = friends_(); // ห้องที่หมดเวลา: บอกแค่ว่าหมดเวลา ไม่ส่งข้อมูลห้องออกไป
+  for (const id in g) if (g[id].on !== false && !alive_(g[id]) && (cred.key ? g[id].key === cred.key : cred.pin && String(g[id].pin) === String(cred.pin))) throw new Error('ห้องนี้หมดเวลาแล้ว จองเพลงเพิ่มไม่ได้ ถามเจ้าของห้องได้เลย');
   throw new Error('รหัสห้องไม่ถูกต้องหรือถูกเปลี่ยนแล้ว ให้สแกน QR ใหม่');
 }
 function newFriendPin_() {
@@ -213,7 +218,7 @@ function friendList_() {
   }).sort(function (a, b) { return a.created - b.created; });
 }
 /**
- * opt = { days: จำนวนวัน (0 = ไม่หมดอายุ), lib: true = เปิดคลังเพลงใน Drive ได้, trial: true = ลิงก์ทดลอง 24 ชั่วโมง }
+ * opt = { days: จำนวนวัน (0 = ไม่หมดอายุ), lib: true = เปิดคลังเพลงใน Drive ได้, trial: true = ลิงก์ทดลอง TRIAL_HOURS ชั่วโมง }
  * (แบบเก่า: 'member' = 30 วัน เฉพาะ YouTube, อื่น ๆ = ไม่หมดอายุ เปิดคลังได้)
  */
 function friendAdd(key, name, opt) {
@@ -308,8 +313,9 @@ function termsText() {
   const c = getProp_('SHOP_CONTACT') || 'ช่องทางแชตที่ส่งลิงก์นี้ให้คุณ';
   return { ver: TERMS_VER, items: TERMS.map(function (x) { return [x[0], x[1].map(function (t) { return t.replace('{ติดต่อ}', c); })]; }), links: TERMS_LINKS };
 }
+function htmlEsc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function termsPage_() {
-  const h = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  const h = htmlEsc_;
   const t = termsText();
   return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><base target="_blank"><style>body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.65 system-ui,"Noto Sans Thai",sans-serif}main{max-width:640px;margin:0 auto;padding:24px 18px 48px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;color:#ffd23f;margin:22px 0 4px}ul{margin:0;padding-left:20px}li{margin:4px 0}a{color:#5ee0ff}small{color:#9a97c4}</style></head><body><main><h1>ข้อกำหนดการใช้งาน คาราOK</h1><small>ฉบับวันที่ ' + h(t.ver) + '</small>'
     + t.items.map(function (x) { return '<h2>' + h(x[0]) + '</h2><ul>' + x[1].map(function (l) { return '<li>' + h(l) + '</li>'; }).join('') + '</ul>'; }).join('')
@@ -327,11 +333,35 @@ function termsOk(key, ver) {
     return true;
   });
 }
-/** แอดมิน: ช่องทางติดต่อผู้ขายที่ขึ้นในข้อกำหนด (ไม่ส่งค่า = อ่านอย่างเดียว) */
+/** แอดมิน: ข้อมูลร้านในข้อกำหนดและหน้าขาย (ไม่ส่งค่า = อ่านอย่างเดียว) v = { contact, url, packs } */
 function shopContact(key, v) {
   requireAdmin_(key);
-  if (v !== undefined && v !== null) setProp_('SHOP_CONTACT', String(v).trim().slice(0, 120));
-  return { contact: getProp_('SHOP_CONTACT') || '', link: ScriptApp.getService().getUrl() + '?terms' };
+  if (typeof v === 'string') v = { contact: v };
+  if (v) {
+    const url = v.url === undefined ? undefined : String(v.url).trim().slice(0, 300);
+    if (url && !/^https:\/\/[^\s"'<>]+$/.test(url)) throw new Error('ลิงก์สั่งซื้อต้องขึ้นต้นด้วย https://');
+    if (v.contact !== undefined) setProp_('SHOP_CONTACT', String(v.contact).trim().slice(0, 120));
+    if (url !== undefined) setProp_('SHOP_URL', url);
+    if (v.packs !== undefined) setProp_('SHOP_PACKS', String(v.packs).split('\n').map(function (s) { return s.trim().slice(0, 80); }).filter(String).slice(0, 8).join('\n'));
+  }
+  const exec = ScriptApp.getService().getUrl();
+  return { contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', packs: getProp_('SHOP_PACKS') || '', link: exec + '?terms', shop: exec + '?shop' };
+}
+
+// ---------------- หน้าขาย (ขึ้นหลังหมดเวลาทดลอง และเปิดตรง ๆ ได้ที่ …/exec?shop) ----------------
+/** เนื้อหาหน้าขาย ใช้ชุดเดียวกันทั้งในแอปและหน้า ?shop · แพ็กเกจ 1 บรรทัด = "ชื่อ = ราคา" */
+function shopHtml() {
+  const h = htmlEsc_, packs = (getProp_('SHOP_PACKS') || '').split('\n').filter(String), url = getProp_('SHOP_URL'), c = getProp_('SHOP_CONTACT');
+  return '<h1>ใช้คาราOK ต่อ</h1><p class="shLead">ร้องต่อได้ด้วยลิงก์เดิม ไม่ต้องตั้งค่าใหม่</p>'
+    + '<ul class="shHas"><li>เพื่อนสแกน QR จองเพลงจากมือถือ ไม่ต้องลงแอป</li><li>คิวเดียวกันทุกเครื่อง เพลงจบแล้วขึ้นเพลงถัดไปให้</li><li>ต่อขึ้นจอทีวี เต็มจอไม่มีเมนูบัง</li></ul>'
+    + (packs.length ? '<div class="shPacks">' + packs.map(function (s) { const i = s.indexOf('='), a = i < 0 ? s : s.slice(0, i).trim(), b = i < 0 ? '' : s.slice(i + 1).trim(); return '<div><span>' + h(a) + '</span><b>' + h(b) + '</b></div>'; }).join('') + '</div>' : '')
+    + (url ? '<a class="shBuy" href="' + h(url) + '" target="_blank" rel="noopener">ทักร้านเพื่อสั่งซื้อ</a>' : '')
+    + '<p class="shTo">' + (c ? 'ติดต่อร้าน: ' + h(c) : url ? '' : (packs.length ? 'สั่งซื้อ' : 'สอบถามราคา') + 'ได้ที่แชตที่ส่งลิงก์นี้ให้คุณ') + '</p>'
+    + '<p class="shNote">ค่าบริการเป็นค่าระบบจัดคิว ไม่ใช่ค่าเพลง · <a href="' + h(ScriptApp.getService().getUrl() + '?terms') + '" target="_blank" rel="noopener">ข้อกำหนดการใช้งาน</a></p>';
+}
+function shopPage_() {
+  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><style>body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}main{max-width:480px;margin:0 auto;padding:28px 18px 48px}h1{font-size:26px;margin:0}p{margin:8px 0}.shLead,.shTo{color:#c9c6ea}.shNote{color:#9a97c4;font-size:13px}.shNote a{color:#5ee0ff}.shHas{margin:14px 0;padding-left:20px}.shPacks{border:1px solid #2c2c4a;border-radius:12px;margin:16px 0}.shPacks div{display:flex;justify-content:space-between;gap:12px;padding:12px 14px}.shPacks div+div{border-top:1px solid #2c2c4a}.shPacks b{color:#ffd23f}.shBuy{display:block;text-align:center;background:#ffd23f;color:#1a1600;font-weight:600;text-decoration:none;border-radius:10px;padding:12px}</style></head><body><main>' + shopHtml() + '</main></body></html>')
+    .setTitle('คาราOK').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 // ---------------- รายชื่อเพลง ----------------

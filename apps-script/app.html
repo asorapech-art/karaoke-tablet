@@ -161,7 +161,7 @@ async function loadSheetLib() {
     if (r.folder && !$('fldUrl').value) $('fldUrl').value = r.folder;
     if (!r.mapped) $('sLink').innerHTML = '<span class="er">ยังไม่ได้จับคู่ไฟล์วิดีโอ กด “จับคู่ไฟล์” หนึ่งครั้ง</span>';
     $('dlgEnd').classList.add('hide');
-  } catch (e) { $('sSheet').innerHTML = `<span class="er">${esc(e.message || e)}</span>`; if (/ลิงก์นี้ใช้ไม่ได้แล้ว/.test(e.message || '')) showEnd(); }
+  } catch (e) { $('sSheet').innerHTML = `<span class="er">${esc(e.message || e)}</span>`; if (/หมดเวลาทดลอง/.test(e.message || '')) S.trial = true; if (/ลิงก์นี้ใช้ไม่ได้แล้ว/.test(e.message || '')) showEnd(); }
 }
 $('bLink').addEventListener('click', async () => {
   const v = $('fldUrl').value.trim(); if (!v) { $('sLink').textContent = 'วางลิงก์โฟลเดอร์ก่อน'; return; }
@@ -601,18 +601,27 @@ async function driveMeta(id) {
 }
 function maybeAutoStart() { if (S.started && !S.playing && !S.busy && S.queue.length) next(); }
 // ---------- เวลาที่เหลือของลิงก์ / หมดเวลา ----------
+function leftTxt(ms) { const m = Math.max(1, Math.ceil(ms / 60000)); return m > 120 ? Math.ceil(m / 60) + ' ชม.' : m + ' นาที'; }
 function showLeft() {
   const ms = S.expAt - Date.now(), t = $('trialTag');
   t.classList.toggle('hide', !S.trial || ms <= 0);
-  if (S.trial) { const m = Math.max(1, Math.ceil(ms / 60000)); t.textContent = 'ทดลอง เหลือ ' + (m > 90 ? Math.round(m / 60) + ' ชม.' : m + ' นาที'); }
+  if (S.trial) { t.textContent = 'ทดลอง เหลือ ' + leftTxt(ms); }
 }
 function showEnd() {
   if (!$('dlgEnd').classList.contains('hide')) return;
   endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
-  $('endP').textContent = 'อยากใช้ต่อ ทักแชตร้านที่ส่งลิงก์นี้ให้คุณได้เลย';
-  $('dlgEnd').classList.remove('hide');
+  $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
+  $('endMsg').classList.remove('hide'); $('endSale').classList.add('hide'); $('dlgEnd').classList.remove('hide');
+  clearTimeout(showEnd.h); showEnd.h = setTimeout(showSale, 6000); // แจ้งหมดเวลาก่อน แล้วเข้าหน้าขายเอง
 }
+async function showSale() {
+  clearTimeout(showEnd.h); $('endShop').disabled = true;
+  let html = '<h1>ใช้คาราOK ต่อ</h1><p>ทักแชตร้านที่ส่งลิงก์นี้ให้คุณได้เลย</p>';
+  try { html = await gs('shopHtml'); } catch (e) { console.warn(e); }
+  $('shopBody').innerHTML = html; $('endMsg').classList.add('hide'); $('endSale').classList.remove('hide'); $('endShop').disabled = false;
+}
+$('endShop').addEventListener('click', showSale);
 $('endGo').addEventListener('click', async () => {
   $('endGo').disabled = true;
   try { applyState(await gs('getState', { key: S.adminKey })); if (S.libs.has('sheet')) $('dlgEnd').classList.add('hide'); else await loadSheetLib(); }
@@ -679,7 +688,7 @@ function welcome() {
   if (S.terms && VIEW !== 'tv') { showTerms(true); return; }
   let seen = ''; try { seen = localStorage.getItem('kk.tour'); } catch {}
   if (S.owner || VIEW || seen) return;
-  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 24 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
+  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 2 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
   $('dlgHi').classList.remove('hide');
 }
 const hiDone = () => { try { localStorage.setItem('kk.tour', '1'); } catch {} $('dlgHi').classList.add('hide'); if (!$('dlg').classList.contains('hide')) $('bDone').click(); };
@@ -900,7 +909,7 @@ async function loadFriends(list) {
 function renderFriends(list) {
   S.friends = list;
   const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
-  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.trial === 1 ? ' · ทดลอง ยังไม่เปิดใช้' : f.trial && f.exp < Date.now() ? ' · ทดลอง หมดเวลาแล้ว' : f.trial ? ` · ทดลอง เหลือ ${Math.max(1, Math.ceil((f.exp - Date.now()) / 3600000))} ชม.` : f.exp ? ` · เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · ไม่หมดอายุ'}${f.lib ? ' · เปิดคลังเพลง' : ' · YouTube'}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
+  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.trial === 1 ? ' · ทดลอง ยังไม่เปิดใช้' : f.trial && f.exp < Date.now() ? ' · ทดลอง หมดเวลาแล้ว' : f.trial ? ` · ทดลอง เหลือ ${leftTxt(f.exp - Date.now())}` : f.exp ? ` · เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · ไม่หมดอายุ'}${f.lib ? ' · เปิดคลังเพลง' : ' · YouTube'}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
     <div class="fa">${f.trial ? `<button class="pri" data-fb="${i}">เปลี่ยนเป็น 30 วัน</button>` : ''}<button data-fc="${i}">คัดลอก</button><button data-fq="${i}">QR</button><button data-ft="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-fm="${i}">MIDI: ${f.midi ? 'เปิด' : 'ปิด'}</button><button data-fd="${i}">ลบ</button></div></div>`).join('')
     : '<div class="st">ยังไม่มีลิงก์</div>';
 }
@@ -908,7 +917,7 @@ $('fAdd').addEventListener('click', async () => {
   const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อก่อน'); return; }
   const dv = $('fDays').value, trial = dv === 't', days = trial ? 0 : dv === 'c' ? Math.floor(+$('fDaysC').value || 0) : +dv;
   if (dv === 'c' && days < 1) { toast('ใส่จำนวนวันก่อน'); return; }
-  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 24 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
+  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 2 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
   catch (e) { toast(e.message || String(e), 4000); }
 });
 $('fDays').addEventListener('change', () => $('fDaysC').classList.toggle('hide', $('fDays').value !== 'c'));
