@@ -5,6 +5,7 @@
 .shop button{cursor:pointer}.shop button:disabled{opacity:.5}.shop input{width:100%}.shop label{display:block;margin:12px 0 4px;font-size:14px;color:var(--dim,#9a97c4)}
 .shop .pack{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;margin:8px 0;padding:10px 14px;text-align:left}.shop .pack b{color:var(--hot,#ffd23f)}
 .shop .buy{display:block;width:100%;margin-top:14px;padding:10px;text-align:center;background:var(--hot,#ffd23f);color:#1a1400;font-weight:600;text-decoration:none;border:0;border-radius:10px}
+.shop input[type=file]{padding:9px 12px}
 .shop .back{background:none;border:0;padding:0;min-height:36px;color:var(--cool,#5ee0ff)}
 .shop .qr{display:block;width:min(240px,70%);margin:12px auto 4px;background:#fff;border-radius:12px;image-rendering:pixelated}
 .shop .amt{text-align:center;font-size:26px;font-weight:700;color:var(--hot,#ffd23f)}.shop .mid{text-align:center}.shop .lk{word-break:break-all;background:#0e0d24;border:1px solid var(--line,#2a2850);border-radius:10px;padding:10px;font-size:14px}
@@ -16,7 +17,7 @@ window.KKShop = (() => {
   const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const msg = (e) => String((e && e.message) || e).replace(/^(Exception|Error):\s*/, '');
-  let el, key = '', done = null, info = null, order = null, timer = 0, turn = 0;
+  let slipKey = '', el, key = '', done = null, info = null, order = null, timer = 0, turn = 0;
   const q = (s) => el.querySelector(s);
   const load = () => { try { const o = JSON.parse(localStorage.getItem(SAVE) || 'null'); return o && o.key === key ? o : null; } catch { return null; } };
   const save = (o) => { order = o; try { o ? localStorage.setItem(SAVE, JSON.stringify(o)) : localStorage.removeItem(SAVE); } catch {} };
@@ -29,6 +30,37 @@ window.KKShop = (() => {
     const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (c.isDark(y, x)) g.fillRect((x + m) * z, (y + m) * z, z, z);
     return cv.toDataURL('image/png');
+  }
+  // ย่อรูปในเครื่องก่อนส่ง (ส่งเป็น JPEG เสมอ)
+  async function shrink(file) {
+    if (!file) return '';
+    const bad = new Error('เปิดรูปนี้ไม่ได้ ลองใช้ภาพหน้าจอของสลิป'), u = URL.createObjectURL(file);
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(bad); i.src = u; });
+      if (!im.naturalWidth) throw bad;
+      for (const [side, ql] of [[1600, 0.85], [1200, 0.75], [900, 0.6]]) {
+        const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        const d = c.toDataURL('image/jpeg', ql); if (d.length < 1200000) return d;
+      }
+      throw bad;
+    } finally { URL.revokeObjectURL(u); }
+  }
+  const slipNote = '<p class="dim">รูปสลิปใช้ตรวจการโอนเท่านั้น และลบหลังตรวจแล้วประมาณ 30 วัน</p>';
+  /** ช่องแนบสลิปหลังแจ้งโอน: เลือกรูปแล้วส่งทันที */
+  function slipBox(box, sk, sent, after) {
+    box.innerHTML = `<label>${sent ? 'แนบสลิปแล้ว เปลี่ยนรูปได้' : 'แนบรูปสลิป'}</label><input type="file" accept="image/*"><p class="er"></p>`;
+    const f = box.querySelector('input'), er = box.querySelector('.er');
+    f.addEventListener('change', async () => {
+      if (!f.files[0]) return; f.disabled = true; er.textContent = 'กำลังส่งรูป…';
+      try { await run('orderSlip', sk, await shrink(f.files[0])); after(); } catch (e) { er.textContent = msg(e); f.disabled = false; f.value = ''; }
+    });
+  }
+  /** หน้าแนบสลิปจากมือถือ (สแกน QR จากจอที่แจ้งโอนไว้) */
+  function slipPage() {
+    turn++; el.innerHTML = `<h1>แนบสลิป</h1><div class="sb"></div>${slipNote}`;
+    slipBox(q('.sb'), slipKey, false, () => { el.innerHTML = '<h1>ส่งสลิปแล้ว</h1><p>กลับไปที่จอคาราโอเกะได้เลย ห้องจะเปิดเองเมื่อร้านอนุมัติ</p>'; });
   }
   function packs() {
     turn++; const can = info.pay && info.packs.some((p) => p.ok);
@@ -49,25 +81,35 @@ window.KKShop = (() => {
       <form>${key ? '' : '<label>ชื่อห้องหรือชื่อเล่นของคุณ</label><input name="room" maxlength="30" required autocomplete="off">'}
       <label>ชื่อบัญชีที่ใช้โอน</label><input name="payer" maxlength="60" required autocomplete="off">
       <label>เวลาที่โอน</label><input name="at" type="time" value="${now}" required>
-      <button class="buy">แจ้งโอนแล้ว</button><p class="er"></p></form>${foot()}`;
+      <label>รูปสลิป${key ? ' (สลิปอยู่ในมือถือ? แนบทีหลังได้)' : ''}</label><input name="slip" type="file" accept="image/*"${key ? '' : ' required'}>
+      ${slipNote}<button class="buy">แจ้งโอนแล้ว</button><p class="er"></p></form>${foot()}`;
     q('.qr').src = img; q('.dl').href = img; q('.back').onclick = packs;
     q('form').addEventListener('submit', async (e) => {
       e.preventDefault(); const f = e.target, b = q('.buy'); b.disabled = true; q('form .er').textContent = '';
       try {
-        const r = await run('orderNew', { key, name: p.name, amt: p.amt, room: f.room ? f.room.value : '', payer: f.payer.value, at: f.at.value });
-        if (my !== turn) return; save({ key, tok: r.tok, name: p.name, amt: p.amt }); wait();
+        const slip = await shrink(f.slip.files[0]);
+        const r = await run('orderNew', { slip, key, name: p.name, amt: p.amt, room: f.room ? f.room.value : '', payer: f.payer.value, at: f.at.value });
+        if (my !== turn) return; save({ key, tok: r.tok, name: p.name, amt: p.amt, sk: r.sk, up: r.up, slip: r.slip }); wait();
       } catch (err) { if (my === turn) { q('form .er').textContent = msg(err); b.disabled = false; } }
     });
   }
   function wait() {
     const my = ++turn, t0 = Date.now();
-    el.innerHTML = `<h1>รอร้านตรวจสอบ</h1><p>แจ้งโอน ${esc(order.name)} ${Number(order.amt).toLocaleString()} บาทแล้ว ร้านอนุมัติเมื่อไร ${key ? 'ห้องจะเปิดให้เอง' : 'ลิงก์ห้องจะขึ้นที่หน้านี้'}</p><p class="dim">ปิดหน้านี้ได้ เปิดลิงก์เดิมด้วยเครื่องนี้อีกครั้งเพื่อดูผล</p><p class="dim">รอนานเกินไป? ${chat()}</p>`;
+    el.innerHTML = `<h1>รอร้านตรวจสอบ</h1><p>แจ้งโอน ${esc(order.name)} ${Number(order.amt).toLocaleString()} บาทแล้ว ร้านอนุมัติเมื่อไร ${key ? 'ห้องจะเปิดให้เอง' : 'ลิงก์ห้องจะขึ้นที่หน้านี้'}</p><div class="ups"></div><p class="dim">ปิดหน้านี้ได้ เปิดลิงก์เดิมด้วยเครื่องนี้อีกครั้งเพื่อดูผล</p><p class="dim">รอนานเกินไป? ${chat()}</p>`;
+    const ups = async () => {
+      const b = q('.ups'); if (!order.sk) return;
+      b.innerHTML = `<div class="sb"></div>${key && !order.slip ? '<p class="mid">หรือสแกนด้วยมือถือที่มีสลิป</p><img class="qr" alt="QR แนบสลิป">' : ''}`;
+      slipBox(b.querySelector('.sb'), order.sk, order.slip, () => { if (my !== turn) return; save({ ...order, slip: true }); ups(); });
+      const im = b.querySelector('.qr'); if (im) try { im.src = await qrImg(order.up); } catch { im.previousElementSibling.remove(); im.remove(); }
+    };
+    ups();
     const tick = async () => {
       if (my !== turn) return;
       if (!document.hidden && el.offsetParent) try {
         const r = await run('orderCheck', order.tok); if (my !== turn) return;
         if (r.st === 'ok') { ok(r); return; }
         if (r.st !== 'wait') { no(r.st); return; }
+        if (r.slip && !order.slip) { save({ ...order, slip: true }); ups(); } // แนบจากมือถือแล้ว
       } catch (e) { console.warn(e); }
       timer = setTimeout(tick, Date.now() - t0 < 1800000 ? 10000 : 60000);
     };
@@ -92,6 +134,6 @@ window.KKShop = (() => {
     if (my !== turn) return;
     order = load(); order ? wait() : packs();
   }
-  return { open(node, o) { el = node; el.classList.add('shop'); key = (o && o.key) || ''; done = o && o.done; clearTimeout(timer); start(); }, close() { turn++; clearTimeout(timer); } };
+  return { open(node, o) { el = node; el.classList.add('shop'); key = (o && o.key) || ''; done = o && o.done; slipKey = (o && o.slip) || ''; clearTimeout(timer); slipKey ? slipPage() : start(); }, close() { turn++; clearTimeout(timer); } };
 })();
 </script>

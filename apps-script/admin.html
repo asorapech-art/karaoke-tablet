@@ -34,6 +34,7 @@
   .acts { display: flex; flex-wrap: wrap; gap: 6px; }
   .acts button { padding: 6px 10px; font-size: 14px; }
   .acts .buy { background: #2f6fde; border-color: #2f6fde; color: #fff; }
+  .slip { display: block; max-width: 100%; max-height: 70vh; margin-top: 8px; border-radius: 8px; }
   .top { display: flex; justify-content: space-between; align-items: center; }
   .top button { padding: 6px 10px; font-size: 14px; }
   .new { outline: 2px solid #2f6fde; border-radius: 8px; padding: 10px; margin: 0 -10px; }
@@ -175,17 +176,25 @@ $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bLogin').
 $('bOut').addEventListener('click', () => logout());
 $('days').addEventListener('change', () => { $('daysC').classList.toggle('hide', $('days').value !== 'c'); $('tHint').classList.toggle('hide', $('days').value !== 't'); });
 // ---------- แจ้งโอน ----------
-let ORD = { wait: [], done: [] }, OSURE = '';
+let ORD = { wait: [], done: [] }, OSURE = ''; const SLIP = {}; // รูปสลิปที่เปิดดูอยู่
 function ordRender(r) {
   ORD = r; const n = r.wait.length, tm = (t) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   $('oN').textContent = n ? '(' + n + ' รออนุมัติ)' : ''; document.title = (n ? '(' + n + ') ' : '') + 'คาราโอเกะ · หน้าแอดมิน';
   $('orders').innerHTML = (n ? r.wait.map((o) => `<div class="item"><b>${esc(o.rn)} · ${o.amt.toLocaleString()} บาท</b><div class="meta">${esc(o.name)} · ${o.old ? 'ต่อลิงก์เดิม' : 'ลูกค้าใหม่'}<br>โอนจาก ${esc(o.payer)} เวลา ${esc(o.at)} น. · แจ้งเมื่อ ${tm(o.t)}</div>
-      <div class="acts" style="margin-top:8px"><button class="buy" data-oy="${o.id}">อนุมัติ</button><button data-on="${o.id}">ไม่พบยอด</button></div></div>`).join('') : '<div class="msg" style="margin-top:0">ไม่มีรายการรออนุมัติ</div>')
+      ${o.dup ? '<div class="er">สลิปรูปนี้เคยใช้แจ้งโอนแล้ว ตรวจให้ดีก่อนอนุมัติ</div>' : ''}${o.slip ? '' : '<div class="meta">ลูกค้ายังไม่แนบสลิป</div>'}${SLIP[o.slip] ? `<img class="slip" alt="สลิป" src="${SLIP[o.slip]}">` : ''}
+      <div class="acts" style="margin-top:8px">${o.slip ? `<button data-os="${o.id}">${SLIP[o.slip] ? 'ซ่อนสลิป' : 'ดูสลิป'}</button>` : ''}<button class="buy" data-oy="${o.id}">อนุมัติ</button><button data-on="${o.id}">ไม่พบยอด</button></div></div>`).join('') : '<div class="msg" style="margin-top:0">ไม่มีรายการรออนุมัติ</div>')
     + (r.done.length ? `<details class="item"><summary class="meta">ตรวจแล้วล่าสุด</summary>${r.done.map((o) => `<div class="meta">${tm(o.done)} · ${esc(o.rn)} · ${o.amt.toLocaleString()} บาท · ${o.st === 'ok' ? '<span class="ok">อนุมัติ</span>' : '<span class="er">ไม่พบยอด</span>'}</div>`).join('')}</details>` : '');
 }
 async function ordLoad() { try { ordRender(await call('orderList')); } catch (e) { flash($('mOrd'), e.message, 'er'); } }
 $('orders').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.os) {
+    const s = ORD.wait.find((x) => x.id === b.dataset.os); if (!s) return;
+    if (SLIP[s.slip]) { delete SLIP[s.slip]; ordRender(ORD); return; }
+    b.disabled = true; b.textContent = 'กำลังเปิด…';
+    try { SLIP[s.slip] = await call('orderSlipGet', s.id); } catch (err) { flash($('mOrd'), err.message, 'er'); }
+    ordRender(ORD); return;
+  }
   const yes = b.dataset.oy !== undefined, id = b.dataset.oy || b.dataset.on, o = ORD.wait.find((x) => x.id === id); if (!o) return;
   if (OSURE !== b.className + id) { OSURE = b.className + id; const t = b.textContent; b.textContent = yes ? 'เช็กเงินเข้าแล้ว กดอีกครั้ง' : 'กดอีกครั้งว่าไม่พบยอด'; setTimeout(() => { OSURE = ''; b.textContent = t; }, 5000); return; }
   OSURE = ''; b.disabled = true;

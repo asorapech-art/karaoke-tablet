@@ -27,7 +27,7 @@ const VIDEO_EXT = ['dat', 'mpg', 'mpeg', 'vob', 'avi', 'wmv', 'mp4', 'mkv', 'mov
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.terms !== undefined) return termsPage_();
-  if (p.shop !== undefined) return shopPage_();
+  if (p.shop !== undefined) return shopPage_(p.shop);
   const page = p.admin !== undefined ? 'admin' : (p.room || p.ctl) ? 'remote' : 'index';
   return HtmlService.createTemplateFromFile(page).evaluate()
     .setTitle(page === 'admin' ? 'คาราโอเกะ · หน้าแอดมิน' : p.room ? 'จองเพลงคาราโอเกะ' : 'คาราOK')
@@ -305,7 +305,7 @@ const TERMS = [
   ['ร้านค้า งานที่เก็บเงิน หรือที่สาธารณะ', ['ข้อกำหนดของ YouTube ไม่อนุญาตให้ฉายวิดีโอต่อสาธารณะหรือใช้เชิงพาณิชย์', 'การเปิดเพลงในร้านหรือที่สาธารณะต้องได้รับอนุญาตจากเจ้าของลิขสิทธิ์ก่อน สอบถามกรมทรัพย์สินทางปัญญา สายด่วน 1368', 'ร้านที่ให้บริการคาราโอเกะอาจต้องมีใบอนุญาตประกอบกิจการ สอบถามหน่วยงานในพื้นที่', 'ค่าบริการของแอปไม่รวมค่าลิขสิทธิ์หรือใบอนุญาตเหล่านี้ ผู้ใช้ต้องขอเอง']],
   ['ไฟล์เพลงของคุณเอง', ['ถ้าเพิ่มไฟล์ MIDI เอง ใช้เฉพาะไฟล์ที่คุณมีสิทธิ์ใช้ ไฟล์อยู่ในเครื่องของคุณ ไม่ได้ส่งมาที่ระบบ']],
   ['การใช้ลิงก์', ['ลิงก์จอหลักคุมห้องของคุณได้ อย่าส่งต่อหรือขายต่อ ให้แขกใช้ QR จองเพลงแทน', 'ถ้าใช้ผิดกฎหมายหรือละเมิดสิทธิ์ผู้อื่น ผู้ขายอาจปิดลิงก์ได้']],
-  ['ข้อมูลส่วนบุคคล', ['ระบบเก็บชื่อห้อง ชื่อที่แขกพิมพ์ รหัสสุ่มประจำเครื่อง คิว เพลย์ลิสต์ และประวัติการร้อง เพื่อจัดคิวและแสดงเพลงที่ร้องบ่อย เก็บในบัญชี Google ของผู้ขาย', 'เมื่อแจ้งโอน ระบบเก็บชื่อบัญชีที่โอน เวลาโอน แพ็กเกจ และยอด เพื่อให้ผู้ขายตรวจสอบ และลบจากรายการหลังตรวจแล้วประมาณ 30 วัน', 'ประวัติการร้องเก็บไว้จนกว่าผู้ขายจะลบ ขอดูหรือขอลบได้โดยติดต่อผู้ขาย แขกใช้ชื่อเล่นแทนชื่อจริงได้', 'แอปใช้บริการ YouTube API และตัวเล่นของ YouTube ซึ่ง Google อาจเก็บข้อมูลตามนโยบายความเป็นส่วนตัวของ Google']],
+  ['ข้อมูลส่วนบุคคล', ['ระบบเก็บชื่อห้อง ชื่อที่แขกพิมพ์ รหัสสุ่มประจำเครื่อง คิว เพลย์ลิสต์ และประวัติการร้อง เพื่อจัดคิวและแสดงเพลงที่ร้องบ่อย เก็บในบัญชี Google ของผู้ขาย', 'เมื่อแจ้งโอน ระบบเก็บชื่อบัญชีที่โอน เวลาโอน แพ็กเกจ ยอด และรูปสลิปที่แนบ เพื่อให้ผู้ขายตรวจสอบเท่านั้น และลบหลังตรวจแล้วประมาณ 30 วัน', 'ประวัติการร้องเก็บไว้จนกว่าผู้ขายจะลบ ขอดูหรือขอลบได้โดยติดต่อผู้ขาย แขกใช้ชื่อเล่นแทนชื่อจริงได้', 'แอปใช้บริการ YouTube API และตัวเล่นของ YouTube ซึ่ง Google อาจเก็บข้อมูลตามนโยบายความเป็นส่วนตัวของ Google']],
   ['ติดต่อและแจ้งละเมิดลิขสิทธิ์', ['ติดต่อผู้ขาย: {ติดต่อ}', 'ถ้าข้อกำหนดเปลี่ยน แอปจะขอให้กดรับทราบใหม่']]
 ];
 const TERMS_LINKS = [['ข้อกำหนดของ YouTube', 'https://www.youtube.com/t/terms'], ['นโยบายความเป็นส่วนตัวของ Google', 'https://policies.google.com/privacy']];
@@ -377,8 +377,10 @@ function pack_(name, amt) {
 function shopInfo() {
   return { packs: packs_(), pay: !!getProp_('SHOP_PP'), payName: getProp_('SHOP_PPNAME') || '', contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', terms: ScriptApp.getService().getUrl() + '?terms' };
 }
-function shopPage_() {
-  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><base target="_blank"><style>:root{color-scheme:dark}body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}main{max-width:440px;margin:0 auto;padding:28px 18px 48px}</style></head><body><main id="shop"></main>' + include('shop') + '<script>KKShop.open(document.getElementById("shop"));</script></body></html>')
+/** slip = รหัสแนบสลิป (จาก QR บนจอที่แจ้งโอนไว้แล้ว) เปิดเป็นหน้าแนบสลิปอย่างเดียว */
+function shopPage_(slip) {
+  const sk = /^[0-9a-f]{32}$/.test(slip || '') ? slip : '';
+  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><base target="_blank"><style>:root{color-scheme:dark}body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}main{max-width:440px;margin:0 auto;padding:28px 18px 48px}</style></head><body><main id="shop"></main>' + include('shop') + '<script>KKShop.open(document.getElementById("shop"),{slip:"' + sk + '"});</script></body></html>')
     .setTitle('คาราOK').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 /** ข้อความใน QR พร้อมเพย์ (มาตรฐาน EMVCo) id = เบอร์มือถือ 10 หลัก / เลขผู้เสียภาษี 13 หลัก / e-Wallet 15 หลัก */
@@ -394,18 +396,59 @@ function orderQr(name, amt) {
   const id = getProp_('SHOP_PP'); if (!id) throw new Error('ร้านยังไม่ได้เปิดรับโอนในหน้านี้');
   return ppPayload_(id, pack_(name, amt).amt);
 }
-// 1 รายการ = 1 ค่าใน Script Properties: { id, tok, t, st: wait|ok|no, name, days, amt, payer, at, room, rn: ชื่อห้อง, key: ลิงก์เดิม, done }
+// 1 รายการ = 1 ค่าใน Script Properties: { id, tok, t, st: wait|ok|no, name, days, amt, payer, at, room, rn: ชื่อห้อง, key: ลิงก์เดิม, done, sk: รหัสแนบสลิป, sf: ไฟล์สลิป, sh: ลายนิ้วมือรูป, sc: แนบไปกี่ครั้ง }
 function orders_() {
   const now = Date.now(), out = [];
   PROPS.getKeys().forEach(function (k) {
     if (k.indexOf('ORD_') !== 0) return;
     let o = null; try { o = JSON.parse(PROPS.getProperty(k)); } catch (e) { }
-    if (!o || now > (o.st === 'wait' ? o.t + ORD_WAIT_KEEP * 86400000 : o.done + ORD_KEEP * 86400000)) { PROPS.deleteProperty(k); return; }
+    if (!o || now > (o.st === 'wait' ? o.t + ORD_WAIT_KEEP * 86400000 : o.done + ORD_KEEP * 86400000)) { PROPS.deleteProperty(k); if (o && o.sf) slipDel_(o.sf); return; }
     out.push(o);
   });
   return out.sort(function (a, b) { return a.t - b.t; });
 }
 function orderPut_(o) { PROPS.setProperty('ORD_' + o.id, JSON.stringify(o)); }
+// สลิป: เก็บในโฟลเดอร์ส่วนตัวใน Drive ของเจ้าของ ลบถาวรพร้อมรายการแจ้งโอน
+const SLIP_MAX = 1000000, SLIP_TRY = 5;
+function slipBytes_(url) {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(String(url || ''));
+  if (!m || m[1].length > SLIP_MAX * 4 / 3 + 4) throw new Error('รูปสลิปใช้ไม่ได้ ลองใช้ภาพหน้าจอของสลิป');
+  const b = Utilities.base64Decode(m[1]);
+  if (b.length < 100 || (b[0] & 255) !== 255 || (b[1] & 255) !== 216) throw new Error('รูปสลิปใช้ไม่ได้ ลองใช้ภาพหน้าจอของสลิป');
+  return b;
+}
+function slipDir_() {
+  const id = getProp_('SLIP_DIR');
+  if (id) try { const d = DriveApp.getFolderById(id); if (!d.isTrashed()) return d; } catch (e) { }
+  const d = DriveApp.createFolder('คาราโอเกะ_สลิป'); setProp_('SLIP_DIR', d.getId()); return d;
+}
+function slipDel_(id) {
+  try {
+    const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'delete', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }).getResponseCode();
+    if (r >= 300 && r !== 404) DriveApp.getFileById(id).setTrashed(true);
+  } catch (e) { console.warn('ลบสลิปไม่ได้: ' + e.message); }
+}
+function slipSave_(sk, bytes) {
+  const mine = function () { const o = orders_().filter(function (x) { return x.sk === sk && x.st === 'wait'; })[0]; if (!o) throw new Error('รายการนี้ตรวจแล้วหรือหมดอายุแล้ว'); if ((o.sc || 0) >= SLIP_TRY) throw new Error('แนบสลิปหลายครั้งเกินไป ทักร้านได้เลย'); return o; };
+  const o0 = mine(), sh = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes));
+  if (o0.sf && o0.sh === sh) return;
+  const file = slipDir_().createFile(Utilities.newBlob(bytes, 'image/jpeg', 'slip-' + o0.id + '.jpg')).getId();
+  let old = '';
+  try { withLock_(function () { const o = mine(); old = o.sf || ''; o.sf = file; o.sh = sh; o.sc = (o.sc || 0) + 1; orderPut_(o); }); } catch (e) { slipDel_(file); throw e; }
+  if (old) slipDel_(old);
+}
+/** ลูกค้าแนบสลิปเพิ่มหรือเปลี่ยนรูป (จากเครื่องเดิม หรือมือถือที่สแกน QR) */
+function orderSlip(sk, url) {
+  if (!/^[0-9a-f]{32}$/.test(sk || '')) throw new Error('ไม่พบรายการแจ้งโอน');
+  slipSave_(sk, slipBytes_(url)); return true;
+}
+/** แอดมินเปิดดูสลิป */
+function orderSlipGet(key, id) {
+  requireAdmin_(key);
+  const o = orders_().filter(function (x) { return x.id === id; })[0];
+  if (!o || !o.sf) throw new Error('ยังไม่มีสลิป');
+  return 'data:image/jpeg;base64,' + Utilities.base64Encode(DriveApp.getFileById(o.sf).getBlob().getBytes());
+}
 /** ลูกค้าแจ้งโอน (ไม่ต้องมีลิงก์ก็ได้) → รหัสลับไว้เปิดดูผล */
 function orderNew(v) {
   v = v || {};
@@ -414,6 +457,8 @@ function orderNew(v) {
   const payer = clean(v.payer, 60), at = String(v.at || ''), key = /^[0-9a-f]{32}$/.test(v.key || '') && v.key !== adminKey_() ? v.key : '';
   if (!payer) throw new Error('ใส่ชื่อบัญชีที่ใช้โอน');
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) throw new Error('ใส่เวลาที่โอน');
+  if (!v.slip && !key) throw new Error('แนบรูปสลิปก่อน'); // ซื้อจากในห้อง: แนบทีหลังจากมือถือได้
+  const bytes = v.slip ? slipBytes_(v.slip) : null;
   const o = withLock_(function () {
     const cache = CacheService.getScriptCache(), hk = 'ORDH_' + Math.floor(Date.now() / 3600000), n = +(cache.get(hk) || 0), all = orders_(), f = friends_();
     const wait = all.filter(function (x) { return x.st === 'wait'; }), old = key ? wait.filter(function (x) { return x.key === key; })[0] : null;
@@ -422,11 +467,15 @@ function orderNew(v) {
     const room = key ? Object.keys(f).filter(function (id) { return f[id].key === key; })[0] || '' : '';
     const rn = room ? f[room].name : clean(v.room, 30) || (key ? payer.slice(0, 30) : '');
     if (!rn) throw new Error('ใส่ชื่อห้อง');
-    const r = { id: old ? old.id : Utilities.getUuid().replace(/-/g, '').slice(0, 10), tok: old ? old.tok : Utilities.getUuid().replace(/-/g, ''), t: Date.now(), st: 'wait', name: p.name, days: p.days, amt: p.amt, payer: payer, at: at, room: room, rn: rn, key: key };
+    const r = { id: old ? old.id : Utilities.getUuid().replace(/-/g, '').slice(0, 10), tok: old ? old.tok : Utilities.getUuid().replace(/-/g, ''), t: Date.now(), st: 'wait', name: p.name, days: p.days, amt: p.amt, payer: payer, at: at, room: room, rn: rn, key: key, sk: old && old.sk || Utilities.getUuid().replace(/-/g, '') };
+    if (old && old.sf) { r.sf = old.sf; r.sh = old.sh; } if (old) r.sc = old.sc || 0;
     orderPut_(r); return r;
   });
+  let slip = !!o.sf;
+  if (bytes) try { slipSave_(o.sk, bytes); slip = true; } catch (e) { console.warn('เก็บสลิปไม่ได้: ' + e.message); } // แจ้งโอนสำเร็จแล้ว ให้แนบใหม่ในหน้าถัดไป
+  o.sf = slip;
   try { orderMail_(o); } catch (e) { console.warn('ส่งอีเมลแจ้งโอนไม่ได้: ' + e.message); }
-  return { tok: o.tok };
+  return { tok: o.tok, sk: o.sk, slip: slip, up: ScriptApp.getService().getUrl() + '?shop=' + o.sk };
 }
 function shopMail_() {
   const m = getProp_('SHOP_MAIL'); if (m) return m;
@@ -436,21 +485,22 @@ function orderMail_(o) {
   const to = shopMail_(); if (!to) return;
   const cache = CacheService.getScriptCache(), k = 'ORDM_' + o.id; if (cache.get(k)) return; cache.put(k, '1', 300); // แก้ข้อมูลซ้ำใน 5 นาที ไม่ส่งซ้ำ
   MailApp.sendEmail({ to: to, name: 'คาราOK', subject: 'คาราOK: แจ้งโอน ' + o.amt + ' บาท จาก ' + o.rn,
-    body: 'ห้อง: ' + o.rn + '\nแพ็กเกจ: ' + o.name + '\nยอด: ' + o.amt + ' บาท\nเวลาที่โอน: ' + o.at + '\n\nเช็กเงินเข้าในแอปธนาคารก่อน แล้วกดอนุมัติในหน้าแอดมิน\n' + ScriptApp.getService().getUrl() + '?admin' });
+    body: 'ห้อง: ' + o.rn + '\nแพ็กเกจ: ' + o.name + '\nยอด: ' + o.amt + ' บาท\nเวลาที่โอน: ' + o.at + '\nสลิป: ' + (o.sf ? 'แนบแล้ว ดูได้ในหน้าแอดมิน' : 'ยังไม่แนบ') + '\n\nเช็กเงินเข้าในแอปธนาคารก่อน แล้วกดอนุมัติในหน้าแอดมิน\n' + ScriptApp.getService().getUrl() + '?admin' });
 }
 /** ลูกค้าดูผลด้วยรหัสลับของตัวเอง */
 function orderCheck(tok) {
   tok = String(tok || ''); if (!/^[0-9a-f]{32}$/.test(tok)) return { st: 'none' };
   const o = orders_().filter(function (x) { return x.tok === tok; })[0];
   if (!o) return { st: 'none' };
-  if (o.st !== 'ok') return { st: o.st };
+  if (o.st !== 'ok') return { st: o.st, slip: !!o.sf };
   const x = friends_()[o.room];
   return x ? { st: 'ok', link: ScriptApp.getService().getUrl() + '?key=' + x.key } : { st: 'none' };
 }
 /** แอดมิน: รายการรออนุมัติ และที่ตรวจแล้วล่าสุด */
 function orderList(key) { requireAdmin_(key); return orderList_(); }
 function orderList_() {
-  const pub = function (o) { return { id: o.id, t: o.t, st: o.st, name: o.name, days: o.days, amt: o.amt, payer: o.payer, at: o.at, rn: o.rn, old: !!o.key, done: o.done || 0 }; }, all = orders_();
+  const all = orders_(), dup = {}; all.forEach(function (o) { if (o.sh) dup[o.sh] = (dup[o.sh] || 0) + 1; });
+  const pub = function (o) { return { slip: o.sf || '', dup: !!o.sh && dup[o.sh] > 1, id: o.id, t: o.t, st: o.st, name: o.name, days: o.days, amt: o.amt, payer: o.payer, at: o.at, rn: o.rn, old: !!o.key, done: o.done || 0 }; };
   return { wait: all.filter(function (o) { return o.st === 'wait'; }).map(pub), done: all.filter(function (o) { return o.st !== 'wait'; }).sort(function (a, b) { return b.done - a.done; }).slice(0, 10).map(pub) };
 }
 /** แอดมินกด: yes = พบเงินแล้ว เปิดลิงก์ให้ (ลิงก์เดิมถ้ามี), ไม่ใช่ = ไม่พบยอด */
@@ -508,6 +558,7 @@ function fileId_(s) {
 function getLibrary(key) {
   const p = requirePlayer_(key);
   if (p.tr === 1) p.exp = trialStart_(p.room);
+  if (p.owner) try { orders_(); } catch (e) { } // ลบรายการแจ้งโอนและสลิปที่ครบกำหนด
   let vocals = {};
   try { vocals = vocals_(); } catch (e) { /* ยังไม่มีชีตบันทึก */ }
   let songs = [];
