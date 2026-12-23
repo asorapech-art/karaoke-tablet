@@ -203,8 +203,10 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
     <input class="vol" id="vol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="ระดับเสียง">
     <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
     <button id="bKeys" aria-label="แผงควบคุมและคีย์ลัด" title="แผงควบคุม / คีย์ลัด (?)">⌨</button>
+    <button id="bMore" aria-label="เสียง คีย์ และปุ่มอื่น" aria-expanded="false">🎚 เสียง</button>
     <button id="bFull" aria-label="เต็มจอ / โหมดทีวี">⛶</button>
   </div>
+  <button id="bOut" aria-label="ออกจากเต็มจอ">✕</button>
   <div class="cheers" id="cheers"></div>
   <div class="announce hide" id="announce"><div class="ak">เพลงต่อไป</div><div class="at" id="anT"></div><div class="aa" id="anA"></div><div class="ab" id="anB"></div><div class="ac"><span id="anN">5</span> · แตะเพื่อเริ่มเลย</div></div>
   <div class="toast hide" id="toast"></div>
@@ -255,6 +257,70 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
 .pin{font:600 44px/1 Mitr,sans-serif;letter-spacing:.12em;color:var(--hot)}
 .url{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 @media(max-width:600px){.qrbox{grid-template-columns:1fr}}
+/* ---------- โทรศัพท์: แนวตั้ง (กว้างไม่เกิน 600) และแนวนอน (เตี้ยไม่เกิน 500) · แท็บเล็ตและทีวีไม่เข้าเงื่อนไขนี้ ---------- */
+#bMore,#bOut{display:none}
+@media (max-width:600px),(max-width:1000px) and (max-height:500px){
+.now{padding:8px 14px 6px;align-items:center}
+.now .tt{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .ar{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .meta{font-size:13px}
+.upnext{display:none}
+.bar{gap:6px;padding:6px 10px 8px}
+.bar .prog{order:-1;flex:1 0 100%;font-size:12px}.bar .prog input{min-height:28px}
+#bFull,#bMore{min-width:48px}#bMore{display:block;margin-left:auto}#bMore[aria-expanded=true]{color:var(--hot)}
+.bar:not(.more)>:is(#gKey,#gSpd,#bCh,#gAv,#vol,#bRep,#bKeys){display:none}
+.bar.more>:is(#gKey,#gSpd,#bCh,#gAv,#vol,#bRep,#bKeys){order:2}.bar.more .vol{flex:1 1 120px;min-height:44px}
+.idle .bar .prog{display:none}
+.idle:not(.theater):not(.tvmode) .lyr{display:none}
+.ctlmode .bar>:is(#gKey,#bCh):not(.hide){display:flex;align-items:center}.ctlmode #bMore{display:none}
+.bookhead{padding:8px 10px}.tabs{padding:0 10px 8px}.tabs button{min-height:40px}
+.list{overscroll-behavior:contain}
+.foot{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.row{padding:8px 4px;border-bottom:1px solid #1c1a3c;border-radius:0}
+.row .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.row.yt{grid-template-columns:1fr auto}.row.yt>:first-child{display:none}
+.qrow{grid-template-columns:24px minmax(0,1fr)}.qa button{min-width:40px;min-height:40px}.qtools button{min-height:40px}
+.toast{position:fixed;top:auto;bottom:76px;width:max-content;max-width:calc(100vw - 24px);z-index:14;pointer-events:none}
+.nag{bottom:130px}
+.announce{position:fixed;z-index:9}.announce .at{font-size:clamp(28px,8vmin,44px)}.announce .ac{margin-top:4px}
+.theater .vid,.tvmode .vid{flex:1!important;aspect-ratio:auto!important}
+.theater.nofs #bOut{display:block;position:fixed;top:8px;right:8px;z-index:8;min-width:44px;padding:0;background:#0006;color:#fff9}
+.dlg:not(.setdlg){padding:10px}.card{padding:16px}.card h2{font-size:22px}
+.sethead{padding:10px 14px 8px}.sethead h2{font-size:20px}.sethead p{font-size:13px;line-height:1.4}
+.setnav button{flex:none}.setbody{padding:4px 14px 20px}
+.setfoot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}.setfoot button:not(.pri){font-size:13px;padding:0 10px}
+.skitem button{min-width:44px;min-height:44px}.frow .fa button{min-height:40px}
+.nowbox.cur{display:none}
+textarea{font-size:16px}
+.kg kbd,#dlgKeys p{display:none}
+}
+@media (max-width:600px){
+.app{grid-template-rows:auto minmax(0,1fr)}
+.lyr{flex:none;aspect-ratio:16/9;gap:12px}.vid{flex:none;aspect-ratio:16/9}
+.ln{font-size:calc(7vw*var(--lyk,1)*var(--fit,1))}.theater .lyr{flex:1;aspect-ratio:auto}
+.foot .btns{flex:1 1 auto}.foot .btns button{flex:1}
+.setnav{padding:8px 14px}
+.setfoot{flex-wrap:wrap}.setfoot button{flex:1 1 0;line-height:1.25}.setfoot .pri{order:-1;flex:1 0 100%}
+.inl{flex-wrap:wrap}.inl input{flex:1 1 180px}
+.scrrow{flex-wrap:wrap}.frow{grid-template-columns:1fr}.frow .fa{justify-content:flex-start}
+.kgroups .kb{grid-template-columns:1fr 1fr}.kg button{font-size:15px}
+.qrbox{gap:12px}.qrbox .qr{width:min(260px,100%);margin:0 auto}
+.nag{flex-wrap:wrap;width:calc(100vw - 24px);padding:12px}.nag span{flex:1 0 100%}.nag .pri{flex:1}
+}
+@media (min-width:601px) and (max-width:1000px) and (max-height:500px){
+.app{grid-template-columns:minmax(0,44%) minmax(0,1fr);grid-template-rows:100dvh}
+.book{order:0;border-top:0;border-right:1px solid var(--line)}
+.theater .app,.tvmode .app{grid-template-columns:1fr}
+.lyr{gap:10px}.ln{font-size:calc(4vw*var(--lyk,1)*var(--fit,1))}
+.idle .bar{margin-top:auto}body:not(.idle) .now .ar{display:none}
+.bookhead button,.bookhead input{min-height:40px}.foot{padding:4px 10px}.foot button{min-height:40px}
+.sethead p{display:none}
+.setpage{grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "nav body" "foot foot"}
+.setnav{flex-direction:column;overflow-x:hidden;overflow-y:auto;border-right:1px solid var(--line);border-bottom:0;padding:8px}
+.setnav button{white-space:normal;font-size:14px}
+.qrbox{grid-template-columns:min(220px,46dvh) minmax(0,1fr)}
+.terms{max-height:38dvh}
+}
 </style>
 <div class="dlg hide" id="dlgKeys">
  <div class="card wide">
@@ -1785,7 +1851,7 @@ const TOUR = [
   ['#q', '1. ใส่เพลงแรก', () => (S.catN ? 'พิมพ์ชื่อเพลงหรือนักร้องในช่องนี้ ไม่เจอก็วางลิงก์จาก YouTube ได้' : S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
   ['#btnQr', '2. ให้เพื่อนจองจากมือถือ', () => 'กดปุ่มนี้แล้วให้เพื่อนสแกน QR ใส่ชื่อ แล้วจองเพลงได้เลย ไม่ต้องลงแอป'],
   ['#tabQueue', '3. ดูว่าใครร้องต่อ', () => 'เพลงที่ทุกคนจองมารวมกันที่นี่ เลื่อนลำดับหรือลบได้ เพลงจบแล้วขึ้นเพลงถัดไปให้เอง'],
-  ['.bar', '4. ระหว่างร้อง', () => 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
+  ['.bar', '4. ระหว่างร้อง', () => PHONE.matches ? 'หยุด เริ่มใหม่ ข้ามเพลงได้ที่แถบนี้ แตะ “🎚 เสียง” เพื่อปรับความดังและคีย์' : 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
   ['#bFull', '5. ขึ้นจอทีวี', () => 'ต่อทีวีด้วย Smart View, Chromecast หรือสาย HDMI แล้วกดปุ่มนี้ จอจะเหลือแค่เพลง กด Esc หรือปัดกลับเพื่อออก'],
   ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
 ];
@@ -1805,7 +1871,7 @@ function placeTour() {
   g.left = r.left - 6 + 'px'; g.top = r.top - 6 + 'px'; g.width = r.width + 12 + 'px'; g.height = r.height + 12 + 'px';
   const th = c.offsetHeight, below = r.bottom + 18 + th < h;
   c.style.left = Math.max(12, Math.min(w - c.offsetWidth - 12, r.left)) + 'px';
-  c.style.top = Math.max(12, below ? r.bottom + 18 : r.top - th - 18) + 'px';
+  c.style.top = Math.max(12, Math.min(h - th - 12, below ? r.bottom + 18 : r.top - th - 18)) + 'px';
 }
 function startTour() {
   $('dlgHi').classList.add('hide'); if (isTheater()) setTheater(false);
@@ -2297,7 +2363,7 @@ async function ytFind() {
   } catch (e) { L.innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
 $('bYtGo').addEventListener('click', ytFind);
-$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && S.view === 'yt') { e.preventDefault(); ytFind(); } });
+$('q').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; if (S.view === 'yt') { e.preventDefault(); ytFind(); } if (PHONE.matches) $('q').blur(); }); // มือถือ: เก็บแป้นพิมพ์ให้เห็นผลค้นหา
 function rebuildKar() {
   if (!S.lyrLines || !S.curU8) { S.kar = null; drawIntro(); return; }
   const o = {};
@@ -2636,6 +2702,7 @@ $('seek').addEventListener('input', (e) => {
   if (S.seq && S.seq.duration && !S.frame) { S.seq.currentTime = e.target.value / 100 * S.seq.duration; S.mode = null; }
 });
 // ---------- full screen: only the video/lyrics, no menus ----------
+const PHONE = matchMedia('(max-width:600px),(max-width:1000px) and (max-height:500px)');
 function isTheater() { return document.body.classList.contains('theater'); }
 async function setTheater(on, fromTap) {
   document.body.classList.toggle('theater', on);
@@ -2643,9 +2710,14 @@ async function setTheater(on, fromTap) {
     if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     if (!on && document.fullscreenElement) await document.exitFullscreen();
   } catch { /* คำสั่งจากรีโมทเปิดเต็มจอของเบราว์เซอร์ไม่ได้ (ต้องแตะที่จอหลัก) แต่ซ่อนเมนูให้แล้ว */ }
+  // มือถือ: หมุนเป็นแนวนอนให้ถ้าเครื่องยอม · ถ้าเบราว์เซอร์เปิดเต็มจอไม่ได้ (เช่น iPhone) มีปุ่ม ✕ เล็ก ๆ ไว้ออก
+  document.body.classList.toggle('nofs', on && !document.fullscreenElement);
+  if (on && document.fullscreenElement && PHONE.matches) { try { await screen.orientation.lock('landscape'); } catch { /* ผู้ใช้หมุนเอง */ } }
   if (on && fromTap) toast('แตะสองครั้งที่จอเพื่อออกจากเต็มจอ', 2500);
 }
 $('bFull').addEventListener('click', () => setTheater(!isTheater(), true));
+$('bOut').addEventListener('click', () => setTheater(false));
+$('bMore').addEventListener('click', () => { const on = $('bMore').parentElement.classList.toggle('more'); $('bMore').setAttribute('aria-expanded', on); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isTheater()) document.body.classList.remove('theater'); });
 $('stage').addEventListener('dblclick', () => { if (isTheater()) setTheater(false); });
 
@@ -2674,6 +2746,7 @@ function fitLine(el) { el.style.setProperty('--fit', 1); const w = el.clientWidt
 function lineHTML(L) { return L.clusters.map(c => `<span>${esc(c.t)}</span>`).join(''); }
 function tick() {
   requestAnimationFrame(tick);
+  document.body.classList.toggle('idle', !S.cur);
   if (!S.cur || S.frame) return;
   if (S.yton) {
     if (!S.yt || !S.yt.getCurrentTime) return;
@@ -2744,7 +2817,7 @@ $('q').addEventListener('input', () => {
   }
   clearTimeout(qTimer); qTimer = setTimeout(() => { S.view = 'songs'; setTab(); render(); }, 150); });
 $('tabSongs').addEventListener('click', () => { S.view = 'songs'; setTab(); render(); });
-$('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); $('q').focus(); });
+$('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); if (!PHONE.matches) $('q').focus(); }); // มือถือ: ไม่ให้แป้นพิมพ์เด้งบังรายการ
 $('tabQueue').addEventListener('click', () => { S.view = 'queue'; setTab(); render(); });
 $('tabTop').addEventListener('click', () => { S.view = 'top'; setTab(); render(); loadTop(); });
 $('tabPl').addEventListener('click', () => { S.view = 'pl'; setTab(); render(); plLoadList(); });
@@ -2883,7 +2956,7 @@ let shown = [];
 function render() {
   const L = $('list');
   if (S.view === 'queue') {
-    L.innerHTML = (S.cur ? `<div class="nowbox">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
+    L.innerHTML = (S.cur ? `<div class="nowbox cur">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
       (S.queue.length ? `<div class="qtools">${GAS ? '<button data-plsaveq="1" title="บันทึกคิวเป็นเพลย์ลิสต์">💾 บันทึก</button>' : ''}${GAS ? '<button data-stall="1" title="ตั้งเวลาเริ่มทุกเพลง">⏱ ทุกเพลง</button>' : ''}${S.queue.length > 1 ? '<button data-op="shuffle" title="สุ่มลำดับคิว">🔀 สุ่ม</button><button data-op="clear" title="ล้างคิว">🗑 ล้าง</button>' : ''}</div>` : '') +
       (S.queue.length ? S.queue.map(queueRow).join('') : '<div class="empty">คิวว่าง</div>');
     return;

@@ -668,7 +668,7 @@ const TOUR = [
   ['#q', '1. ใส่เพลงแรก', () => (S.catN ? 'พิมพ์ชื่อเพลงหรือนักร้องในช่องนี้ ไม่เจอก็วางลิงก์จาก YouTube ได้' : S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
   ['#btnQr', '2. ให้เพื่อนจองจากมือถือ', () => 'กดปุ่มนี้แล้วให้เพื่อนสแกน QR ใส่ชื่อ แล้วจองเพลงได้เลย ไม่ต้องลงแอป'],
   ['#tabQueue', '3. ดูว่าใครร้องต่อ', () => 'เพลงที่ทุกคนจองมารวมกันที่นี่ เลื่อนลำดับหรือลบได้ เพลงจบแล้วขึ้นเพลงถัดไปให้เอง'],
-  ['.bar', '4. ระหว่างร้อง', () => 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
+  ['.bar', '4. ระหว่างร้อง', () => PHONE.matches ? 'หยุด เริ่มใหม่ ข้ามเพลงได้ที่แถบนี้ แตะ “🎚 เสียง” เพื่อปรับความดังและคีย์' : 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
   ['#bFull', '5. ขึ้นจอทีวี', () => 'ต่อทีวีด้วย Smart View, Chromecast หรือสาย HDMI แล้วกดปุ่มนี้ จอจะเหลือแค่เพลง กด Esc หรือปัดกลับเพื่อออก'],
   ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
 ];
@@ -688,7 +688,7 @@ function placeTour() {
   g.left = r.left - 6 + 'px'; g.top = r.top - 6 + 'px'; g.width = r.width + 12 + 'px'; g.height = r.height + 12 + 'px';
   const th = c.offsetHeight, below = r.bottom + 18 + th < h;
   c.style.left = Math.max(12, Math.min(w - c.offsetWidth - 12, r.left)) + 'px';
-  c.style.top = Math.max(12, below ? r.bottom + 18 : r.top - th - 18) + 'px';
+  c.style.top = Math.max(12, Math.min(h - th - 12, below ? r.bottom + 18 : r.top - th - 18)) + 'px';
 }
 function startTour() {
   $('dlgHi').classList.add('hide'); if (isTheater()) setTheater(false);
@@ -1180,7 +1180,7 @@ async function ytFind() {
   } catch (e) { L.innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
 $('bYtGo').addEventListener('click', ytFind);
-$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && S.view === 'yt') { e.preventDefault(); ytFind(); } });
+$('q').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; if (S.view === 'yt') { e.preventDefault(); ytFind(); } if (PHONE.matches) $('q').blur(); }); // มือถือ: เก็บแป้นพิมพ์ให้เห็นผลค้นหา
 function rebuildKar() {
   if (!S.lyrLines || !S.curU8) { S.kar = null; drawIntro(); return; }
   const o = {};
@@ -1519,6 +1519,7 @@ $('seek').addEventListener('input', (e) => {
   if (S.seq && S.seq.duration && !S.frame) { S.seq.currentTime = e.target.value / 100 * S.seq.duration; S.mode = null; }
 });
 // ---------- full screen: only the video/lyrics, no menus ----------
+const PHONE = matchMedia('(max-width:600px),(max-width:1000px) and (max-height:500px)');
 function isTheater() { return document.body.classList.contains('theater'); }
 async function setTheater(on, fromTap) {
   document.body.classList.toggle('theater', on);
@@ -1526,9 +1527,14 @@ async function setTheater(on, fromTap) {
     if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     if (!on && document.fullscreenElement) await document.exitFullscreen();
   } catch { /* คำสั่งจากรีโมทเปิดเต็มจอของเบราว์เซอร์ไม่ได้ (ต้องแตะที่จอหลัก) แต่ซ่อนเมนูให้แล้ว */ }
+  // มือถือ: หมุนเป็นแนวนอนให้ถ้าเครื่องยอม · ถ้าเบราว์เซอร์เปิดเต็มจอไม่ได้ (เช่น iPhone) มีปุ่ม ✕ เล็ก ๆ ไว้ออก
+  document.body.classList.toggle('nofs', on && !document.fullscreenElement);
+  if (on && document.fullscreenElement && PHONE.matches) { try { await screen.orientation.lock('landscape'); } catch { /* ผู้ใช้หมุนเอง */ } }
   if (on && fromTap) toast('แตะสองครั้งที่จอเพื่อออกจากเต็มจอ', 2500);
 }
 $('bFull').addEventListener('click', () => setTheater(!isTheater(), true));
+$('bOut').addEventListener('click', () => setTheater(false));
+$('bMore').addEventListener('click', () => { const on = $('bMore').parentElement.classList.toggle('more'); $('bMore').setAttribute('aria-expanded', on); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isTheater()) document.body.classList.remove('theater'); });
 $('stage').addEventListener('dblclick', () => { if (isTheater()) setTheater(false); });
 
@@ -1557,6 +1563,7 @@ function fitLine(el) { el.style.setProperty('--fit', 1); const w = el.clientWidt
 function lineHTML(L) { return L.clusters.map(c => `<span>${esc(c.t)}</span>`).join(''); }
 function tick() {
   requestAnimationFrame(tick);
+  document.body.classList.toggle('idle', !S.cur);
   if (!S.cur || S.frame) return;
   if (S.yton) {
     if (!S.yt || !S.yt.getCurrentTime) return;
@@ -1627,7 +1634,7 @@ $('q').addEventListener('input', () => {
   }
   clearTimeout(qTimer); qTimer = setTimeout(() => { S.view = 'songs'; setTab(); render(); }, 150); });
 $('tabSongs').addEventListener('click', () => { S.view = 'songs'; setTab(); render(); });
-$('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); $('q').focus(); });
+$('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); if (!PHONE.matches) $('q').focus(); }); // มือถือ: ไม่ให้แป้นพิมพ์เด้งบังรายการ
 $('tabQueue').addEventListener('click', () => { S.view = 'queue'; setTab(); render(); });
 $('tabTop').addEventListener('click', () => { S.view = 'top'; setTab(); render(); loadTop(); });
 $('tabPl').addEventListener('click', () => { S.view = 'pl'; setTab(); render(); plLoadList(); });
@@ -1766,7 +1773,7 @@ let shown = [];
 function render() {
   const L = $('list');
   if (S.view === 'queue') {
-    L.innerHTML = (S.cur ? `<div class="nowbox">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
+    L.innerHTML = (S.cur ? `<div class="nowbox cur">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
       (S.queue.length ? `<div class="qtools">${GAS ? '<button data-plsaveq="1" title="บันทึกคิวเป็นเพลย์ลิสต์">💾 บันทึก</button>' : ''}${GAS ? '<button data-stall="1" title="ตั้งเวลาเริ่มทุกเพลง">⏱ ทุกเพลง</button>' : ''}${S.queue.length > 1 ? '<button data-op="shuffle" title="สุ่มลำดับคิว">🔀 สุ่ม</button><button data-op="clear" title="ล้างคิว">🗑 ล้าง</button>' : ''}</div>` : '') +
       (S.queue.length ? S.queue.map(queueRow).join('') : '<div class="empty">คิวว่าง</div>');
     return;
