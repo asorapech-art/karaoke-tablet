@@ -43,6 +43,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .row .acts button{min-width:44px;padding:0 8px}
 .row.off{opacity:.45}
 .row.yt{grid-template-columns:96px 1fr auto}
+.row.yt .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 .row.yt img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
 .badge.m{background:var(--line,#2c2c4a)!important;color:var(--dim)!important}
 .packrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
@@ -1453,6 +1454,7 @@ function applyState(st) {
     if (noSongs() && S.view === 'songs') S.view = 'yt';
     setTab(); render();
   }
+  if (st.catV !== undefined && st.catV !== S.catV) { S.catN = st.cat; S.catV = st.catV; if (!st.cat) S.cat = null; setTab(); if (S.view === 'yt' && !S.ytRes.length) render(); }
   if (!!st.noMidi !== !!S.noMidi) setMidiAllowed(!st.noMidi).catch(e => console.warn(e));
   if (st.yt) $('ytLeft').textContent = `· ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   // remote-control commands from controller phones (ignore ones older than 30 s or seen before)
@@ -1727,7 +1729,7 @@ setInterval(() => { if (!S.expAt) return; showLeft(); if (Date.now() > S.expAt &
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
 const TOUR = [
-  ['#q', '1. ใส่เพลงแรก', () => (S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
+  ['#q', '1. ใส่เพลงแรก', () => (S.catN ? 'พิมพ์ชื่อเพลงหรือนักร้องในช่องนี้ ไม่เจอก็วางลิงก์จาก YouTube ได้' : S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
   ['#btnQr', '2. ให้เพื่อนจองจากมือถือ', () => 'กดปุ่มนี้แล้วให้เพื่อนสแกน QR ใส่ชื่อ แล้วจองเพลงได้เลย ไม่ต้องลงแอป'],
   ['#tabQueue', '3. ดูว่าใครร้องต่อ', () => 'เพลงที่ทุกคนจองมารวมกันที่นี่ เลื่อนลำดับหรือลบได้ เพลงจบแล้วขึ้นเพลงถัดไปให้เอง'],
   ['.bar', '4. ระหว่างร้อง', () => 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
@@ -2168,11 +2170,34 @@ async function playYt(it) {
     afterQueue();
   } catch (e) { toast(e.message || String(e), 5000); setTimeout(next, 2000); }
 }
+// ---------- รายการเพลง YouTube ที่เจ้าของเตรียมไว้: โหลดครั้งเดียวแล้วค้นในเครื่อง (ไม่ใช้โควตาค้นหา) ----------
+const isLink = (s) => !!ytIdOf(s) || /[?&]list=[\w-]+/.test(s);
+const catNorm = (s) => String(s || '').toLowerCase().replace(/\u0E4D([\u0E48-\u0E4B]?)\u0E32/g, '$1\u0E33').replace(/เเ/g, 'แ');
+async function catLoad() {
+  if (!S.catN || S.catBusy || (S.cat && S.cat.v === S.catV) || (S.catErr && Date.now() - S.catAt < 15000)) return;
+  S.catBusy = true; S.catErr = '';
+  try {
+    const r = await gs('ytCat', { key: S.adminKey });
+    const list = r.songs.map(([vid, title, artist, dur]) => { const h = catNorm(title + ' ' + artist); return { vid, title, artist, dur, thumb: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg', hay: h + ' ' + h.replace(/\s+/g, '') }; });
+    // ยังไม่พิมพ์ค้น: สุ่มเพลงมาให้เลือก จะได้ไม่เห็นแต่เพลงเดิม
+    const pick = list.slice(); for (let i = 0; i < Math.min(40, pick.length); i++) { const j = i + Math.floor(Math.random() * (pick.length - i)); [pick[i], pick[j]] = [pick[j], pick[i]]; }
+    S.cat = { v: r.v, list, pick: pick.slice(0, 40) }; S.catV = r.v; S.catN = list.length;
+  } catch (e) { S.catErr = e.message || String(e); S.catAt = Date.now(); }
+  S.catBusy = false;
+  if (S.view === 'yt') render();
+}
+function catFind(q) {
+  if (!S.cat) return [];
+  const w = catNorm(q).split(/\s+/).filter(Boolean); if (!w.length) return S.cat.pick;
+  const out = []; for (const x of S.cat.list) { if (w.every(k => x.hay.includes(k))) out.push(x); if (out.length >= 100) break; }
+  return out;
+}
 function ytTip() { return 'วางลิงก์ YouTube ในช่องด้านบน แล้วกด Enter<br><b>แนะนำ: วางลิงก์เพลย์ลิสต์</b> ได้ทีละหลายสิบเพลง แล้วกด “เพิ่มทั้งหมดเข้าคิว” หรือ “บันทึกเป็นเพลย์ลิสต์ในแอป”<br>หาเพลงใน <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a> แล้วกด แชร์ › คัดลอกลิงก์<br>เพลงที่เคยร้องดูได้ที่แท็บ “ฮิต” (ล่าสุด/ร้องบ่อย)'; }
 async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
   const L = $('list');
   const vid = ytIdOf(q), isList = /[?&]list=[\w-]+/.test(q);
+  if (S.noSearch && S.catN && !vid && !isList) { S.ytRes = []; S.ytPl = null; render(); return; }
   if (S.noSearch && !vid && !isList) { L.innerHTML = `<div class="empty">ห้องนี้ไม่มีการค้นหา YouTube<br>${ytTip()}</div>`; return; }
   L.innerHTML = '<div class="empty">กำลังค้นหา…</div>';
   S.ytPl = null;
@@ -2631,7 +2656,12 @@ setInterval(() => {
 
 // ---------- song book ----------
 let qTimer;
-$('q').addEventListener('input', () => { if (S.view === 'yt') return; clearTimeout(qTimer); qTimer = setTimeout(() => { S.view = 'songs'; setTab(); render(); }, 150); });
+$('q').addEventListener('input', () => {
+  if (S.view === 'yt') { // ค้นในรายการเพลงระหว่างพิมพ์
+    if (S.catN) { clearTimeout(qTimer); qTimer = setTimeout(() => { if (S.view !== 'yt') return; S.ytRes = []; S.ytPl = null; setTab(); render(); }, 150); }
+    return;
+  }
+  clearTimeout(qTimer); qTimer = setTimeout(() => { S.view = 'songs'; setTab(); render(); }, 150); });
 $('tabSongs').addEventListener('click', () => { S.view = 'songs'; setTab(); render(); });
 $('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); $('q').focus(); });
 $('tabQueue').addEventListener('click', () => { S.view = 'queue'; setTab(); render(); });
@@ -2746,9 +2776,9 @@ function topRow(r, i, kind) {
 function setTab() {
   $('tabSongs').setAttribute('aria-pressed', S.view === 'songs'); $('tabYt').setAttribute('aria-pressed', S.view === 'yt'); $('tabQueue').setAttribute('aria-pressed', S.view === 'queue'); $('tabTop').setAttribute('aria-pressed', S.view === 'top'); $('tabPl').setAttribute('aria-pressed', S.view === 'pl');
   const yt = S.view === 'yt';
-  $('bMic').classList.toggle('hide', yt && !!S.noSearch);
-  $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
-  $('q').placeholder = yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
+  $('bMic').classList.toggle('hide', yt && !!S.noSearch && !S.catN);
+  $('bYtGo').classList.toggle('hide', !yt || (!!S.noSearch && !!S.catN && !isLink($('q').value))); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
+  $('q').placeholder = yt && S.catN ? 'ค้นชื่อเพลง / นักร้อง หรือวางลิงก์ YouTube' : yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
   $('tabSongs').classList.toggle('hide', noSongs());
   $('bYtGo').textContent = S.noSearch ? 'เพิ่ม' : 'ค้นหา';
 }
@@ -2788,6 +2818,16 @@ function render() {
   }
   if (S.view === 'yt') {
     const pl = S.ytPl ? `<div class="nowbox">📃 <b>${esc(S.ytPl.title)}</b> · ${S.ytPl.n} เพลง${S.ytPl.blocked ? ` (ข้าม ${S.ytPl.blocked} คลิปที่เจ้าของไม่ให้เล่นนอก YouTube)` : ''}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="pri" data-yall="1">➕ เพิ่มทั้งหมดเข้าคิว</button><button data-plsaveyt="1">💾 บันทึกเป็นเพลย์ลิสต์ในแอป</button></div></div>` : '';
+    S.ytShown = S.ytRes;
+    const cq = $('q').value.trim();
+    if (!S.ytRes.length && S.catN && !isLink(cq)) {
+      catLoad();
+      if (!S.cat) { L.innerHTML = `<div class="empty">${S.catErr ? esc(S.catErr) : 'กำลังโหลดรายการเพลง…'}</div>`; return; }
+      const hit = S.ytShown = catFind(cq), more = S.noSearch ? 'ไม่เจอเพลงที่หา? วางลิงก์จาก YouTube ในช่องค้นหาได้' : 'ไม่เจอเพลงที่หา? กด “ค้นหา” เพื่อค้นจาก YouTube ทั้งหมด';
+      L.innerHTML = `<div class="nowbox">${cq ? (hit.length ? `พบ ${hit.length >= 100 ? '100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง' : hit.length + ' เพลง'}` : 'ไม่พบเพลงนี้ในรายการ') : `มี ${S.cat.list.length.toLocaleString()} เพลงให้ค้น ลองเพลงเหล่านี้`}</div>` + hit.map(ytRow).join('') + `<div class="empty">${more}</div>`;
+      return;
+    }
+    if (!S.ytRes.length && S.catN) { L.innerHTML = `<div class="empty">กด “${S.noSearch ? 'เพิ่ม' : 'ค้นหา'}” เพื่อดึงเพลงจากลิงก์นี้</div>`; return; }
     L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}</div>`;
     return;
   }
@@ -2818,7 +2858,7 @@ $('list').addEventListener('click', async (e) => {
     else if (b.dataset.plst) openStart('pl', S.plOpen.items[+b.dataset.plst], +b.dataset.plst);
     else if (b.dataset.pladd) {
       const [k, i] = b.dataset.pladd.split(':');
-      const x = k === 'song' ? shown[+i] : S.ytRes[+i];
+      const x = k === 'song' ? shown[+i] : S.ytShown[+i];
       if (k === 'song' && !x.ok) return toast('เพลงนี้ยังไม่มีไฟล์');
       await plAddDialog([k === 'song' ? songItem(x) : { src: 'yt', vid: x.vid, title: x.title, artist: x.artist, dur: x.dur }], (x.title || x.code));
     }
@@ -2848,8 +2888,8 @@ $('list').addEventListener('click', async (e) => {
       const r = await gs('qAddMany', { key: S.adminKey }, S.ytRes, SELF);
       applyState(r.state); toast(`เพิ่ม ${r.added} เพลงเข้าคิวแล้ว` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : '') + ' · จัดลำดับได้ที่แท็บ คิว', 4000);
     }
-    else if (b.dataset.yadd) { const r = S.ytRes[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
-    else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: SELF }; if (VIEW === 'ctl') ctlPlayNow(it); else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
+    else if (b.dataset.yadd) { const r = S.ytShown[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
+    else if (b.dataset.ynow) { const r = S.ytShown[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: SELF }; if (VIEW === 'ctl') ctlPlayNow(it); else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
     else if (b.dataset.tadd || b.dataset.tnow) {
       const [kind, i] = (b.dataset.tadd || b.dataset.tnow).split(':'); const r = S.top[kind][+i];
       if (r.src === 'yt') {
@@ -2896,7 +2936,7 @@ function listen(done) {
   try { r.start(); toast('🎤 พูดชื่อเพลงหรือชื่อศิลปิน…', 3000); } catch (e) { fail = 'start'; end(); }
 }
 $('bMic').addEventListener('click', () => listen(() => {
-  if (S.view === 'yt') toast('กด “ค้นหา” เพื่อค้นใน YouTube', 2500); else $('q').dispatchEvent(new Event('input'));
+  if (S.view === 'yt' && !S.catN) toast('กด “ค้นหา” เพื่อค้นใน YouTube', 2500); else $('q').dispatchEvent(new Event('input'));
 }));
 
 // ---------- QR remote ----------

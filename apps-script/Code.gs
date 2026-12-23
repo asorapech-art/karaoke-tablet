@@ -610,6 +610,161 @@ function qAddMany(cred, items, by, dev) {
     return out;
   });
 }
+// ---------- รายการเพลง YouTube ให้ลูกค้าค้น ----------
+// แอดมินเพิ่มช่องหรือเพลย์ลิสต์ → เก็บรายชื่อคลิปในไฟล์ "คาราโอเกะ_ytlist.json" ใน Drive ของบัญชีที่ติดตั้ง
+// ทุกห้องโหลดรายชื่อไปค้นในเครื่องตัวเอง ไม่ใช้โควตาค้นหา · ตอนดึงรายชื่อใช้ 2 หน่วยต่อ 50 คลิป (1,000 คลิป ≈ 40 หน่วย จาก 10,000 ต่อวัน)
+const CAT_MAX = 20000, CAT_PAGES = 6; // จำนวนเพลงสูงสุด, จำนวนหน้า (หน้าละ 50 คลิป) ที่ดึงต่อการเรียก 1 ครั้ง
+function catMeta_() { try { return JSON.parse(getProp_('YTCAT') || '{}'); } catch (e) { return {}; } }
+function catRead_(id) {
+  if (!id) return null;
+  return JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8'));
+}
+function catWrite_(id, name, obj) {
+  const json = JSON.stringify(obj);
+  if (id) { let f = null; try { f = DriveApp.getFileById(id); if (f.isTrashed()) f = null; } catch (e) { /* ถูกลบ → สร้างใหม่ */ } if (f) { f.setContent(json); return id; } }
+  return DriveApp.createFile(name, json, 'application/json').getId();
+}
+function catLoad_() { return catRead_(catMeta_().f) || { src: [] }; }
+/** รวมทุกแหล่ง ตัดคลิปซ้ำ → [[vid, ชื่อ, ช่อง, ความยาว], …] */
+function catList_(cat) {
+  const seen = {}, out = [];
+  cat.src.forEach(function (x) { x.songs.forEach(function (r) { if (!seen[r[0]] && out.length < CAT_MAX) { seen[r[0]] = 1; out.push(r); } }); });
+  return out;
+}
+function catSave_(cat) {
+  const m = catMeta_();
+  m.f = catWrite_(m.f, 'คาราโอเกะ_ytlist.json', cat);
+  m.n = catList_(cat).length; m.v = Date.now();
+  setProp_('YTCAT', JSON.stringify(m));
+}
+/** ทุกห้อง: รายชื่อเพลงทั้งหมด (หน้าเว็บโหลดครั้งเดียวแล้วค้นเอง) */
+function ytCat(cred) {
+  requireRoom_(cred);
+  const m = catMeta_(), cache = CacheService.getScriptCache(), ck = 'ycat' + (m.v || 0);
+  if (!m.n) return { v: m.v || 0, songs: [] };
+  let songs = getBig_(cache, ck);
+  if (!songs) { songs = catList_(catLoad_()); try { putBig_(cache, ck, songs, 21600); } catch (e) { } }
+  return { v: m.v, songs: songs };
+}
+/** แอดมิน: แหล่งเพลงทั้งหมด + งานที่ดึงค้างไว้ */
+function ytCatInfo(key) { requireAdmin_(key); return catInfo_(catLoad_()); }
+function catInfo_(cat) {
+  const m = catMeta_(); let job = null;
+  if (m.j) { try { job = catRead_(m.j); } catch (e) { } }
+  return { n: m.n || 0, max: CAT_MAX,
+    src: cat.src.map(function (x) { return { id: x.id, title: x.title, kind: x.kind, n: x.songs.length, at: x.at }; }),
+    job: job && job.id ? { title: job.title, seen: job.seen, total: job.total } : null };
+}
+/** ชื่อช่อง/เพลย์ลิสต์จากลิงก์ → { id: รหัสเพลย์ลิสต์, title, kind: 'ch'|'pl' } */
+function catSource_(link) {
+  link = String(link || '').trim();
+  try { link = decodeURIComponent(link); } catch (e) { }
+  const pid = ytListId_(link);
+  if (pid) {
+    if (/^RD/.test(pid)) throw new Error('เพลย์ลิสต์แบบ "มิกซ์" ที่ YouTube สร้างให้อัตโนมัติ ดึงรายการไม่ได้');
+    const pl = YouTube.Playlists.list('snippet', { id: pid }); ytAdd_(1);
+    if (!pl.items || !pl.items[0]) throw new Error('เปิดเพลย์ลิสต์นี้ไม่ได้ ตรวจว่าตั้งค่าเป็น "สาธารณะ" หรือ "ไม่เป็นสาธารณะ"');
+    return { id: pid, title: decodeHtml_(pl.items[0].snippet.title), kind: 'pl' };
+  }
+  const opt = {}; let m;
+  if ((m = link.match(/\/channel\/(UC[\w-]{22})/))) opt.id = m[1];
+  else if ((m = link.match(/(?:^|youtube\.com\/)@([^\/?#\s]+)/))) opt.forHandle = '@' + m[1];
+  else if ((m = link.match(/youtube\.com\/user\/([^\/?#\s]+)/))) opt.forUsername = m[1];
+  else throw new Error('ใส่ลิงก์ช่อง (youtube.com/@ชื่อช่อง) หรือลิงก์เพลย์ลิสต์ (มี list=…)');
+  const ch = YouTube.Channels.list('snippet,contentDetails', opt); ytAdd_(1);
+  const c = ch.items && ch.items[0], up = c && c.contentDetails && c.contentDetails.relatedPlaylists && c.contentDetails.relatedPlaylists.uploads;
+  if (!up) throw new Error('ไม่พบช่องนี้ใน YouTube ตรวจลิงก์อีกครั้ง');
+  return { id: up, title: decodeHtml_(c.snippet.title), kind: 'ch' };
+}
+/** ตัดคำว่า คาราโอเกะ/Karaoke อีโมจิ และข้อความท้ายชื่อออก ให้เหลือชื่อเพลงกับนักร้อง */
+function catTitle_(t) {
+  const raw = decodeHtml_(t).replace(/[\u{10000}-\u{10FFFF}\uD800-\uDFFF\uFE0F\u200B-\u200D]/gu, '').replace(/\u0E4D([\u0E48-\u0E4B]?)\u0E32/g, '$1\u0E33').replace(/\s+/g, ' ').trim();
+  const K = /karaoke|คาราโอเกะ/i, key = /คีย์|\bkey\b/i;
+  let s = raw.replace(/[\[(【][^\[\]()【】]*[\])】]/g, function (g) { return K.test(g) && !key.test(g) ? ' ' : g; });
+  const seg = s.split(/\s*[|｜]\s*/).filter(function (x, i) { return x && (i === 0 || !K.test(x) || key.test(x)); });
+  s = seg.join(' | ').replace(/(?:\b(?:official|original|mv|midi)\s+)*(?:karaoke|คาราโอเกะ)/gi, ' ').replace(/\s+/g, ' ').replace(/([\[(【]) /g, '$1').replace(/ ([\])】])/g, '$1').replace(/^[\s\-–:|]+|[\s\-–:|]+$/g, '');
+  return (s.length > 1 ? s : raw).slice(0, 120);
+}
+function isoSec_(d) {
+  const m = String(d || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  return m ? +(m[1] || 0) * 3600 + +(m[2] || 0) * 60 + +(m[3] || 0) : 0;
+}
+/** ดึง 1 หน้า (50 คลิป) เข้า job.rows ข้ามคลิปที่เล่นในแอปไม่ได้ */
+function catPage_(job) {
+  const res = YouTube.PlaylistItems.list('snippet,contentDetails', { playlistId: job.id, maxResults: 50, pageToken: job.token || undefined });
+  const its = (res.items || []).filter(function (it) { return it.contentDetails && it.contentDetails.videoId; });
+  const info = {};
+  if (its.length) {
+    const v = YouTube.Videos.list('contentDetails,status', { id: its.map(function (it) { return it.contentDetails.videoId; }).join(',') });
+    (v.items || []).forEach(function (x) { info[x.id] = x; });
+  }
+  ytAdd_(its.length ? 2 : 1);
+  its.forEach(function (it) {
+    const vid = it.contentDetails.videoId, sn = it.snippet || {}, d = info[vid];
+    if (!d || (d.status && (d.status.embeddable === false || d.status.privacyStatus === 'private'))) return; // ถูกลบ ส่วนตัว หรือไม่ให้เล่นนอก YouTube
+    const cd = d.contentDetails || {}, reg = cd.regionRestriction || {}, sec = isoSec_(cd.duration);
+    if ((reg.blocked && reg.blocked.indexOf('TH') >= 0) || (reg.allowed && reg.allowed.indexOf('TH') < 0)) return; // ดูในไทยไม่ได้
+    if (sec < 60 || sec > 900) return; // คลิปสั้น / รวมเพลงยาว
+    if (job.only && !/karaoke|คาราโอเกะ/i.test(sn.title || '')) return;
+    job.rows.push([vid, catTitle_(sn.title), decodeHtml_(sn.videoOwnerChannelTitle || '').replace(/ - Topic$/, '').slice(0, 60), isoDur_(cd.duration)]);
+  });
+  job.seen += (res.items || []).length;
+  job.total = (res.pageInfo && res.pageInfo.totalResults) || job.total;
+  job.token = res.nextPageToken || '';
+}
+/**
+ * แอดมิน: เพิ่ม/อัปเดตแหล่งเพลง ทำทีละช่วง (หน้าแอดมินเรียกซ้ำด้วย { go: true } จน done)
+ * o = { link, only: เก็บเฉพาะคลิปที่ชื่อมีคำว่าคาราโอเกะ } | { src: รหัสแหล่งเดิม = อัปเดต } | { go: true } = ทำต่อ | { stop: true } = เลิกงานที่ค้าง
+ * รายการเดิมไม่ถูกแตะจนกว่าจะดึงครบ ถ้าโควตาหมดกลางทาง กด "ทำต่อ" วันหลังได้
+ */
+function ytCatStep(key, o) {
+  requireAdmin_(key);
+  o = o || {};
+  const cache = CacheService.getScriptCache();
+  if (cache.get('YTCAT_BUSY')) throw new Error('กำลังดึงรายชื่ออยู่ในอีกหน้าหนึ่ง รอสักครู่แล้วลองใหม่');
+  cache.put('YTCAT_BUSY', '1', 120);
+  let job = null, err = '', dirty = false;
+  const keep = function (j) { const m = catMeta_(); m.j = catWrite_(m.j, 'คาราโอเกะ_ytlist_ค้าง.json', j || {}); setProp_('YTCAT', JSON.stringify(m)); };
+  try {
+    if (o.stop) { keep(null); return { done: true, info: catInfo_(catLoad_()) }; }
+    if (o.go) { job = catRead_(catMeta_().j); if (!job || !job.id) throw new Error('ไม่มีงานที่ค้างอยู่'); }
+    else {
+      let s;
+      if (o.src) {
+        s = catLoad_().src.filter(function (x) { return x.id === o.src; })[0];
+        if (!s) throw new Error('ไม่พบแหล่งเพลงนี้');
+      } else { s = catSource_(o.link); s.only = s.kind === 'ch' && o.only !== false; }
+      job = { id: s.id, title: s.title, kind: s.kind, only: !!s.only, token: '', rows: [], seen: 0, total: 0 };
+    }
+    dirty = true;
+    for (let i = 0; i < CAT_PAGES; i++) {
+      catPage_(job);
+      if (!job.token || job.rows.length >= CAT_MAX) {
+        if (!job.rows.length) { dirty = false; keep(null); throw new Error('ไม่พบคลิปที่ใช้ได้ใน “' + job.title + '”' + (job.only ? ' ลองเอาเครื่องหมาย “เก็บเฉพาะคลิปที่ชื่อมีคำว่า คาราโอเกะ” ออก' : '')); }
+        const cat = catLoad_(), old = cat.src.map(function (x) { return x.id; }).indexOf(job.id);
+        const src = { id: job.id, title: job.title, kind: job.kind, only: job.only, at: Date.now(), songs: job.rows };
+        if (old >= 0) cat.src[old] = src; else cat.src.push(src);
+        catSave_(cat); dirty = false; keep(null);
+        return { done: true, title: job.title, got: job.rows.length, seen: job.seen, info: catInfo_(cat) };
+      }
+    }
+    keep(job); dirty = false;
+    return { done: false, title: job.title, got: job.rows.length, seen: job.seen, total: job.total };
+  } catch (e) {
+    err = String((e && e.message) || e);
+    if (/quota/i.test(err)) { ytAdd_(YT_LIMIT); err = 'โควตา YouTube ของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.)' + (job ? ' ดึงไว้แล้ว ' + job.rows.length + ' เพลง กด “ทำต่อ” ได้หลังจากนั้น' : ''); }
+    if (dirty && job && job.rows.length) { try { keep(job); } catch (e2) { } }
+    throw new Error(err);
+  } finally { cache.remove('YTCAT_BUSY'); }
+}
+function ytCatDel(key, id) {
+  requireAdmin_(key);
+  const cat = catLoad_();
+  cat.src = cat.src.filter(function (x) { return x.id !== id; });
+  catSave_(cat);
+  return catInfo_(cat);
+}
+
 /** ข้อมูลคลิปจากลิงก์ (ไม่ใช้โควตา) */
 function ytInfo(cred, url) {
   requireRoom_(cred);
@@ -664,9 +819,10 @@ function withLock_(fn) {
 }
 function publicState_(st, role) {
   const fr = st.room !== 'main' ? friends_()[st.room] : null;
+  const cat = catMeta_();
   const noSearch = !!(fr && fr.exp), noLib = !!(fr && !libOf_(fr)), noMidi = !!(fr && !midiOf_(fr));
   const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [], role: role,
-    yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib, noMidi: noMidi, cfg: st.cfg || null,
+    yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib, noMidi: noMidi, cfg: st.cfg || null, cat: cat.n || 0, catV: cat.v || 0,
     trial: !!(fr && fr.tr), left: fr && fr.exp ? fr.exp - Date.now() : 0 };
   if (role === 'admin') s.pin = st.pin;
   return s;

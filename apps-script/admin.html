@@ -66,6 +66,19 @@
       <div class="msg" id="mAdd"></div>
     </div>
 
+    <h2>รายการเพลง YouTube ให้ลูกค้าค้น</h2>
+    <div class="card">
+      <div id="cSum" class="msg" style="margin-top:0">กำลังโหลด…</div>
+      <div id="cJob" class="new hide" style="margin:10px 0"><span id="cJobT"></span><div class="acts" style="margin-top:8px"><button class="buy" id="cGo">ทำต่อ</button><button id="cStop">ยกเลิก</button></div></div>
+      <label for="cLink">ลิงก์ช่องหรือเพลย์ลิสต์คาราโอเกะ</label>
+      <input id="cLink" type="text" placeholder="https://www.youtube.com/@ชื่อช่อง หรือลิงก์ที่มี list=" autocomplete="off">
+      <div class="acts" id="cTips" style="margin-top:8px"></div>
+      <label class="chk"><input type="checkbox" id="cOnly" checked><span>เก็บเฉพาะคลิปที่ชื่อมีคำว่า “คาราโอเกะ” หรือ “Karaoke”<small>ใช้กับลิงก์ช่องเท่านั้น เพลย์ลิสต์จะเก็บทุกคลิป</small></span></label>
+      <button class="pri" id="cAdd">เพิ่มเข้ารายการ</button>
+      <div class="msg" id="cMsg"></div>
+      <div id="cList"></div>
+    </div>
+
     <h2>ลิงก์ทั้งหมด</h2>
     <div class="card" id="list"><div class="msg">กำลังโหลด…</div></div>
 
@@ -122,16 +135,57 @@ $('bLogin').addEventListener('click', async () => {
   try {
     const r = await run('adminLogin', $('pw').value);
     TOK = r.token; sessionStorage.setItem('admTok', TOK); $('pw').value = '';
-    showApp(r.owner); load();
+    showApp(r.owner); load(); catReload();
   } catch (e) { flash($('mLogin'), errText(e), 'er'); }
   b.disabled = false;
 });
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bLogin').click(); });
 $('bOut').addEventListener('click', () => logout());
 $('days').addEventListener('change', () => { $('daysC').classList.toggle('hide', $('days').value !== 'c'); $('tHint').classList.toggle('hide', $('days').value !== 't'); });
+// ---------- รายการเพลง YouTube ----------
+let CAT = null, CBUSY = false, CDEL = '';
+// ช่องแนะนำ: ช่องคาราโอเกะที่คลิปตัวอย่างอนุญาตให้เล่นนอก YouTube
+const TIPS = [['GMM Karaoke', '@gmmkaraoke'], ['RS KARAOKE', '@rskaraoke8145'], ['MIDI KARAOKE', '@midikaraoke9478'], ['เพื่อชีวิต คาราโอเกะ', '@เพื่อชีวิตคาราโอเกะ'], ['ซาวด์ไทนา', '@SOUND_TAI-NAA']];
+$('cTips').innerHTML = TIPS.map((t, i) => `<button data-tip="${i}">${esc(t[0])}</button>`).join('');
+$('cTips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('cLink').value = 'https://www.youtube.com/' + TIPS[+b.dataset.tip][1]; $('cOnly').checked = true; } });
+function catRender(c) {
+  if (c) CAT = c; c = CAT;
+  $('cSum').textContent = c.n ? `มี ${c.n.toLocaleString()} เพลง ทุกห้องค้นได้โดยไม่ใช้โควตาค้นหา` : 'ยังไม่มีเพลง เพิ่มช่องหรือเพลย์ลิสต์แรกได้เลย ทุกห้องจะค้นได้ทันที';
+  $('cJob').classList.toggle('hide', !c.job || CBUSY);
+  if (c.job) $('cJobT').textContent = `ดึง “${c.job.title}” ค้างไว้ที่ ${c.job.seen.toLocaleString()} จาก ${c.job.total.toLocaleString()} คลิป`;
+  $('cList').innerHTML = c.src.map((x, i) => {
+    const age = Math.floor((Date.now() - x.at) / 86400000);
+    return `<div class="item"><b>${esc(x.title)}</b><div class="meta">${x.kind === 'ch' ? 'ช่อง' : 'เพลย์ลิสต์'} · ${x.n.toLocaleString()} เพลง · ${age ? 'อัปเดต ' + age + ' วันก่อน' : 'อัปเดตวันนี้'}${age >= 30 ? ' · <span class="er">ควรกดอัปเดต</span>' : ''}</div>
+      <div class="acts" style="margin-top:6px"><button data-cu="${i}">อัปเดต</button><button data-cd="${i}">ลบ</button></div></div>`;
+  }).join('');
+}
+async function catReload() { try { catRender(await call('ytCatInfo')); } catch (e) { flash($('cSum'), e.message, 'er'); } }
+async function catRun(o) {
+  if (CBUSY) return;
+  CBUSY = true; $('cAdd').disabled = true; $('cJob').classList.add('hide');
+  const m = $('cMsg'); flash(m, 'กำลังเปิดดู…');
+  try {
+    let r = await call('ytCatStep', o);
+    while (!r.done) { flash(m, `“${r.title}” ดูแล้ว ${r.seen.toLocaleString()} จาก ${r.total.toLocaleString()} คลิป ได้ ${r.got.toLocaleString()} เพลง อย่าเพิ่งปิดหน้านี้`); r = await call('ytCatStep', { go: true }); }
+    CBUSY = false; catRender(r.info);
+    if (r.title) { $('cLink').value = ''; flash(m, `“${r.title}” ได้ ${r.got.toLocaleString()} เพลง จาก ${r.seen.toLocaleString()} คลิป`, 'ok'); } else flash(m, '');
+  } catch (e) { CBUSY = false; flash(m, e.message, 'er'); if (TOK) catReload(); }
+  $('cAdd').disabled = false;
+}
+$('cAdd').addEventListener('click', () => { const link = $('cLink').value.trim(); if (link) catRun({ link, only: $('cOnly').checked }); else flash($('cMsg'), 'ใส่ลิงก์ก่อน หรือแตะช่องแนะนำด้านบน', 'er'); });
+$('cGo').addEventListener('click', () => catRun({ go: true }));
+$('cStop').addEventListener('click', () => catRun({ stop: true }));
+$('cList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b || CBUSY) return;
+  const x = CAT.src[+(b.dataset.cu ?? b.dataset.cd)]; if (!x) return;
+  if (b.dataset.cu !== undefined) { catRun({ src: x.id }); return; }
+  if (CDEL !== x.id) { CDEL = x.id; b.textContent = 'กดอีกครั้งเพื่อลบ'; setTimeout(() => { if (CDEL === x.id) { CDEL = ''; b.textContent = 'ลบ'; } }, 4000); return; }
+  CDEL = '';
+  try { catRender(await call('ytCatDel', x.id)); flash($('cMsg'), 'เอา “' + x.title + '” ออกจากรายการแล้ว', 'ok'); } catch (err) { flash($('cMsg'), err.message, 'er'); }
+});
 const lineText = (f) => f.trial
   ? 'ลิงก์ทดลอง คาราOK ของ ' + f.name + ' ใช้ฟรี 24 ชั่วโมง (เริ่มนับเมื่อเปิดครั้งแรก)\n' + f.link
-    + '\n\nวิธีใช้\n1. เปิดลิงก์ด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์ แล้วกด “เริ่มดูวิธีใช้”\n2. วางลิงก์เพลงจาก YouTube แล้วกด “เพิ่ม”\n3. กด “QR จองเพลง” ให้เพื่อนสแกน\n4. ต่อทีวี แล้วกด ⛶ เต็มจอ\n\nลิงก์นี้คุมห้องของคุณได้ อย่าส่งต่อ ให้เพื่อนใช้ QR แทน\nชอบแล้วทักกลับมาได้เลย ใช้ลิงก์เดิมต่อได้ทันที'
+    + '\n\nวิธีใช้\n1. เปิดลิงก์ด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์ แล้วกด “เริ่มดูวิธีใช้”\n2. ' + (CAT && CAT.n ? 'พิมพ์ชื่อเพลงแล้วกด ▶ หรือวางลิงก์จาก YouTube' : 'วางลิงก์เพลงจาก YouTube แล้วกด “เพิ่ม”') + '\n3. กด “QR จองเพลง” ให้เพื่อนสแกน\n4. ต่อทีวี แล้วกด ⛶ เต็มจอ\n\nลิงก์นี้คุมห้องของคุณได้ อย่าส่งต่อ ให้เพื่อนใช้ QR แทน\nชอบแล้วทักกลับมาได้เลย ใช้ลิงก์เดิมต่อได้ทันที'
   : 'ลิงก์คาราโอเกะของ ' + f.name + '\n' + f.link;
 $('bAdd').addEventListener('click', async () => {
   const name = $('name').value.trim(), m = $('mAdd');
@@ -169,7 +223,7 @@ $('list').addEventListener('click', async (e) => {
 });
 $('bOwner').addEventListener('click', async (e) => { e.target.textContent = (await copy($('owner').textContent)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (e.target.textContent = 'คัดลอก'), 2000); });
 
-if (TOK) { showApp(); load(); }
+if (TOK) { showApp(); load(); catReload(); }
 </script>
 </body>
 </html>
