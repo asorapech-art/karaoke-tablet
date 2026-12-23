@@ -1721,7 +1721,7 @@ async function ytFind() {
   } catch (e) { L.innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
 $('bYtGo').addEventListener('click', ytFind);
-$('q').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; if (S.view === 'yt') { e.preventDefault(); ytFind(); } if (PHONE.matches) $('q').blur(); }); // มือถือ: เก็บแป้นพิมพ์ให้เห็นผลค้นหา
+$('q').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; if (S.view === 'yt') { e.preventDefault(); ytFind(); } if (PHONE.matches) $('q').blur(); }); // มือถือ: เก็บแป้นพิมพ์ให้เห็นผลค้นหา
 function rebuildKar() {
   if (!S.lyrLines || !S.curU8) { S.kar = null; drawIntro(); return; }
   const o = {};
