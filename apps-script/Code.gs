@@ -479,7 +479,7 @@ function orderNew(v) {
   let slip = !!o.sf;
   if (bytes) try { slipSave_(o.sk, bytes); slip = true; } catch (e) { console.warn('เก็บสลิปไม่ได้: ' + e.message); } // แจ้งโอนสำเร็จแล้ว ให้แนบใหม่ในหน้าถัดไป
   o.sf = slip;
-  try { orderMail_(o); } catch (e) { console.warn('ส่งอีเมลแจ้งโอนไม่ได้: ' + e.message); }
+  try { orderMail_(o); } catch (e) { console.warn('ส่งอีเมลแจ้งโอนไม่ได้: ' + e.message); } // ผลเก็บไว้ให้แอดมินเห็น (MAIL_ST)
   return { tok: o.tok, sk: o.sk, slip: slip, up: appUrl_() + '?shop=' + o.sk };
 }
 function shopMail_() {
@@ -487,10 +487,34 @@ function shopMail_() {
   try { return DriveApp.getFileById(ScriptApp.getScriptId()).getOwner().getEmail(); } catch (e) { return ''; } // ไม่ได้ตั้งไว้ = ส่งหาเจ้าของสคริปต์
 }
 function orderMail_(o) {
-  const to = shopMail_(); if (!to) return;
-  const cache = CacheService.getScriptCache(), k = 'ORDM_' + o.id; if (cache.get(k)) return; cache.put(k, '1', 300); // แก้ข้อมูลซ้ำใน 5 นาที ไม่ส่งซ้ำ
-  MailApp.sendEmail({ to: to, name: 'คาราOK', subject: 'คาราOK: แจ้งโอน ' + o.amt + ' บาท จาก ' + o.rn,
-    body: 'ห้อง: ' + o.rn + '\nแพ็กเกจ: ' + o.name + '\nยอด: ' + o.amt + ' บาท\nเวลาที่โอน: ' + o.at + '\nสลิป: ' + (o.sf ? 'แนบแล้ว ดูได้ในหน้าแอดมิน' : 'ยังไม่แนบ') + '\n\nเช็กเงินเข้าในแอปธนาคารก่อน แล้วกดอนุมัติในหน้าแอดมิน\n' + appUrl_() + '?admin' });
+  const cache = CacheService.getScriptCache(), k = 'ORDM_' + o.id; if (cache.get(k)) return;
+  mailSend_('คาราOK: แจ้งโอน ' + o.amt + ' บาท จาก ' + o.rn,
+    'ห้อง: ' + o.rn + '\nแพ็กเกจ: ' + o.name + '\nยอด: ' + o.amt + ' บาท\nเวลาที่โอน: ' + o.at + '\nสลิป: ' + (o.sf ? 'แนบแล้ว ดูได้ในหน้าแอดมิน' : 'ยังไม่แนบ') + '\n\nเช็กเงินเข้าในแอปธนาคารก่อน แล้วกดอนุมัติในหน้าแอดมิน\n' + appUrl_() + '?admin');
+  cache.put(k, '1', 300); // ส่งสำเร็จแล้ว: แก้ข้อมูลซ้ำใน 5 นาที ไม่ส่งซ้ำ
+}
+/** ส่งอีเมลหาแอดมิน และจำผลครั้งล่าสุดไว้แสดงในหน้าแอดมิน */
+function mailSend_(subject, body) {
+  const st = { t: Date.now(), to: shopMail_(), er: '' };
+  try {
+    if (!st.to) throw new Error('ไม่รู้ว่าจะส่งไปที่ไหน ใส่อีเมลรับแจ้งโอนก่อน');
+    MailApp.sendEmail({ to: st.to, name: 'คาราOK', subject: subject, body: body });
+  } catch (e) { st.er = String(e.message || e).slice(0, 300); }
+  setProp_('MAIL_ST', JSON.stringify(st));
+  if (st.er) throw new Error(st.er);
+}
+/** แอดมิน: ผลส่งอีเมลล่าสุด + ลิงก์อนุญาตสิทธิ์ถ้ายังไม่ได้ให้ */
+function mailInfo_() {
+  let st = null; try { st = JSON.parse(getProp_('MAIL_ST') || 'null'); } catch (e) { }
+  if (st && /permission|authoriz|script\.send_mail|สิทธิ์/i.test(st.er)) {
+    st.auth = 'https://script.google.com/d/' + ScriptApp.getScriptId() + '/edit';
+    try { st.auth = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationUrl() || st.auth; } catch (e) { }
+  }
+  return st;
+}
+function mailTest(key) {
+  requireAdmin_(key);
+  try { mailSend_('คาราOK: ทดสอบแจ้งเตือน', 'ถ้าเห็นอีเมลนี้ แปลว่าการแจ้งเตือนเมื่อมีคนแจ้งโอนใช้ได้แล้ว\n' + appUrl_() + '?admin'); } catch (e) { }
+  return mailInfo_();
 }
 /** ลูกค้าดูผลด้วยรหัสลับของตัวเอง */
 function orderCheck(tok) {
@@ -506,7 +530,7 @@ function orderList(key) { requireAdmin_(key); return orderList_(); }
 function orderList_() {
   const all = orders_(), dup = {}; all.forEach(function (o) { if (o.sh) dup[o.sh] = (dup[o.sh] || 0) + 1; });
   const pub = function (o) { return { slip: o.sf || '', dup: !!o.sh && dup[o.sh] > 1, id: o.id, t: o.t, st: o.st, name: o.name, days: o.days, amt: o.amt, payer: o.payer, at: o.at, rn: o.rn, old: !!o.key, done: o.done || 0 }; };
-  return { wait: all.filter(function (o) { return o.st === 'wait'; }).map(pub), done: all.filter(function (o) { return o.st !== 'wait'; }).sort(function (a, b) { return b.done - a.done; }).slice(0, 10).map(pub) };
+  return { mail: mailInfo_(), wait: all.filter(function (o) { return o.st === 'wait'; }).map(pub), done: all.filter(function (o) { return o.st !== 'wait'; }).sort(function (a, b) { return b.done - a.done; }).slice(0, 10).map(pub) };
 }
 /** แอดมินกด: yes = พบเงินแล้ว เปิดลิงก์ให้ (ลิงก์เดิมถ้ามี), ไม่ใช่ = ไม่พบยอด */
 function orderSet(key, id, yes) {

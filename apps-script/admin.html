@@ -55,6 +55,7 @@
     <h2>แจ้งโอน <span id="oN"></span></h2>
     <div class="card" id="orders"><div class="msg" style="margin-top:0">กำลังโหลด…</div></div>
     <div class="msg" id="mOrd"></div>
+    <div class="msg" id="mMail"></div><div class="acts" style="margin-top:6px"><button id="bMail">ทดสอบส่งอีเมล</button></div>
     <h2>สร้างลิงก์</h2>
     <div class="card">
       <label for="name">ชื่อลูกค้า</label>
@@ -178,6 +179,7 @@ $('days').addEventListener('change', () => { $('daysC').classList.toggle('hide',
 // ---------- แจ้งโอน ----------
 let ORD = { wait: [], done: [] }, OSURE = ''; const SLIP = {}; // รูปสลิปที่เปิดดูอยู่
 function ordRender(r) {
+  mailShow(r.mail);
   ORD = r; const n = r.wait.length, tm = (t) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   $('oN').textContent = n ? '(' + n + ' รออนุมัติ)' : ''; document.title = (n ? '(' + n + ') ' : '') + 'คาราโอเกะ · หน้าแอดมิน';
   $('orders').innerHTML = (n ? r.wait.map((o) => `<div class="item"><b>${esc(o.rn)} · ${o.amt.toLocaleString()} บาท</b><div class="meta">${esc(o.name)} · ${o.old ? 'ต่อลิงก์เดิม' : 'ลูกค้าใหม่'}<br>โอนจาก ${esc(o.payer)} เวลา ${esc(o.at)} น. · แจ้งเมื่อ ${tm(o.t)}</div>
@@ -185,6 +187,13 @@ function ordRender(r) {
       <div class="acts" style="margin-top:8px">${o.slip ? `<button data-os="${o.id}">${SLIP[o.slip] ? 'ซ่อนสลิป' : 'ดูสลิป'}</button>` : ''}<button class="buy" data-oy="${o.id}">อนุมัติ</button><button data-on="${o.id}">ไม่พบยอด</button></div></div>`).join('') : '<div class="msg" style="margin-top:0">ไม่มีรายการรออนุมัติ</div>')
     + (r.done.length ? `<details class="item"><summary class="meta">ตรวจแล้วล่าสุด</summary>${r.done.map((o) => `<div class="meta">${tm(o.done)} · ${esc(o.rn)} · ${o.amt.toLocaleString()} บาท · ${o.st === 'ok' ? '<span class="ok">อนุมัติ</span>' : '<span class="er">ไม่พบยอด</span>'}</div>`).join('')}</details>` : '');
 }
+function mailShow(s) {
+  const el = $('mMail'), t = s && new Date(s.t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  el.className = 'msg ' + (s ? s.er ? 'er' : 'ok' : '');
+  el.innerHTML = !s ? 'ยังไม่เคยส่งอีเมลแจ้งเตือน กดทดสอบได้เลย' : !s.er ? `ส่งอีเมลล่าสุดไปที่ ${esc(s.to)} เมื่อ ${t} ถ้าไม่เห็น ให้ดูในจดหมายขยะ`
+    : s.auth ? `ส่งอีเมลไม่ได้ เพราะยังไม่ได้อนุญาตสิทธิ์ <a href="${esc(s.auth)}" target="_blank" rel="noopener" style="color:#8ab4ff">เปิดหน้าอนุญาต</a> ด้วย Gmail ที่ติดตั้งแอป แล้วกลับมากดทดสอบอีกครั้ง` : `ส่งอีเมลไม่ได้ (${t}): ${esc(s.er)}`;
+}
+$('bMail').addEventListener('click', async () => { const b = $('bMail'); b.disabled = true; flash($('mMail'), 'กำลังส่ง…'); try { mailShow(await call('mailTest')); } catch (e) { flash($('mMail'), e.message, 'er'); } b.disabled = false; });
 async function ordLoad() { try { ordRender(await call('orderList')); } catch (e) { flash($('mOrd'), e.message, 'er'); } }
 $('orders').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
