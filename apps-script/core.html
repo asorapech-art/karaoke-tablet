@@ -677,6 +677,6 @@ async function openMidiIndex(u8, src) {
   return { zip: { src, entries: [] }, idx: { byStem: { get, size: pos.size }, dbf: null, sf2: [], videos: [] }, songs };
 }
 
-const KaraokeCore = { packMidiIndex, openMidiIndex, packFiles, prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
+const KaraokeCore = { b64ToU8, packMidiIndex, openMidiIndex, packFiles, prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
 if (typeof module !== 'undefined') module.exports = KaraokeCore; else globalThis.KaraokeCore = KaraokeCore;
 </script>

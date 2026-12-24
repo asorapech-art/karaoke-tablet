@@ -178,6 +178,7 @@ function purgeExpired_(now) { // now = ลบทันทีไม่รอช�
 // คิวอยู่ในเครื่องของคนเปิดเอง ไม่ใช้เซิร์ฟเวอร์ · กดปุ่ม QR เมื่อไรจึงเปิดห้องชั่วคราวใน Cache ให้มือถือจองได้
 // ห้องชั่วคราวไม่ยุ่งกับลิงก์ลูกค้า (ไม่นับใน 30 ลิงก์ ไม่เขียนชีต ไม่ใช้ล็อกร่วมกัน) ไม่มีเพลงเปลี่ยนเกิน DEMO_IDLE วินาทีก็ปิดเอง
 const DEMO_MAX = 10, DEMO_IDLE = 1200; // ห้องที่เปิดจองจากมือถือพร้อมกันได้, วินาทีที่ไม่มีการใช้งานแล้วปิด
+function demoMidi_() { const c = demoCfg_(); return c.midi || !!demoPackInfo_(c); } // ใช้เพลง MIDI ได้ (ของตัวเอง หรือชุดตัวอย่าง)
 function isDemo_(room) { return /^t[0-9a-f]{16}$/.test(room || ''); }
 /** รหัสเครื่อง (T + 32 ตัว) → ชื่อห้อง ซึ่งใช้เป็นรหัสใน QR ของแขกด้วย (ย้อนกลับไปหารหัสเครื่องไม่ได้) */
 function demoRoom_(key) {
@@ -191,23 +192,59 @@ function demoLive_() {
   for (const k in m) if (now - m[k] < DEMO_IDLE * 1000) out[k] = m[k];
   return out;
 }
-/** หน้าทดลองเปิดขึ้นมา: ขอแค่จำนวนเพลงในรายการ ฉบับข้อกำหนด และแพ็กเกจ */
+// ชุดเพลงตัวอย่างในตัว (demopack.html) เพลงหมดลิขสิทธิ์ ต้นฉบับ CC0 · build.py เติมบรรทัดนี้จาก tools/sample-pack/pack.zip
+const DEMO_PD = { v: 152645397, s: 263147, n: 118 };
+/** ค่าตั้งของลิงก์ทดลอง { midi / vcd: ให้เพิ่มไฟล์ของตัวเองได้, pd: ใช้ชุดเพลงตัวอย่างในตัว, p: ชุดของแอดมินใน Drive ใช้แทนชุดในตัว { id, s: ขนาด, n: จำนวนเพลง, name, v } } */
+function demoCfg_() {
+  let c = {}; try { c = JSON.parse(getProp_('DEMO_CFG') || '{}'); } catch (e) { }
+  return { midi: c.midi !== false, vcd: c.vcd !== false, pd: c.pd !== false, p: c.p || null };
+}
+function demoPackInfo_(c) { return c.p || (c.pd && DEMO_PD.n ? DEMO_PD : null);
+}
+const DEMO_PACK_MAX = 8 * 1024 * 1024;
+/** แอดมิน: ดูหรือแก้ค่าตั้งของลิงก์ทดลอง v = { midi, vcd, songs: มีเพลงตัวอย่าง, pack: ลิงก์ .zip ใน Drive (ว่าง = ใช้ชุดในตัว) } */
+function demoSet(key, v) {
+  requireAdmin_(key);
+  const c = demoCfg_();
+  if (v) {
+    c.midi = !!v.midi; c.vcd = !!v.vcd; c.pd = !!v.songs;
+    if (!c.pd || !String(v.pack || '').trim()) c.p = null;
+    else {
+      const f = midiCheck(key, v.pack, 'zip');
+      if (f.size > DEMO_PACK_MAX) throw new Error('ชุดตัวอย่างต้องไม่เกิน 8 MB (ไฟล์นี้ ' + (f.size / 1048576).toFixed(1) + ' MB) ไม่ต้องใส่ไฟล์ .sf2 ในชุด');
+      const stem = {};
+      Utilities.unzip(DriveApp.getFileById(f.id).getBlob().setContentType('application/zip')).forEach(function (b) { const m = /([^\/\\]+)\.(mid|kar|emk)$/i.exec(b.getName() || ''); if (m) stem[m[1].toLowerCase()] = 1; });
+      const n = Object.keys(stem).length; if (!n) throw new Error('ไม่พบเพลง MIDI (.mid หรือ .emk) ในไฟล์นี้');
+      c.p = { id: f.id, s: f.size, n: n, name: f.name.slice(0, 80), v: Date.now() };
+    }
+    setProp_('DEMO_CFG', JSON.stringify(c));
+  }
+  const i = demoPackInfo_(c);
+  return { midi: c.midi, vcd: c.vcd, songs: c.pd, pack: c.p ? 'https://drive.google.com/file/d/' + c.p.id + '/view' : '', name: c.p ? c.p.name : 'ชุดในตัว', n: i ? i.n : 0 };
+}
+/** หน้าทดลอง: โหลดชุดเพลงตัวอย่างทั้งไฟล์ (เก็บในเครื่องผู้ลอง โหลดครั้งเดียว) ได้เฉพาะชุดในตัวหรือไฟล์ที่แอดมินเลือกไว้ */
+function demoPack() {
+  const c = demoCfg_(), p = c.p; if (!demoPackInfo_(c)) throw new Error('ไม่มีเพลงตัวอย่าง');
+  if (!p) return include('demopack').replace(/\s+/g, '');
+  return Utilities.base64Encode(DriveApp.getFileById(p.id).getBlob().getBytes());
+}
+/** หน้าทดลองเปิดขึ้นมา: ขอแค่จำนวนเพลงในรายการ ฉบับข้อกำหนด แพ็กเกจ และค่าตั้ง */
 function demoHello() {
-  const c = catMeta_();
-  return { cat: c.n || 0, catV: c.v || 0, terms: TERMS_VER, packs: packs_().map(function (p) { return { name: p.name, price: p.price }; }) };
+  const c = catMeta_(), d = demoCfg_(), p = demoPackInfo_(d);
+  return { midi: d.midi, vcd: d.vcd, pack: p ? { v: p.v, s: p.s, n: p.n } : null, cat: c.n || 0, catV: c.v || 0, terms: TERMS_VER, packs: packs_().map(function (p) { return { name: p.name, price: p.price }; }) };
 }
 /** กดปุ่ม QR ในหน้าทดลอง: เปิดห้องชั่วคราวพร้อมคิวที่มีอยู่ในเครื่อง */
 function demoOpen(key, v) {
   const room = demoRoom_(key); if (!room) throw new Error('ลิงก์ทดลองไม่ถูกต้อง');
   v = v || {};
   const seen = {}, item = function (it) {
-    const x = plClean_([it || {}])[0]; if (!x || x.src !== 'yt') return null;
+    const x = plClean_([it || {}])[0]; if (!x || (x.src === 'drive' && !localVcd_(x.code))) return null;
     x.qid = String(it.qid || '').replace(/[^\w-]/g, '').slice(0, 12) || Utilities.getUuid().slice(0, 8); x.by = String(it.by || '').slice(0, 30);
     return x;
   };
   return withLock_(function () {
     if (!demoLive_()[room] && Object.keys(demoLive_()).length >= DEMO_MAX) throw new Error('ตอนนี้มีคนทดลองจองจากมือถือเต็มแล้ว ลองใหม่อีกสักครู่ ระหว่างนี้เพิ่มเพลงจากเครื่องนี้ได้ตามปกติ');
-    const queue = (v.queue || []).slice(0, 300).map(item).filter(function (x) { return x && !seen[x.vid] && (seen[x.vid] = 1); });
+    const queue = (v.queue || []).slice(0, 300).map(item).filter(function (x) { return x && !seen[x.code] && (seen[x.code] = 1); });
     return publicState_(saveQ_({ room: room, pin: room, ver: Date.now() % 1000000000, queue: queue, now: v.now ? item(v.now) : null, cfg: v.cfg ? cfgClean_(v.cfg) : null }), 'admin');
   }, room);
 }
@@ -215,7 +252,7 @@ function demoOpen(key, v) {
 function player_(key) {
   if (!key) return null;
   if (key === adminKey_()) return { room: 'main', owner: true, lib: true, midi: true, own: true, mlib: true, name: '' };
-  const dm = demoRoom_(key); if (dm) return { room: dm, demo: true, owner: false, name: 'ทดลองใช้', paid: true, lib: false, midi: false, own: false, mlib: false, exp: 0, tr: 0 };
+  const dm = demoRoom_(key); if (dm) return { room: dm, demo: true, owner: false, name: 'ทดลองใช้', paid: true, lib: false, midi: demoMidi_(), own: false, mlib: false, exp: 0, tr: 0 };
   const f = friends_();
   for (const id in f) if (f[id].key === key && alive_(f[id])) return { room: id, owner: false, name: f[id].name, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]) || mlibOf_(f[id]), own: midiOf_(f[id]), mlib: mlibOf_(f[id]), exp: f[id].exp || 0, tr: f[id].tr || 0 };
   return null;
@@ -237,7 +274,7 @@ function requireRoom_(cred) {
   if (cred.key) { const p = player_(cred.key); if (p) return { role: 'admin', room: p.room, demo: !!p.demo, owner: p.owner, paid: !!p.paid, lib: !!p.lib, midi: !!p.midi }; }
   if (cred.pin) {
     const pin = String(cred.pin);
-    if (isDemo_(pin)) return { role: 'guest', room: pin, demo: true, owner: false, paid: true, lib: false, midi: false };
+    if (isDemo_(pin)) return { role: 'guest', room: pin, demo: true, owner: false, paid: true, lib: false, midi: demoMidi_() };
     if (pin === roomPin_()) return { role: 'guest', room: 'main', owner: false, lib: true, midi: true };
     const f = friends_();
     for (const id in f) if (alive_(f[id]) && String(f[id].pin) === pin) return { role: 'guest', room: id, owner: false, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]) || mlibOf_(f[id]) };
@@ -985,7 +1022,7 @@ function qAddMany(cred, items, by, dev) {
         if (+it.start > 0) st.queue[st.queue.length - 1].start = Math.min(900, Math.round(+it.start));
       } else {
         const midi = it.src === 'midi'; // เพลง MIDI ใช้สิทธิ์ MIDI ไม่ใช่สิทธิ์คลัง VCD
-        if (midi ? !r.midi : !r.lib) { skipped++; return; }
+        if (midi ? !r.midi : !r.lib && !(role === 'admin' && localVcd_(it.code))) { skipped++; return; }
         const code = String(it.code || '').slice(0, 40);
         if (!code || st.queue.some(function (x) { return !x.vid && x.code === code; })) { skipped++; return; }
         st.queue.push({ qid: Utilities.getUuid().slice(0, 8), src: midi ? 'midi' : 'drive', code: code, title: String(it.title || '').slice(0, 150), artist: String(it.artist || '').slice(0, 120), by: who });
@@ -1214,12 +1251,13 @@ function withLock_(fn, room) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 function publicState_(st, role) {
-  const demo = isDemo_(st.room), fr = demo ? { lib: false, midi: false } : st.room !== 'main' ? friends_()[st.room] : null;
+  const demo = isDemo_(st.room), fr = demo ? { lib: false, midi: demoMidi_() } : st.room !== 'main' ? friends_()[st.room] : null;
   const cat = catMeta_();
   const noSearch = demo || !!(fr && fr.exp), noLib = !!(fr && !libOf_(fr)), noMidi = !!(fr && !midiOf_(fr) && !mlibOf_(fr));
   const s = { ver: st.ver, queue: st.queue, now: st.now, cmd: st.cmd || null, cmds: st.cmds || [], status: st.status || null, cheers: st.cheers || [], role: role,
     yt: noSearch ? null : ytQuota_(), noSearch: noSearch, noLib: noLib, noMidi: noMidi, noOwn: !!(fr && !midiOf_(fr)), mlib: !fr || mlibOf_(fr) ? midiLib_().v || 0 : 0, cfg: st.cfg || null, cat: cat.n || 0, catV: cat.v || 0,
     demo: demo, trial: !!(fr && fr.tr), left: fr && fr.exp ? fr.exp - Date.now() : 0 };
+  if (demo) s.noOwn = !demoCfg_().midi;
   if (role === 'admin') s.pin = st.pin;
   return s;
 }
@@ -1270,6 +1308,8 @@ function midiAnswer(key, list) {
   withLock_(function () { cache.put('MQ_' + p.room, JSON.stringify(asks_(p.room).filter(function (x) { return !done[x.id]; })), 60); });
   return true;
 }
+/** วิดีโอ VCD ที่เลือกจากเครื่องของห้องเอง (L001 หรือ ZV001) ไม่ได้มาจากคลังใน Drive */
+function localVcd_(code) { return /^(L|ZV)\d{3,}$/.test(String(code || '')); }
 function qAdd(cred, item) {
   const r = requireRoom_(cred), role = r.role;
   item = item || {};
@@ -1278,7 +1318,7 @@ function qAdd(cred, item) {
   if (yt && vid.length !== 11) throw new Error('ลิงก์ YouTube ไม่ถูกต้อง');
   const midi = item.src === 'midi'; // เพลง MIDI ของห้อง (ในเครื่อง หรือคลัง MIDI ใน Drive)
   if (midi && !r.midi) throw new Error('ห้องนี้ไม่ได้เปิดใช้เพลง MIDI');
-  if (!yt && !midi && !r.lib) throw new Error('ลิงก์นี้จองได้เฉพาะเพลงจาก YouTube');
+  if (!yt && !midi && !r.lib && !(role === 'admin' && localVcd_(item.code))) throw new Error('ลิงก์นี้จองได้เฉพาะเพลงจาก YouTube');
   return withLock_(function () {
     const st = loadQ_(r.room);
     if (role === 'guest' && st.status && st.status.noAdd) throw new Error('ตอนนี้เป็นเวลาเงียบ งดรับจองเพลงเพิ่มครับ');
