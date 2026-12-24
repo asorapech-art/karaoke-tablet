@@ -77,8 +77,16 @@
     <h2>ลิงก์ทดลองสำหรับฝากในเพจ</h2>
     <div class="card">
       <div class="link" id="tryLink"></div>
-      <div class="msg">ลิงก์เดียวใช้ได้ทุกคน ไม่หมดอายุ แต่ละเครื่องมีคิวของตัวเอง · ทุก 3 นาทีเพลงหยุดและขึ้นหน้าชวนสั่งซื้อจนกว่าจะกดปิด · เล่นได้เฉพาะ YouTube · จองจากมือถือได้พร้อมกัน 10 ห้อง</div>
+      <div class="msg">ลิงก์เดียวใช้ได้ทุกคน ไม่หมดอายุ แต่ละเครื่องมีคิวของตัวเอง · ทุก 3 นาทีเพลงหยุดและขึ้นหน้าชวนสั่งซื้อจนกว่าจะกดปิด · เล่น YouTube และไฟล์ที่เปิดไว้ด้านล่าง ไม่เปิดคลังเพลงใน Drive ของคุณ · จองจากมือถือได้พร้อมกัน 10 ห้อง</div>
       <div class="acts" style="margin-top:8px"><button class="buy" id="tryCopy">คัดลอกลิงก์</button></div>
+      <label class="chk"><input type="checkbox" id="tryMidi" checked><span>ให้ลองเพิ่มเพลง MIDI ของตัวเองได้<small>เลือกไฟล์จากเครื่องของเขา ไฟล์ไม่ผ่านระบบของคุณ</small></span></label>
+      <label class="chk"><input type="checkbox" id="tryVcd" checked><span>ให้ลองเพิ่มวิดีโอ VCD ของตัวเองได้<small>ไฟล์ .dat หรือ .mpg จากเครื่องของเขา</small></span></label>
+      <label class="chk"><input type="checkbox" id="trySongs" checked><span>มีเพลง MIDI ตัวอย่างให้ลองร้อง<small>ชุดในตัวเป็นเพลงสากลเก่าที่หมดลิขสิทธิ์แล้ว</small></span></label>
+      <label for="tryPack">ใช้ชุดเพลงของฉันแทน (ลิงก์ .zip ใน Drive ไม่เกิน 8 MB)</label>
+      <input id="tryPack" type="text" placeholder="เว้นว่าง = ใช้ชุดในตัว" autocomplete="off">
+      <div class="msg">ทุกคนที่เปิดลิงก์จะได้ไฟล์ชุดนี้ไปอยู่ในเครื่อง ใส่เฉพาะเพลงที่คุณมีสิทธิ์แจก</div>
+      <button class="pri" id="trySave" disabled>บันทึก</button>
+      <div class="msg" id="tryMsg"></div>
     </div>
 
     <h2>รายการเพลง YouTube ให้ลูกค้าค้น</h2>
@@ -190,7 +198,7 @@ $('bLogin').addEventListener('click', async () => {
   try {
     const r = await run('adminLogin', $('pw').value);
     TOK = r.token; sessionStorage.setItem('admTok', TOK); $('pw').value = '';
-    showApp(r.owner); ordLoad(); load(); catReload(); shopLoad();
+    showApp(r.owner); ordLoad(); load(); catReload(); shopLoad(); tryLoad();
   } catch (e) { flash($('mLogin'), errText(e), 'er'); }
   b.disabled = false;
 });
@@ -198,6 +206,14 @@ $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bLogin').
 $('bOut').addEventListener('click', () => logout());
 $('days').addEventListener('change', () => { $('daysC').classList.toggle('hide', $('days').value !== 'c'); $('tHint').classList.toggle('hide', $('days').value !== 't'); });
 $('tryCopy').addEventListener('click', async () => { $('tryCopy').textContent = await copy($('tryLink').textContent) ? 'คัดลอกแล้ว' : 'กดค้างที่ลิงก์เพื่อคัดลอก'; setTimeout(() => { $('tryCopy').textContent = 'คัดลอกลิงก์'; }, 2000); });
+function tryShow(r) { $('tryMidi').checked = r.midi; $('tryVcd').checked = r.vcd; $('trySongs').checked = r.songs; $('tryPack').value = r.pack; $('trySave').disabled = false; return r.n ? 'เพลงตัวอย่าง ' + r.n.toLocaleString() + ' เพลง (' + r.name + ')' : 'ปิดเพลงตัวอย่างอยู่'; }
+async function tryLoad() { try { flash($('tryMsg'), tryShow(await call('demoSet'))); } catch (e) { flash($('tryMsg'), errText(e), 'er'); } }
+$('trySave').addEventListener('click', async () => {
+  $('trySave').disabled = true; flash($('tryMsg'), 'กำลังตรวจและบันทึก…');
+  try { flash($('tryMsg'), 'บันทึกแล้ว · ' + tryShow(await call('demoSet', { midi: $('tryMidi').checked, vcd: $('tryVcd').checked, songs: $('trySongs').checked, pack: $('tryPack').value.trim() })), 'ok'); }
+  catch (e) { flash($('tryMsg'), errText(e), 'er'); }
+  $('trySave').disabled = false;
+});
 // ---------- แจ้งโอน ----------
 let ORD = { wait: [], done: [] }, OSURE = ''; const SLIP = {}; // รูปสลิปที่เปิดดูอยู่
 function ordRender(r) {
@@ -336,7 +352,7 @@ $('list').addEventListener('click', async (e) => {
 });
 $('bOwner').addEventListener('click', async (e) => { e.target.textContent = (await copy($('owner').textContent)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (e.target.textContent = 'คัดลอก'), 2000); });
 
-if (TOK) { showApp(); ordLoad(); load(); catReload(); shopLoad(); }
+if (TOK) { showApp(); ordLoad(); load(); catReload(); shopLoad(); tryLoad(); }
 </script>
 </body>
 </html>
