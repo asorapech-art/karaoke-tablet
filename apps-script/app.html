@@ -746,7 +746,7 @@ function showEnd() {
   $('endClose').classList.add('hide'); $('endGo').classList.remove('hide');
   if (!$('dlgEnd').classList.contains('hide')) return;
   hideNag(); if (isTheater()) setTheater(false);
-  endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide');
+  endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide'); $('dlgPrem').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
   $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
   $('endMsg').classList.remove('hide'); $('endSale').classList.add('hide'); $('dlgEnd').classList.remove('hide');
@@ -798,13 +798,16 @@ setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
 }, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
+const PREM_LINK = '<button class="plink" data-prem="1">วิธีใช้กับ YouTube Premium</button>';
+document.addEventListener('click', (e) => { if (e.target.closest('[data-prem]')) { endTour(); $('dlgPrem').classList.remove('hide'); $('dlgPrem').querySelector('.terms').scrollTop = 0; } });
+$('premOk').addEventListener('click', () => $('dlgPrem').classList.add('hide'));
 const TOUR = [
   ['#q', '1. ใส่เพลงแรก', () => (S.catN ? 'พิมพ์ชื่อเพลงหรือนักร้องในช่องนี้ ไม่เจอก็วางลิงก์จาก YouTube ได้' : S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
   ['#btnQr', '2. ให้เพื่อนจองจากมือถือ', () => 'กดปุ่มนี้แล้วให้เพื่อนสแกน QR ใส่ชื่อ แล้วจองเพลงได้เลย ไม่ต้องลงแอป'],
   ['#tabQueue', '3. ดูว่าใครร้องต่อ', () => 'เพลงที่ทุกคนจองมารวมกันที่นี่ เลื่อนลำดับหรือลบได้ เพลงจบแล้วขึ้นเพลงถัดไปให้เอง'],
   ['.bar', '4. ระหว่างร้อง', () => PHONE.matches ? 'หยุด เริ่มใหม่ ข้ามเพลงได้ที่แถบนี้ แตะ “🎚 เสียง” เพื่อปรับความดังและคีย์' : 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
   ['#bFull', '5. ขึ้นจอทีวี', () => 'ต่อทีวีด้วย Smart View, Chromecast หรือสาย HDMI แล้วกดปุ่มนี้ จอจะเหลือแค่เพลง กด Esc หรือปัดกลับเพื่อออก'],
-  ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
+  ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>มี YouTube Premium อยู่แล้ว? ' + PREM_LINK + '<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
 ];
 let tourAt = -1;
 function endTour() { tourAt = -1; $('coach').classList.add('hide'); }
@@ -1953,11 +1956,11 @@ function render() {
       catLoad();
       if (!S.cat) { L.innerHTML = `<div class="empty">${S.catErr ? esc(S.catErr) : 'กำลังโหลดรายการเพลง…'}</div>`; return; }
       const hit = S.ytShown = catFind(cq), more = S.noSearch ? 'ไม่เจอเพลงที่หา? วางลิงก์จาก YouTube ในช่องค้นหาได้' : 'ไม่เจอเพลงที่หา? กด “ค้นหา” เพื่อค้นจาก YouTube ทั้งหมด';
-      L.innerHTML = `<div class="nowbox">${cq ? (hit.length ? `พบ ${hit.length >= 100 ? '100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง' : hit.length + ' เพลง'}` : 'ไม่พบเพลงนี้ในรายการ') : `มี ${S.cat.list.length.toLocaleString()} เพลงให้ค้น ลองเพลงเหล่านี้`}</div>` + hit.map(ytRow).join('') + `<div class="empty">${more}</div>`;
+      L.innerHTML = `<div class="nowbox">${cq ? (hit.length ? `พบ ${hit.length >= 100 ? '100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง' : hit.length + ' เพลง'}` : 'ไม่พบเพลงนี้ในรายการ') : `มี ${S.cat.list.length.toLocaleString()} เพลงให้ค้น ลองเพลงเหล่านี้`}</div>` + hit.map(ytRow).join('') + `<div class="empty">${more}<br>${PREM_LINK}</div>`;
       return;
     }
     if (!S.ytRes.length && S.catN) { L.innerHTML = `<div class="empty">กด “${S.noSearch ? 'เพิ่ม' : 'ค้นหา'}” เพื่อดึงเพลงจากลิงก์นี้</div>`; return; }
-    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}</div>`;
+    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}<br>${PREM_LINK}</div>`;
     return;
   }
   if (!S.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีคลังเพลง กด “ตั้งค่า”</div>'; return; }
@@ -1975,7 +1978,7 @@ function render() {
   L.innerHTML = res.length ? res.map(songRow).join('') + (res.length >= 100 ? '<div class="empty">พิมพ์ค้นหาเพื่อดูเพลงอื่น</div>' : '') : '<div class="empty">ไม่พบเพลง</div>';
 }
 $('list').addEventListener('click', async (e) => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.dataset.prem) return;
   ctxNow();
   // ปุ่มจัดการเพลย์ลิสต์/คิว ไม่นับเป็นการเริ่มเล่น
   if (!Object.keys(b.dataset).some(k => /^(pl(add|saveyt|saveq|new|o|del|back|ren|up|dn|rm|st)|op|st|stall)$/.test(k))) S.started = true;

@@ -59,13 +59,14 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .foot .btns{display:flex;gap:6px}
 .foot .btns{flex:none}.foot .btns button{white-space:nowrap;padding:0 10px}
 #trialTag{display:block;min-height:0;padding:0;background:none;color:var(--hot);font-size:13px;text-align:left}
-#dlgHi,#dlgEnd,#dlgTerms{z-index:12}
+#dlgHi,#dlgEnd,#dlgTerms,#dlgPrem{z-index:12}
+.plink{background:none;min-height:44px;padding:0 6px;color:var(--cool);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #dlgEnd{cursor:default}
 .nag{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:11;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--hot);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #0008}
 .nag button{white-space:nowrap}.nag .x{background:none;min-width:44px;padding:0}
 .nag.tv{top:12px;bottom:auto}
 .theater .nag:not(.tv),.tvmode .nag:not(.tv){display:none}
-.terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul{margin:0;padding-left:18px}.terms a{color:var(--cool)}
+.terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul,.terms ol{margin:0;padding-left:22px}.terms a{color:var(--cool)}
 .tmck{display:flex;gap:10px;align-items:center;margin-top:12px}.tmck input{width:22px;height:22px;min-height:22px;flex:none}
 .coach{position:fixed;inset:0;z-index:12}
 .coach .ring{position:absolute;border:2px solid var(--hot);border-radius:12px;box-shadow:0 0 0 200vmax #05040ecc;transition:all .2s}
@@ -396,6 +397,11 @@ textarea{font-size:16px}
     <div class="st" id="sHits"></div>
   </div>
   <div class="step">
+    <h3>โฆษณาในเพลง YouTube</h3>
+    <div class="st">ถ้าสมัคร YouTube Premium อยู่แล้ว ใช้สิทธิ์นั้นกับแอปนี้ได้</div>
+    <div class="inl"><button data-prem="1">ดูวิธีใช้กับ YouTube Premium</button></div>
+  </div>
+  <div class="step">
     <h3>เนื้อร้องเพลง MIDI บนจอ</h3>
     <div class="tune">
       <label>ขนาดตัวอักษร<select id="lySize"><option value="0.8">เล็ก</option><option value="1">ปกติ</option><option value="1.2">ใหญ่</option><option value="1.45">ใหญ่มาก</option></select></label>
@@ -545,6 +551,25 @@ textarea{font-size:16px}
 <div class="dlg hide" id="dlgTerms"><div class="card" style="width:min(560px,100%)" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2>
   <div class="terms" id="tmBody" tabindex="0"></div><label class="tmck" id="tmCk"><input type="checkbox" id="tmYes"> ฉันอ่านและรับทราบข้อกำหนดการใช้งานแล้ว</label>
   <div class="cardfoot"><button class="pri" id="tmGo">ยอมรับและเริ่มใช้งาน</button></div></div></div>
+<div class="dlg hide" id="dlgPrem"><div class="card" style="width:min(560px,100%)" role="dialog" aria-label="ใช้กับ YouTube Premium"><h2>ใช้กับ YouTube Premium</h2>
+  <div class="terms" tabindex="0">
+    <h3>วิธีตั้งค่า</h3>
+    <ol><li>ทำบนเครื่องที่เปิดเพลงขึ้นทีวี โทรศัพท์ของคนจองเพลงไม่ต้องทำ</li>
+    <li>เปิด <a href="https://www.youtube.com/" target="_blank" rel="noopener">youtube.com</a> ในเบราว์เซอร์เดียวกับแอปนี้ (ไม่ใช่แอป YouTube) แล้วเข้าสู่ระบบด้วยบัญชีที่มี Premium</li>
+    <li>กลับมาโหลดหน้านี้ใหม่ แล้วเล่นเพลง YouTube</li></ol>
+    <h3>ถ้ายังมีโฆษณา</h3>
+    <ul><li>อย่าใช้โหมดไม่ระบุตัวตน</li>
+    <li>มีหลายบัญชี ให้กดรูปโปรไฟล์ใน youtube.com แล้วสลับไปบัญชีที่มี Premium</li>
+    <li>ใน Chrome เปิดการตั้งค่าเว็บไซต์ › คุกกี้ของบุคคลที่สาม แล้วอนุญาต youtube.com</li>
+    <li>คำโปรโมตที่เจ้าของคลิปใส่ไว้ในคลิปเองจะยังอยู่</li></ul>
+    <h3>ก่อนสมัคร</h3>
+    <ul><li>ไม่มี Premium ก็ใช้แอปนี้ได้ครบ แต่เพลง YouTube อาจมีโฆษณา</li>
+    <li>เลือก Premium แบบเต็ม เพราะ Premium Lite ยังอาจมีโฆษณาในเพลง</li>
+    <li>Premium เป็นบริการของ YouTube สมัครและจ่ายกับ YouTube โดยตรง ไม่รวมในค่าใช้แอปนี้ และแอปรับประกันแทน YouTube ไม่ได้ว่าจะไม่มีโฆษณาทุกคลิป</li>
+    <li>Premium ไม่ใช่สิทธิ์เปิดเพลงในร้านหรือที่สาธารณะ</li></ul>
+    <p><a href="https://www.youtube.com/premium" target="_blank" rel="noopener">ดูแพ็กเกจและราคาที่ YouTube</a> · <a href="https://support.google.com/youtube/answer/7437519?hl=th" target="_blank" rel="noopener">วิธีแก้ของ YouTube เมื่อยังเห็นโฆษณา</a></p>
+  </div>
+  <div class="cardfoot"><button class="pri" id="premOk">ปิด</button></div></div></div>
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
 <div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
 <div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
@@ -1981,7 +2006,7 @@ function showEnd() {
   $('endClose').classList.add('hide'); $('endGo').classList.remove('hide');
   if (!$('dlgEnd').classList.contains('hide')) return;
   hideNag(); if (isTheater()) setTheater(false);
-  endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide');
+  endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide'); $('dlgPrem').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
   $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
   $('endMsg').classList.remove('hide'); $('endSale').classList.add('hide'); $('dlgEnd').classList.remove('hide');
@@ -2033,13 +2058,16 @@ setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
 }, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
+const PREM_LINK = '<button class="plink" data-prem="1">วิธีใช้กับ YouTube Premium</button>';
+document.addEventListener('click', (e) => { if (e.target.closest('[data-prem]')) { endTour(); $('dlgPrem').classList.remove('hide'); $('dlgPrem').querySelector('.terms').scrollTop = 0; } });
+$('premOk').addEventListener('click', () => $('dlgPrem').classList.add('hide'));
 const TOUR = [
   ['#q', '1. ใส่เพลงแรก', () => (S.catN ? 'พิมพ์ชื่อเพลงหรือนักร้องในช่องนี้ ไม่เจอก็วางลิงก์จาก YouTube ได้' : S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
   ['#btnQr', '2. ให้เพื่อนจองจากมือถือ', () => 'กดปุ่มนี้แล้วให้เพื่อนสแกน QR ใส่ชื่อ แล้วจองเพลงได้เลย ไม่ต้องลงแอป'],
   ['#tabQueue', '3. ดูว่าใครร้องต่อ', () => 'เพลงที่ทุกคนจองมารวมกันที่นี่ เลื่อนลำดับหรือลบได้ เพลงจบแล้วขึ้นเพลงถัดไปให้เอง'],
   ['.bar', '4. ระหว่างร้อง', () => PHONE.matches ? 'หยุด เริ่มใหม่ ข้ามเพลงได้ที่แถบนี้ แตะ “🎚 เสียง” เพื่อปรับความดังและคีย์' : 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
   ['#bFull', '5. ขึ้นจอทีวี', () => 'ต่อทีวีด้วย Smart View, Chromecast หรือสาย HDMI แล้วกดปุ่มนี้ จอจะเหลือแค่เพลง กด Esc หรือปัดกลับเพื่อออก'],
-  ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
+  ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>มี YouTube Premium อยู่แล้ว? ' + PREM_LINK + '<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
 ];
 let tourAt = -1;
 function endTour() { tourAt = -1; $('coach').classList.add('hide'); }
@@ -3188,11 +3216,11 @@ function render() {
       catLoad();
       if (!S.cat) { L.innerHTML = `<div class="empty">${S.catErr ? esc(S.catErr) : 'กำลังโหลดรายการเพลง…'}</div>`; return; }
       const hit = S.ytShown = catFind(cq), more = S.noSearch ? 'ไม่เจอเพลงที่หา? วางลิงก์จาก YouTube ในช่องค้นหาได้' : 'ไม่เจอเพลงที่หา? กด “ค้นหา” เพื่อค้นจาก YouTube ทั้งหมด';
-      L.innerHTML = `<div class="nowbox">${cq ? (hit.length ? `พบ ${hit.length >= 100 ? '100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง' : hit.length + ' เพลง'}` : 'ไม่พบเพลงนี้ในรายการ') : `มี ${S.cat.list.length.toLocaleString()} เพลงให้ค้น ลองเพลงเหล่านี้`}</div>` + hit.map(ytRow).join('') + `<div class="empty">${more}</div>`;
+      L.innerHTML = `<div class="nowbox">${cq ? (hit.length ? `พบ ${hit.length >= 100 ? '100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง' : hit.length + ' เพลง'}` : 'ไม่พบเพลงนี้ในรายการ') : `มี ${S.cat.list.length.toLocaleString()} เพลงให้ค้น ลองเพลงเหล่านี้`}</div>` + hit.map(ytRow).join('') + `<div class="empty">${more}<br>${PREM_LINK}</div>`;
       return;
     }
     if (!S.ytRes.length && S.catN) { L.innerHTML = `<div class="empty">กด “${S.noSearch ? 'เพิ่ม' : 'ค้นหา'}” เพื่อดึงเพลงจากลิงก์นี้</div>`; return; }
-    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}</div>`;
+    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}<br>${PREM_LINK}</div>`;
     return;
   }
   if (!S.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีคลังเพลง กด “ตั้งค่า”</div>'; return; }
@@ -3210,7 +3238,7 @@ function render() {
   L.innerHTML = res.length ? res.map(songRow).join('') + (res.length >= 100 ? '<div class="empty">พิมพ์ค้นหาเพื่อดูเพลงอื่น</div>' : '') : '<div class="empty">ไม่พบเพลง</div>';
 }
 $('list').addEventListener('click', async (e) => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.dataset.prem) return;
   ctxNow();
   // ปุ่มจัดการเพลย์ลิสต์/คิว ไม่นับเป็นการเริ่มเล่น
   if (!Object.keys(b.dataset).some(k => /^(pl(add|saveyt|saveq|new|o|del|back|ren|up|dn|rm|st)|op|st|stall)$/.test(k))) S.started = true;
