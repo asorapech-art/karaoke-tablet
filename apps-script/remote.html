@@ -201,6 +201,7 @@ function itemOf(ref) {
   return R.hit[k][+i];
 }
 
+const roomName = () => /^t[0-9a-f]{16}$/.test(R.cred.pin) ? 'ห้องทดลอง' : 'ห้อง ' + esc(R.cred.pin);
 function apply(st) {
   if (!st) return;
   R.ver = st.ver; R.queue = st.queue || []; R.now = st.now;
@@ -217,7 +218,7 @@ function apply(st) {
   if (catNew || !!st.noSearch !== !!R.noSearch || !!st.noLib !== !!R.noLib || hasMidi !== !!R.hasMidi) {
     R.hasMidi = hasMidi; if (!hasMidi) R.md = null;
     R.noSearch = !!st.noSearch; R.noLib = !!st.noLib;
-    if (!R.admin) $('sub').innerHTML = 'ห้อง ' + esc(R.cred.pin) + (R.noSearch && !R.catN ? ' · วางลิงก์ YouTube แล้วกด “จอง”' : ' · ค้นหาแล้วกด “จอง”');
+    if (!R.admin) $('sub').innerHTML = roomName() + (R.noSearch && !R.catN ? ' · วางลิงก์ YouTube แล้วกด “จอง”' : ' · ค้นหาแล้วกด “จอง”');
     const noS = R.noLib && !R.hasMidi; $('tS').classList.toggle('hide', noS);
     setView(noS && R.view === 'songs' ? 'yt' : R.view);
   }
@@ -507,13 +508,13 @@ $('repOpts').addEventListener('click', async (e) => {
     toast(r.dup ? 'เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ' : 'แจ้งแล้ว ขอบคุณครับ', 3000);
   } catch (err) { toast(err.message || String(err), 4000); }
 });
-async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { const t = e.message || String(e); $('sub').innerHTML = `<span style="color:var(--bad)">${esc(t)}</span>`; if (/หมดเวลาแล้ว/.test(t)) $('list').innerHTML = `<div class="empty">${esc(t)}</div>`; } }
+async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { const t = e.message || String(e); $('sub').innerHTML = `<span style="color:var(--bad)">${esc(t)}</span>`; if (/หมดเวลาแล้ว|ห้องทดลองนี้ปิดแล้ว/.test(t)) $('list').innerHTML = `<div class="empty">${esc(t)}</div>`; } }
 
 google.script.url.getLocation(async (loc) => {
   const p = loc.parameter || {};
   R.admin = !!p.ctl;
   R.cred = R.admin ? { key: p.ctl } : { pin: p.room || '' };
-  $('sub').innerHTML = R.admin ? 'ผู้ควบคุม<span class="role">จัดคิวได้</span>' : 'ห้อง ' + esc(R.cred.pin) + ' · ค้นหาแล้วกด “จอง”';
+  $('sub').innerHTML = R.admin ? 'ผู้ควบคุม<span class="role">จัดคิวได้</span>' : roomName() + ' · ค้นหาแล้วกด “จอง”';
   $('ctl').classList.toggle('hide', !R.admin);
   if (R.admin) $('toast').style.bottom = '84px';
   try {

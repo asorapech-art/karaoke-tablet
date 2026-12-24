@@ -18,7 +18,7 @@ window.KKShop = (() => {
   const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const msg = (e) => String((e && e.message) || e).replace(/^(Exception|Error):\s*/, '');
-  let slipKey = '', el, key = '', done = null, info = null, order = null, timer = 0, turn = 0;
+  let slipKey = '', el, key = '', fresh = false, done = null, info = null, order = null, timer = 0, turn = 0;
   const q = (s) => el.querySelector(s);
   const load = () => { try { const o = JSON.parse(localStorage.getItem(SAVE) || 'null'); return o && o.key === key ? o : null; } catch { return null; } };
   const save = (o) => { order = o; try { o ? localStorage.setItem(SAVE, JSON.stringify(o)) : localStorage.removeItem(SAVE); } catch {} };
@@ -65,7 +65,7 @@ window.KKShop = (() => {
   }
   function packs() {
     turn++; const can = info.pay && info.packs.some((p) => p.ok);
-    el.innerHTML = `<h1>${key ? 'ใช้คาราOK ต่อ' : 'คาราOK'}</h1><p>${key ? 'ร้องต่อได้ด้วยลิงก์เดิม ไม่ต้องตั้งค่าใหม่' : 'ห้องคาราโอเกะของคุณ เปิดด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์'}</p>
+    el.innerHTML = `<h1>${key && !fresh ? 'ใช้คาราOK ต่อ' : 'คาราOK'}</h1><p>${key && !fresh ? 'ร้องต่อได้ด้วยลิงก์เดิม ไม่ต้องตั้งค่าใหม่' : 'ห้องคาราโอเกะของคุณ เปิดด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์'}</p>
       <ul><li>เพื่อนสแกน QR จองเพลงจากมือถือ ไม่ต้องลงแอป</li><li>คิวเดียวกันทุกเครื่อง เพลงจบแล้วขึ้นเพลงถัดไปให้</li><li>ต่อขึ้นจอทีวี เต็มจอไม่มีเมนูบัง</li></ul>
       ${can ? '<p>เลือกแพ็กเกจ</p>' : ''}${info.packs.map((p, i) => `<button class="pack" data-i="${i}"${can && p.ok ? '' : ' disabled style="opacity:1;cursor:default"'}><span>${esc(p.name)}</span><b>${esc(p.price)}</b></button>`).join('')}
       <p class="dim">${can ? 'มีคำถาม? ' : info.packs.length ? 'สั่งซื้อ: ' : 'สอบถามราคา: '}${chat()}</p>${foot()}`;
@@ -79,7 +79,7 @@ window.KKShop = (() => {
     el.innerHTML = `<button class="back">‹ เปลี่ยนแพ็กเกจ</button><h1>${esc(p.name)}</h1>
       <img class="qr" alt="QR พร้อมเพย์ ${p.amt} บาท"><div class="amt">${p.amt.toLocaleString()} บาท</div>
       <p class="mid dim">${info.payName ? 'ชื่อบัญชี: ' + esc(info.payName) + '<br>ชื่อในแอปธนาคารต้องตรงกันก่อนกดโอน<br>' : ''}ใช้มือถือเครื่องนี้โอน: <a class="dl" download="karaok-qr.png">บันทึกรูป QR</a> แล้วเปิดรูปในแอปธนาคาร</p>
-      <form>${key ? '' : '<label>ชื่อห้องหรือชื่อเล่นของคุณ</label><input name="room" maxlength="30" required autocomplete="off">'}
+      <form>${key && !fresh ? '' : '<label>ชื่อห้องหรือชื่อเล่นของคุณ</label><input name="room" maxlength="30" required autocomplete="off">'}
       <label>ชื่อบัญชีที่ใช้โอน</label><input name="payer" maxlength="60" required autocomplete="off">
       <label>เวลาที่โอน</label><input name="at" type="time" value="${now}" required>
       <label>รูปสลิป${key ? ' (สลิปอยู่ในมือถือ? แนบทีหลังได้)' : ''}</label><input name="slip" type="file" accept="image/*"${key ? '' : ' required'}>
@@ -96,7 +96,7 @@ window.KKShop = (() => {
   }
   function wait() {
     const my = ++turn, t0 = Date.now();
-    el.innerHTML = `<h1>รอร้านตรวจสอบ</h1><p>แจ้งโอน ${esc(order.name)} ${Number(order.amt).toLocaleString()} บาทแล้ว ร้านอนุมัติเมื่อไร ${key ? 'ห้องจะเปิดให้เอง' : 'ลิงก์ห้องจะขึ้นที่หน้านี้'}</p><div class="ups"></div><p class="dim">ปิดหน้านี้ได้ เปิดลิงก์เดิมด้วยเครื่องนี้อีกครั้งเพื่อดูผล</p><p class="dim">รอนานเกินไป? ${chat()}</p>`;
+    el.innerHTML = `<h1>รอร้านตรวจสอบ</h1><p>แจ้งโอน ${esc(order.name)} ${Number(order.amt).toLocaleString()} บาทแล้ว ร้านอนุมัติเมื่อไร ${key && !fresh ? 'ห้องจะเปิดให้เอง' : 'ลิงก์ห้องจะขึ้นที่หน้านี้'}</p><div class="ups"></div><p class="dim">ปิดหน้านี้ได้ เปิดลิงก์เดิมด้วยเครื่องนี้อีกครั้งเพื่อดูผล</p><p class="dim">รอนานเกินไป? ${chat()}</p>`;
     const ups = async () => {
       const b = q('.ups'); if (!order.sk) return;
       b.innerHTML = `<div class="sb"></div>${key && !order.slip ? '<p class="mid">หรือสแกนด้วยมือถือที่มีสลิป</p><img class="qr" alt="QR แนบสลิป">' : ''}`;
@@ -120,9 +120,9 @@ window.KKShop = (() => {
     turn++;
     if (key && done) { save(null); done(); return; }
     el.innerHTML = `<h1>อนุมัติแล้ว 🎤</h1><p>นี่คือลิงก์ห้องของคุณ คัดลอกเก็บไว้ อย่าส่งต่อให้คนอื่น</p><div class="lk">${esc(r.link)}</div>
-      <button class="buy cp">คัดลอกลิงก์</button><p class="mid"><a href="${esc(r.link)}" target="_blank" rel="noopener">เปิดห้อง</a></p><p class="dim"><button class="back">ซื้ออีกห้อง</button></p>`;
+      <button class="buy cp">คัดลอกลิงก์</button><p class="mid"><a href="${esc(r.link)}" target="_blank" rel="noopener">เปิดห้อง</a></p>${fresh ? '' : '<p class="dim"><button class="back">ซื้ออีกห้อง</button></p>'}`;
     q('.cp').onclick = async (e) => { let y = false; try { await navigator.clipboard.writeText(r.link); y = true; } catch { const a = document.createElement('textarea'); a.value = r.link; el.append(a); a.select(); y = document.execCommand('copy'); a.remove(); } e.target.textContent = y ? 'คัดลอกแล้ว' : 'กดค้างที่ลิงก์เพื่อคัดลอก'; };
-    q('.back').onclick = () => { save(null); packs(); };
+    if (!fresh) q('.back').onclick = () => { save(null); packs(); };
   }
   function no(st) {
     turn++; save(null);
@@ -135,6 +135,6 @@ window.KKShop = (() => {
     if (my !== turn) return;
     order = load(); order ? wait() : packs();
   }
-  return { open(node, o) { el = node; el.classList.add('shop'); key = (o && o.key) || ''; done = o && o.done; slipKey = (o && o.slip) || ''; clearTimeout(timer); slipKey ? slipPage() : start(); }, close() { turn++; clearTimeout(timer); } };
+  return { open(node, o) { el = node; el.classList.add('shop'); key = (o && o.key) || ''; done = o && o.done; fresh = !!(o && o.fresh); slipKey = (o && o.slip) || ''; clearTimeout(timer); slipKey ? slipPage() : start(); }, close() { turn++; clearTimeout(timer); } };
 })();
 </script>
