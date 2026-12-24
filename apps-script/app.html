@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SELF = 'จอหลัก', isSelf = (by) => by === SELF || by === 'แท็บเล็ต'; // ชื่อเดิมยังอยู่ในคิวและประวัติเก่า
 const fmt = (s) => { s = Math.max(0, s|0); return (s/60|0) + ':' + String(s%60).padStart(2,'0'); };
-const gs = (fn, ...a) => K.gsRun(fn, ...a);
+const gs = (fn, ...a) => S.demo ? demoGs(fn, a) : K.gsRun(fn, ...a);
 const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(s) && /[-_]|\d/.test(s) && /[a-z]/i.test(s) ? s : ''); };
 
 const S = { libs:new Map(), songs:[], byCode:new Map(), midi:new Map(), packs:[], sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
@@ -517,6 +517,7 @@ function runCmd(c) {
 }
 // ---------- ⟲ เริ่มเพลงที่กำลังร้องใหม่ / เลื่อน / ความดัง ----------
 function restartSong() {
+  if (S.held) return;
   const t = S.curStart || 0;
   if (S.annSkip) return;
   if (S.yton && S.yt) { try { S.yt.seekTo(t, true); S.yt.playVideo(); } catch {} }
@@ -551,6 +552,7 @@ $('kGroups').innerHTML = KEYS.map(([g, items], gi) => `<div class="kg"><h3>${esc
 $('kGroups').addEventListener('click', (e) => { const b = e.target.closest('button[data-kk]'); if (!b) return; ctxNow(); const [g, i] = b.dataset.kk.split(':'); KEYS[+g][1][+i][2](); });
 function toggleKeys() { $('dlgKeys').classList.toggle('hide'); }
 function closeTop() {
+  if (S.held) { demoNagClose(); return; }
   if (tourAt >= 0) { endTour(); return; }
   const open = [...document.querySelectorAll('.dlg:not(.hide)')];
   if (S.expAt && Date.now() > S.expAt && !$('dlgEnd').classList.contains('hide')) return; // หมดเวลาแล้ว อยู่หน้าสั่งซื้อจนกว่าร้านจะเปิดห้อง
@@ -567,7 +569,7 @@ document.addEventListener('keydown', (e) => {
   if (typing) { if (k === 'Esc') { e.target.blur(); } return; }
   if (!k || !KEYFN[k]) return;
   // ระหว่างเปิดหน้าต่างอื่น (ตั้งค่า ฯลฯ) ใช้ได้เฉพาะ Esc และ ?
-  if (document.querySelector('.dlg:not(.hide):not(#dlgKeys)') && k !== 'Esc' && k !== '?') return;
+  if (S.held ? k !== 'Esc' : document.querySelector('.dlg:not(.hide):not(#dlgKeys)') && k !== 'Esc' && k !== '?') return;
   e.preventDefault(); ctxNow(); KEYFN[k]();
 });
 // let controller phones see the vocal setting and play/pause state
@@ -734,11 +736,12 @@ async function driveMeta(id) {
   if (!S.metaCache.has(id)) { const p = gs('getFileMeta', S.adminKey, id); p.catch(() => S.metaCache.delete(id)); S.metaCache.set(id, p); }
   return S.metaCache.get(id);
 }
-function maybeAutoStart() { if (S.started && !S.playing && !S.busy && S.queue.length) next(); }
+function maybeAutoStart() { if (!S.held && S.started && !S.playing && !S.busy && S.queue.length) next(); }
 // ---------- เวลาที่เหลือของลิงก์ / หมดเวลา ----------
 function leftTxt(ms) { const m = Math.max(1, Math.ceil(ms / 60000)); return m > 120 ? Math.ceil(m / 60) + ' ชม.' : m + ' นาที'; }
 function showLeft() {
   const ms = S.expAt - Date.now(), t = $('trialTag');
+  if (S.demo) { t.classList.remove('hide'); t.textContent = 'ทดลองใช้ฟรี · สั่งซื้อ'; return; }
   t.classList.toggle('hide', !S.trial || ms <= 0);
   if (S.trial) { t.textContent = 'ทดลอง เหลือ ' + leftTxt(ms); }
 }
@@ -754,9 +757,9 @@ function showEnd() {
 }
 function showSale() {
   clearTimeout(showEnd.h); $('endMsg').classList.add('hide'); $('endSale').classList.remove('hide');
-  if (window.KKShop) KKShop.open($('shopBody'), { key: S.adminKey, done: () => $('endGo').click() });
+  if (window.KKShop) KKShop.open($('shopBody'), S.demo ? { key: demoBuyKey(), fresh: true } : { key: S.adminKey, done: () => $('endGo').click() });
 }
-function hideEnd() { clearTimeout(showEnd.h); $('dlgEnd').classList.add('hide'); if (window.KKShop) KKShop.close(); }
+function hideEnd() { if (S.demo && !$('dlgEnd').classList.contains('hide')) demoNagDone(); clearTimeout(showEnd.h); $('dlgEnd').classList.add('hide'); if (window.KKShop) KKShop.close(); }
 $('endShop').addEventListener('click', showSale);
 $('endClose').addEventListener('click', hideEnd);
 $('endGo').addEventListener('click', async () => {
@@ -796,6 +799,105 @@ setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
   if (S.playing && S.trial && Date.now() > S.expAt + 300000) { stopCurrent(); idle(); } // ทดลอง: ให้ร้องเพลงที่ค้างจนจบ แต่ไม่เกิน 5 นาที
   if (!S.playing && !S.busy) showEnd(); // busy = กำลังขึ้นเพลงถัดไป
 }, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
+
+// ---------- ลิงก์ทดลองสาธารณะ (?try=1) ----------
+// คิว เพลย์ลิสต์ และประวัติอยู่ในเครื่องนี้ ไม่เรียกเซิร์ฟเวอร์ · กดปุ่ม QR แล้วจึงเปิดห้องชั่วคราวให้มือถือจองได้ (demoOpen)
+const DEMO_LIVE = ['getState', 'qAdd', 'qAddMany', 'qOp', 'qPlayNext', 'qSetNow', 'qSetStart', 'qStatus', 'qCfg'], DEMO_NAG = 180000;
+const hexId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const demoGet = (k, d) => { try { return JSON.parse(localStorage.getItem('kk.try.' + k)) ?? d; } catch { return d; } };
+const demoPut = (k, v) => { try { localStorage.setItem('kk.try.' + k, JSON.stringify(v)); } catch {} };
+const demoId = (k, pre) => { let v = demoGet(k, ''); if (!v) { v = pre + hexId(); demoPut(k, v); } return v; };
+const demoBuyKey = () => demoId('buy', ''); // รหัสของใบสั่งซื้อจากเครื่องนี้ กลายเป็นลิงก์ห้องเมื่อร้านอนุมัติ
+const D = { ver: 0, queue: [], now: null, cfg: null, hello: {} };
+function demoState(change) {
+  if (change) { D.ver++; demoPut('queue', D.queue); }
+  return { ver: 'd' + D.ver, queue: D.queue.slice(), now: D.now, cmds: [], cheers: [], status: null, role: 'admin', cfg: D.cfg, noSearch: true, noLib: true, noMidi: true, noOwn: true, mlib: 0, cat: D.hello.cat || 0, catV: D.hello.catV || 0, trial: false, left: 0 };
+}
+const DEMO_FN = {
+  getLibrary: () => ({ songs: [], folder: '', mapped: true, vocals: {}, role: 'friend', name: 'ทดลองใช้', paid: true, lib: false, midi: false, own: false, mlib: null, exp: 0, lockOn: false, terms: demoGet('terms', '') !== D.hello.terms }),
+  termsOk: (key, ver) => { demoPut('terms', ver); return true; },
+  getState: () => demoState(), qStatus: () => demoState(),
+  qCfg: (key, c) => { D.cfg = c; return demoState(); },
+  qAdd: (cred, it) => {
+    const i = D.queue.findIndex(x => x.vid === it.vid);
+    if (i >= 0) throw new Error('เพลงนี้อยู่ในคิวแล้ว (ลำดับที่ ' + (i + 1) + ')');
+    if (D.queue.length >= 300) throw new Error('คิวเต็มแล้ว');
+    D.queue.push({ ...it, qid: hexId().slice(0, 8) }); return demoState(true);
+  },
+  qAddMany: (cred, items, by) => {
+    let added = 0;
+    for (const it of items) if (it.vid && D.queue.length < 300 && !D.queue.some(x => x.vid === it.vid)) { D.queue.push({ ...plItem(it), code: 'YT:' + it.vid, by, qid: hexId().slice(0, 8) }); added++; }
+    return { added, skipped: items.length - added, state: demoState(true) };
+  },
+  qOp: (cred, qid, op) => {
+    const q = D.queue;
+    if (op === 'shuffle') { for (let k = q.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [q[k], q[j]] = [q[j], q[k]]; } }
+    else if (op === 'clear') q.length = 0;
+    else {
+      const i = q.findIndex(x => x.qid === qid);
+      if (i >= 0) { const [x] = q.splice(i, 1); if (op !== 'del') q.splice(op === 'up' ? Math.max(0, i - 1) : op === 'down' ? i + 1 : 0, 0, x); }
+    }
+    return demoState(true);
+  },
+  qPlayNext: () => { const item = D.now = D.queue.shift() || null; return { item, state: demoState(true) }; },
+  qSetNow: (key, it) => { D.now = it || null; return demoState(true); },
+  qSetStart: (cred, qid, sec) => { for (const x of D.queue) if (qid === '*' || x.qid === qid) { if (sec) x.start = sec; else delete x.start; } return demoState(true); },
+  logPlay: (key, it) => { demoPut('hist', [{ ...it, n: 1 + (demoGet('hist', []).find(x => x.code === it.code)?.n || 0) }, ...demoGet('hist', []).filter(x => x.code !== it.code)].slice(0, 30)); return true; },
+  topSongs: () => { const h = demoGet('hist', []); return { top: h.slice().sort((a, b) => b.n - a.n), recent: h }; },
+  plList: () => demoGet('pl', []).map(p => ({ id: p.id, name: p.name, n: p.items.length, updated: p.t })),
+  plGet: (cred, id) => { const p = demoGet('pl', []).find(x => x.id === id); if (!p) throw new Error('ไม่พบเพลย์ลิสต์นี้'); return p; },
+  plSave: (cred, pl) => { const p = { id: pl.id || hexId().slice(0, 8), name: String(pl.name || '').trim() || 'เพลย์ลิสต์ใหม่', items: pl.items.map(plItem), t: Date.now() }; demoPut('pl', [p, ...demoGet('pl', []).filter(x => x.id !== p.id)]); return { ...p, list: DEMO_FN.plList() }; },
+  plDel: (cred, id) => { demoPut('pl', demoGet('pl', []).filter(x => x.id !== id)); return DEMO_FN.plList(); },
+  reportSong: () => ({ ok: true }), setVocal: () => true,
+};
+async function demoGs(fn, a) {
+  if (S.demoOn && DEMO_LIVE.includes(fn)) {
+    try { const r = await K.gsRun(fn, ...a), st = r.state || r; if (st.queue) { D.queue = st.queue; D.now = st.now; demoPut('queue', D.queue); } return r; } // จำคิวล่าสุดไว้ในเครื่องด้วย
+    catch (e) { // ห้องชั่วคราวปิดไปแล้ว: เล่นต่อจากคิวในเครื่อง
+      if (!/ห้องทดลองนี้ปิดแล้ว/.test(e.message || '')) throw e;
+      if (S.demoOn) { S.demoOn = false; demoPut('on', false); if (S.started) toast('ปิดการจองจากมือถือแล้ว เพราะไม่มีการใช้งานสักพัก กด “QR จองเพลง” เพื่อเปิดใหม่', 6000); }
+    }
+  }
+  return DEMO_FN[fn] ? DEMO_FN[fn](...a) : K.gsRun(fn, ...a);
+}
+/** เปิดห้องชั่วคราวให้มือถือสแกนจองได้ (ย้ายคิวในเครื่องขึ้นไป) */
+async function demoLive() {
+  if (S.demoOn) return;
+  const st = await K.gsRun('demoOpen', S.adminKey, { queue: D.queue, now: D.now, cfg: D.cfg });
+  S.demoOn = true; S.lastStatus = ''; demoPut('on', true); applyState(st);
+}
+async function demoStart() {
+  S.demo = true; S.adminKey = demoId('key', 'T');
+  for (const x of ['screen', 'lib', 'midi', 'lock']) document.querySelector(`#setNav [data-sec="${x}"]`).classList.add('hide');
+  $('bForget').classList.add('hide'); $('dlg').classList.add('hide');
+  D.queue = demoGet('queue', []);
+  try { D.hello = await K.gsRun('demoHello'); } catch (e) { console.warn(e); }
+  $('buyP').textContent = (D.hello.packs || []).slice(0, 3).map(p => p.price ? p.name + ' ' + p.price : p.name).join(' · ');
+  if (demoGet('on', false)) { S.demoOn = true; try { applyState(await gs('getState', { key: S.adminKey })); } catch { S.demoOn = false; } } // โหลดหน้าใหม่: ห้องที่มือถือจองอยู่ยังเปิด
+  const due = demoGet('nag', 0), now = Date.now(); // โหลดหน้าใหม่ไม่ได้เริ่มนับ 3 นาทีใหม่
+  S.nagDue = due > now - 600000 && due < now + DEMO_NAG ? due : now + DEMO_NAG; demoPut('nag', S.nagDue);
+  S.started = !D.queue.length; // มีคิวค้างจากครั้งก่อน: รอให้กด ▶ (เบราว์เซอร์ไม่ให้เล่นเองก่อนแตะจอ)
+  showLeft(); setInterval(demoTick, 1000);
+}
+// ป็อปอัปชวนสั่งซื้อทุก 3 นาที นับจากกดปิดครั้งก่อน: เพลงหยุดจนกว่าจะกดปิด · ไม่ขึ้นซ้อนหน้าข้อกำหนด วิธีใช้ หน้าสั่งซื้อ หรือตอนกำลังขึ้นเพลงถัดไป
+const ytPlays = () => { try { return !!S.yton && [1, 3].includes(S.yt.getPlayerState()); } catch { return false; } };
+function demoTick() {
+  if (S.held) { if (ytPlays()) { S.yt.pauseVideo(); S.playing = false; } return; } // เผื่อคลิปเริ่มเล่นเองทีหลัง
+  if (Date.now() < S.nagDue || S.busy || tourAt >= 0 || ['dlgTerms', 'dlgHi', 'dlgEnd'].some(x => !$(x).classList.contains('hide'))) return;
+  S.heldPlay = S.playing; S.held = true;
+  if (S.yton && S.yt) { try { S.yt.pauseVideo(); } catch {} }
+  S.playing = false; $('bPlay').textContent = '▶';
+  $('dlgBuy').classList.remove('hide'); $('buyX').focus();
+}
+function demoNagDone() { S.nagDue = Date.now() + DEMO_NAG; demoPut('nag', S.nagDue); demoResume(); }
+function demoResume() {
+  const go = S.heldPlay, skip = S.heldNext; S.heldPlay = S.heldNext = S.held = false;
+  if (skip) next();
+  else if (go && S.yton && S.yt) { S.yt.playVideo(); S.playing = true; $('bPlay').textContent = '⏸'; } else if (!S.cur || go) maybeAutoStart();
+}
+function demoNagClose() { $('dlgBuy').classList.add('hide'); if ($('dlgEnd').classList.contains('hide')) demoNagDone(); else hideEnd(); }
+$('buyX').addEventListener('click', demoNagClose);
+$('buyGo').addEventListener('click', () => { $('dlgBuy').classList.add('hide'); openSale(); }); // เพลงหยุดต่อจนปิดหน้าสั่งซื้อ
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
 const PREM_LINK = '<button class="plink" data-prem="1">วิธีใช้กับ YouTube Premium</button>';
@@ -857,7 +959,7 @@ function welcome() {
   if (S.terms && VIEW !== 'tv') { showTerms(true); return; }
   let seen = ''; try { seen = localStorage.getItem('kk.tour'); } catch {}
   if (S.owner || VIEW || seen) return;
-  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 1 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
+  $('hiText').textContent = (S.demo ? 'ลองร้องฟรีได้เลย ไม่ต้องสมัคร ทุก 3 นาทีจะมีหน้าชวนสั่งซื้อขึ้นมา กดปิดแล้วร้องต่อได้ ' : S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 1 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
   $('dlgHi').classList.remove('hide');
 }
 const hiDone = () => { try { localStorage.setItem('kk.tour', '1'); } catch {} $('dlgHi').classList.add('hide'); if (!$('dlg').classList.contains('hide')) $('bDone').click(); };
@@ -906,6 +1008,7 @@ function stopCurrent() {
 }
 async function next() {
   if (VIEW === 'ctl') return;
+  if (S.held) { S.heldNext = true; return; } // ไปเพลงถัดไปหลังกดปิดหน้าชวนสั่งซื้อ
   if (S.busy) return; S.busy = true;
   try {
     stopCurrent();
@@ -979,9 +1082,9 @@ function inQuiet() {
 function checkQuiet() {
   const q = inQuiet();
   if (q !== S.quietNow) {
-    S.quietNow = q; applyVol();
+    const was = S.quietNow; S.quietNow = q; applyVol();
     if (q) toast('🌙 เริ่มเวลาเงียบ: ลดความดัง' + (cfg.qNoAdd ? ' และงดรับจองเพลงเพิ่ม' : ''), 5000);
-    else if (S.started) toast('หมดเวลาเงียบแล้ว', 3000);
+    else if (was && S.started) toast('หมดเวลาเงียบแล้ว', 3000);
   }
   $('libInfo').classList.toggle('quiet', q);
 }
@@ -1652,6 +1755,7 @@ function wireOut() {
 function applySpeed() { if (S.seq) S.seq.playbackRate = S.speed; $('sVal').textContent = Math.round(S.speed * 100) + '%'; }
 $('bPlay').addEventListener('click', () => togglePlay());
 async function togglePlay() {
+  if (S.held) return; // หน้าชวนสั่งซื้อเปิดอยู่ ต้องกดปิดก่อน
   ctxNow();
   if (S.yton && S.yt) { if (S.yt.getPlayerState() === 1) { S.yt.pauseVideo(); S.playing = false; $('bPlay').textContent = '▶'; } else { S.yt.playVideo(); S.playing = true; $('bPlay').textContent = '⏸'; } return; }
   if (S.frame) { toast('ใช้ปุ่มเล่น/หยุดในวิดีโอ'); return; }
@@ -2074,15 +2178,17 @@ $('bMic').addEventListener('click', () => listen(() => {
 // ---------- QR remote ----------
 let qrMode = 'guest';
 async function showQr() {
+  if (S.demo && !S.demoOn) { $('qrImg').innerHTML = ''; $('qrPin').textContent = ''; $('qrUrl').textContent = 'กำลังเปิดห้อง…'; }
   $('dlgQr').classList.remove('hide');
-  $('qrGuest').parentElement.classList.remove('hide'); $('bNewPin').classList.remove('hide');
+  $('qrGuest').parentElement.classList.remove('hide'); $('bNewPin').classList.toggle('hide', !!S.demo);
   $('qrGuest').setAttribute('aria-pressed', qrMode === 'guest'); $('qrCtl').setAttribute('aria-pressed', qrMode === 'ctl');
-  $('qrPinBox').classList.toggle('hide', qrMode === 'ctl');
+  $('qrPinBox').classList.toggle('hide', qrMode === 'ctl' || !!S.demo);
   $('qrTitle').textContent = qrMode === 'ctl' ? 'QR ผู้ควบคุม' : 'สแกนเพื่อจองเพลง';
   $('qrText').textContent = qrMode === 'ctl'
     ? 'สำหรับคนคุมคิว (หลายเครื่องพร้อมกันได้): จองเพลง เลื่อนคิว ลบ ข้ามเพลง และหยุดชั่วคราวจากโทรศัพท์ อย่าให้แขกสแกนอันนี้'
     : 'ใช้กล้องโทรศัพท์สแกน แล้วค้นหาและจองเพลงได้เลย ไม่ต้องลงแอป';
   try {
+    if (S.demo) await demoLive();
     if (!S.execUrl) S.execUrl = (await gs('getUrls', S.adminKey)).exec;
     const url = qrMode === 'ctl' ? S.execUrl + '?ctl=' + encodeURIComponent(S.adminKey) : S.execUrl + '?room=' + encodeURIComponent(S.pin);
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
@@ -2202,10 +2308,11 @@ function startView(v) {
     $('sheetOn').classList.remove('hide'); $('btnQr').classList.remove('hide'); $('bLog').classList.remove('hide');
     $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
     const loc = await new Promise(r => google.script.url.getLocation(r)).catch(() => ({ parameter: {} }));
-    let key = loc.parameter && loc.parameter.key;
-    try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
+    if (loc.parameter && loc.parameter.try !== undefined) await demoStart();
+    let key = S.demo ? S.adminKey : loc.parameter && loc.parameter.key;
+    if (!S.demo) try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
     S.adminKey = key || '';
-    startView(loc.parameter && loc.parameter.view);
+    startView(S.demo ? '' : loc.parameter && loc.parameter.view);
     if (!S.adminKey) { $('sSheet').innerHTML = '<span class="er">ไม่มีรหัสผู้ดูแล เปิดด้วยลิงก์ที่มี ?key=… จากฟังก์ชัน showLinks ในตัวแก้ไขสคริปต์</span>'; return; }
     await loadSheetLib();
     await poll(); if (S.libs.has('sheet')) welcome();

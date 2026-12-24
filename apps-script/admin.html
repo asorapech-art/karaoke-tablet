@@ -74,6 +74,13 @@
       <div class="msg" id="mAdd"></div>
     </div>
 
+    <h2>ลิงก์ทดลองสำหรับฝากในเพจ</h2>
+    <div class="card">
+      <div class="link" id="tryLink"></div>
+      <div class="msg">ลิงก์เดียวใช้ได้ทุกคน ไม่หมดอายุ แต่ละเครื่องมีคิวของตัวเอง · ทุก 3 นาทีเพลงหยุดและขึ้นหน้าชวนสั่งซื้อจนกว่าจะกดปิด · เล่นได้เฉพาะ YouTube · จองจากมือถือได้พร้อมกัน 10 ห้อง</div>
+      <div class="acts" style="margin-top:8px"><button class="buy" id="tryCopy">คัดลอกลิงก์</button></div>
+    </div>
+
     <h2>รายการเพลง YouTube ให้ลูกค้าค้น</h2>
     <div class="card">
       <div id="cSum" class="msg" style="margin-top:0">กำลังโหลด…</div>
@@ -137,6 +144,7 @@ function showApp(owner) {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
   if (owner) { sessionStorage.setItem('admOwner', owner); }
   $('owner').textContent = sessionStorage.getItem('admOwner') || '';
+  $('tryLink').textContent = $('owner').textContent.split('?')[0] + '?try=1';
 }
 function logout(msg) {
   if (TOK) run('adminLogout', TOK).catch(() => {});
@@ -189,6 +197,7 @@ $('bLogin').addEventListener('click', async () => {
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bLogin').click(); });
 $('bOut').addEventListener('click', () => logout());
 $('days').addEventListener('change', () => { $('daysC').classList.toggle('hide', $('days').value !== 'c'); $('tHint').classList.toggle('hide', $('days').value !== 't'); });
+$('tryCopy').addEventListener('click', async () => { $('tryCopy').textContent = await copy($('tryLink').textContent) ? 'คัดลอกแล้ว' : 'กดค้างที่ลิงก์เพื่อคัดลอก'; setTimeout(() => { $('tryCopy').textContent = 'คัดลอกลิงก์'; }, 2000); });
 // ---------- แจ้งโอน ----------
 let ORD = { wait: [], done: [] }, OSURE = ''; const SLIP = {}; // รูปสลิปที่เปิดดูอยู่
 function ordRender(r) {

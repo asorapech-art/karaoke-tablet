@@ -69,6 +69,13 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul,.terms ol{margin:0;padding-left:22px}.terms a{color:var(--cool)}
 .tmck{display:flex;gap:10px;align-items:center;margin-top:12px}.tmck input{width:22px;height:22px;min-height:22px;flex:none}
 .coach{position:fixed;inset:0;z-index:12}
+#dlgBuy{z-index:20;background:#07061af2;cursor:default}
+#dlgBuy .card{width:min(820px,100%);padding:clamp(20px,5vmin,48px);text-align:center;border:2px solid var(--hot)}
+#dlgBuy h2{font-size:clamp(26px,6vmin,52px);line-height:1.3;margin:0 0 .3em}
+#dlgBuy p{font-size:clamp(16px,2.8vmin,24px);margin:0 0 .6em}
+#dlgBuy .price{color:var(--hot);font-weight:700;font-size:clamp(20px,4.4vmin,38px)}
+#dlgBuy .bf{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(14px,3vmin,28px)}
+#dlgBuy .bf button{flex:1 1 220px;min-height:clamp(52px,9vmin,76px);font-size:clamp(17px,2.8vmin,24px)}
 .coach .ring{position:absolute;border:2px solid var(--hot);border-radius:12px;box-shadow:0 0 0 200vmax #05040ecc;transition:all .2s}
 .coach .tip{position:absolute;width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .coach h3{font:600 20px/1.25 Mitr,sans-serif;margin:0 0 6px;color:var(--hot)}
@@ -572,6 +579,7 @@ textarea{font-size:16px}
   <div class="cardfoot"><button class="pri" id="premOk">ปิด</button></div></div></div>
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
 <div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
+<div class="dlg hide" id="dlgBuy" role="alertdialog" aria-modal="true" aria-labelledby="buyT"><div class="card"><h2 id="buyT">คุณกำลังทดลองใช้ <span style="white-space:nowrap">คาราOK ฟรี</span></h2><p>สั่งซื้อแล้วร้องได้ต่อเนื่อง ไม่มีหน้านี้มาคั่น</p><p class="price" id="buyP"></p><div class="bf"><button class="pri" id="buyGo">สั่งซื้อ</button><button id="buyX">ปิดแล้วร้องต่อ</button></div></div></div>
 <div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
 <div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
 
