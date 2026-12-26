@@ -27,6 +27,8 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .namedlg h2{font:600 22px/1.2 Mitr,sans-serif;margin:0}
 .namedlg p{margin:0;color:var(--dim);font-size:14px}
 .namedlg input{font-size:20px!important;min-height:54px!important}
+.terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul{margin:0;padding-left:18px}.terms a{color:var(--cool)}
+.tlink{background:transparent;color:var(--cool);min-height:32px;padding:0;font-size:14px;text-decoration:underline}
 .how{margin:0;padding-left:22px;display:grid;gap:10px}.how b{color:var(--hot)}.namedlg{overflow-y:auto}
 .role{display:inline-block;background:var(--cool);color:#00202a;font-size:12px;font-weight:600;border-radius:6px;padding:0 8px;margin-left:6px;vertical-align:3px}
 .now{margin:10px 16px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#2b1d5c,#1a1640)}
@@ -69,6 +71,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .cheerrow button small{font-size:13px;font-weight:600;white-space:nowrap}
 .cheerrow button:disabled{opacity:.4}
 .qnote{margin-top:8px;color:var(--cool);font-size:14px}
+.shf{margin-top:8px}.shf input{min-height:44px;background:#0005}.shf button{background:#0005}
 .star{background:transparent;color:var(--dim);font-size:20px;min-width:40px;padding:0}
 .star.on{color:var(--hot)}
 .stb{color:var(--cool);font-weight:600}
@@ -90,17 +93,39 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .reps button{font-size:14px;padding:0 6px}
 .hide{display:none!important}
 .err{color:var(--bad);padding:20px 16px}
+/* หัวหน้าจอกระชับ ให้เห็นรายการเพลงมากขึ้น */
+@media (max-width:600px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:10px 12px 4px}header h1{font-size:20px}header .sub{grid-row:2}header .me{margin:0;min-height:36px}header #meBtn{grid-row:2;grid-column:2;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header #helpBtn{grid-row:1;grid-column:2;justify-self:end}
+.now{margin:6px 12px;padding:10px 12px}.now .t{font-size:17px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cheerrow{margin-top:8px}.cheerrow button{min-width:46px;min-height:44px;font-size:22px}
+.sticky{padding:6px 12px}.qrow{grid-template-columns:24px minmax(0,1fr)}.qa button{min-width:40px;min-height:40px}.now{position:relative}.now .k{line-height:36px}.rep{position:absolute;top:4px;right:8px;margin:0;min-height:40px}}
+/* มือถือแนวนอน: แท็บกับช่องค้นหาอยู่บรรทัดเดียว ปุ่มควบคุมเตี้ยลง */
+@media (min-width:601px) and (max-height:500px){header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 16px 0}header h1{font-size:18px}header .me{margin:0;min-height:36px}
+.now{margin:6px 16px;padding:8px 12px}.now .t{font-size:17px}.cheerrow{margin-top:6px}.cheerrow button{min-height:42px;font-size:20px}.now{position:relative}.now .t{padding-right:140px}.rep{position:absolute;top:8px;right:12px;margin:0;min-height:40px}
+.sticky{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:6px 16px}.sticky .kara{grid-column:1/-1}.ctl{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.ctl button{min-height:44px}
+.list{padding-bottom:80px}.pb{grid-template-columns:repeat(3,1fr)}.pb button{min-height:48px}.namedlg{align-items:flex-start;padding:12px}.namedlg .box{max-width:560px;padding:14px;margin:auto}.terms{max-height:44vh}}
+/* สไตล์ปุ่มตามที่ตั้งไว้ที่จอหลัก */
+body[data-th=velvet]{--b1:#7a2140;--b2:#4d1027;--bl:#a63a5c;--bd:#2a0614;--bi:#ffe9ef;--br:16px}
+body[data-th=pad]{--b1:#33363f;--b2:#1d1f26;--bl:#50545f;--bd:#08090c;--bi:#dfe6f2;--br:5px}
+body[data-th=glass]{--b1:#ffffff3d;--b2:#ffffff14;--bl:#ffffff70;--bd:#00000059;--bi:#fff;--br:22px}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.seg button,.ctl button,.pb button,.cheerrow button,.shf button,button.pri){background:linear-gradient(var(--b1),var(--b2));color:var(--bi);border:0;border-radius:var(--br);box-shadow:inset 0 1px 0 var(--bl),0 3px 0 var(--bd)}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.seg button,.ctl button,.pb button,.cheerrow button,.shf button,button.pri):active{transform:translateY(3px);box-shadow:inset 0 2px 4px #0008}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .cheerrow{padding-bottom:5px}
+body[data-th=velvet] button.pri{--b1:#ffdf7a;--b2:#d99a1e;--bl:#fff3c4;--bd:#7a4d05;--bi:#2a1400}
+body[data-th=pad] button.pri{--b1:#5ff0c0;--b2:#17a878;--bl:#c4ffe9;--bd:#06402c;--bi:#00251a}
+body[data-th=glass] button.pri{--b1:#ffd23fe6;--b2:#ff9a3dcc;--bl:#fff;--bd:#6b3a0099;--bi:#2a1400}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .seg button[aria-pressed=true]{color:#ffe28a;box-shadow:inset 0 2px 5px #0009}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div><button id="meBtn" class="me hide" aria-label="เปลี่ยนชื่อ">👤 <span id="meName"></span> · เปลี่ยน</button> <button id="helpBtn" class="me">❓ วิธีใช้</button></header>
-<div class="namedlg hide" id="helpDlg"><div class="box" role="dialog" aria-label="วิธีใช้"><h2>วิธีจองเพลง</h2><ol class="how" id="howList"></ol><button class="pri" id="helpOk">เข้าใจแล้ว</button></div></div>
+<div class="namedlg hide" id="helpDlg"><div class="box" role="dialog" aria-label="วิธีใช้"><h2>วิธีจองเพลง</h2><ol class="how" id="howList"></ol><button class="tlink" data-terms="1">ข้อกำหนดการใช้งานและข้อมูลส่วนบุคคล</button><button class="pri" id="helpOk">เข้าใจแล้ว</button></div></div>
 <div class="namedlg hide" id="nameDlg"><form class="box" id="nameForm"><h2>👋 สวัสดี! คุณชื่ออะไร</h2><p>ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป</p>
-  <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button></form></div>
+  <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button><p>ชื่อและเพลงที่จองจะเก็บไว้เพื่อจัดคิว กดเริ่มถือว่ารับทราบ<br><button type="button" class="tlink" data-terms="1">ข้อกำหนดการใช้งาน</button></p></form></div>
+<div class="namedlg hide" id="termsDlg" style="z-index:21"><div class="box" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2><div class="terms" id="tmBody" tabindex="0"></div><button class="pri" id="tmOk">ปิด</button></div></div>
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
   <div class="keyrow hide" id="keyRow"><span>คีย์</span><button id="kDn" aria-label="ลดคีย์">♭ ลด</button><b id="kVal">0</b><button id="kUp" aria-label="เพิ่มคีย์">♯ เพิ่ม</button></div>
   <div class="cheerrow" id="cheerRow"></div>
+  <form class="inl shf" id="shF"><input id="shIn" type="text" maxlength="60" placeholder="พิมพ์แซว ขึ้นกลางจอใหญ่" autocomplete="off" enterkeyhint="send"><button id="shGo">ส่ง</button></form>
   <div class="qnote hide" id="quietNote">🌙 เวลาเงียบ ลดความดังแล้ว</div>
   <button id="repBtn" class="rep hide">⚠ แจ้งเพลงนี้เสีย</button>
   <div id="repBox" class="hide"><div class="reps" id="repOpts"><button>ภาพแตก / กระตุก</button><button>เสียงแตก / ไม่มีเสียง</button><button>ปิดเสียงร้องไม่ได้</button><button>เปิดไม่ได้ / ค้าง</button><button>เนื้อร้องไม่ตรง</button><button>อื่น ๆ</button></div>
@@ -122,6 +147,8 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
   <div class="pg"><h3>เสียง</h3><div class="pb">
     <button data-c="vocal">🎤 ตัดเสียงร้อง / เมโลดี้</button><button data-c="keyup">♯ เพิ่มคีย์</button><button data-c="keydown">♭ ลดคีย์</button>
     <button data-c="keyreset">คีย์ 0</button><button data-c="volup">🔊 ดังขึ้น</button><button data-c="voldown">🔉 เบาลง</button></div></div>
+  <div class="pg hide" id="pVox"><h3>เสียงร้องที่เหลือ <span id="voxV">0%</span></h3><div class="pb"><button data-c="voxdown">− ลดเสียงร้อง</button><button data-c="voxup">+ เพิ่มเสียงร้อง</button></div></div>
+  <div class="pg"><h3>ปาร์ตี้</h3><div class="pb"><button data-c="wheel">🎡 หมุนวงล้อสุ่มเพลง</button><button data-c="dj" id="cDj">🎧 Auto-DJ</button></div></div>
   <div class="pg"><h3>จอ</h3><div class="pb"><button data-c="full">⛶ เต็มจอ / โหมดทีวี</button></div></div>
 </div>
 <div class="toast hide" id="toast"></div>
@@ -144,18 +171,25 @@ $('nameForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const n = $('nameIn').value.trim(); if (!n) { $('nameIn').focus(); toast('พิมพ์ชื่อก่อนนะ'); return; }
   $('name').value = n; try { localStorage.setItem('kk.name', n); } catch {}
-  $('nameDlg').classList.add('hide'); showMe(); $('q').focus();
+  $('nameDlg').classList.add('hide'); showMe(); // ไม่เปิดแป้นพิมพ์ซ้ำ ให้เห็นรายการเพลงก่อน
 });
 $('meBtn').addEventListener('click', askName);
 $('helpBtn').addEventListener('click', () => {
   $('howList').innerHTML = [
-    R.noSearch ? '<b>หาเพลง</b> เปิดแอป YouTube เลือกเพลงคาราโอเกะ กด แชร์ › คัดลอกลิงก์' : '<b>หาเพลง</b> พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องค้นหา',
-    ...(R.noSearch ? ['<b>วางลิงก์</b> ที่แท็บ YouTube แล้วกด “เพิ่ม” วางลิงก์เพลย์ลิสต์ก็ได้'] : []),
+    R.catN ? '<b>หาเพลง</b> พิมพ์ชื่อเพลงหรือนักร้องที่แท็บ YouTube ไม่เจอก็วางลิงก์จาก YouTube ได้' : R.noSearch ? '<b>หาเพลง</b> เปิดแอป YouTube เลือกเพลงคาราโอเกะ กด แชร์ › คัดลอกลิงก์' : '<b>หาเพลง</b> พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องค้นหา',
+    ...(R.noSearch && !R.catN ? ['<b>วางลิงก์</b> ที่แท็บ YouTube แล้วกด “เพิ่ม” วางลิงก์เพลย์ลิสต์ก็ได้'] : []),
     '<b>กด “จอง”</b> ชื่อคุณจะขึ้นในคิว ดูลำดับได้ที่แท็บ “คิว”',
-    '<b>ส่งเสียงเชียร์</b> แตะอีโมจิด้านบน จะไปขึ้นที่จอใหญ่',
+    '<b>ส่งเสียงเชียร์ / แซว</b> แตะอีโมจิด้านบน หรือพิมพ์ข้อความแล้วกดส่ง จะไปขึ้นที่จอใหญ่',
     ...(R.admin ? ['<b>คุมเพลง</b> ใช้ปุ่มด้านล่างหยุดหรือข้ามเพลง กด ☰ ดูปุ่มทั้งหมด'] : [])].map(x => `<li>${x}</li>`).join('');
   $('helpDlg').classList.remove('hide');
 });
+const termsHTML = (t) => t.items.map(x => `<h3>${esc(x[0])}</h3><ul>${x[1].map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('') + '<p>' + t.links.map(l => `<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(' · ') + '</p>';
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest('[data-terms]')) return;
+  $('tmBody').textContent = 'กำลังโหลด…'; $('termsDlg').classList.remove('hide');
+  try { $('tmBody').innerHTML = termsHTML(await run('termsText')); } catch (err) { $('tmBody').textContent = 'โหลดไม่ได้ ลองใหม่อีกครั้ง'; }
+});
+$('tmOk').addEventListener('click', () => $('termsDlg').classList.add('hide'));
 $('helpOk').addEventListener('click', () => $('helpDlg').classList.add('hide'));
 showMe(); if (!$('name').value.trim()) askName();
 const fmtT = (s) => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
@@ -175,13 +209,14 @@ const starBtn = (x, ref) => `<button class="star${isFav(x) ? ' on' : ''}" data-f
 function itemOf(ref) {
   const [k, i] = ref.split(':');
   if (k === 'song') { const s = R.songs[+i]; return { code: s[0], title: s[1], artist: s[2], src: 'drive' }; }
-  if (k === 'yt') { const r = R.yt[+i]; return { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur }; }
+  if (k === 'yt') { const r = R.ytShown[+i]; return { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur }; }
   if (k === 'md') { const s = R.md.items[+i]; return { code: s[0], title: s[1], artist: s[2], src: 'midi' }; }
   if (k === 'fav') return FAV[+i];
   if (k === 'pli') return R.plOpen.items[+i];
   return R.hit[k][+i];
 }
 
+const roomName = () => /^t[0-9a-f]{16}$/.test(R.cred.pin) ? 'ห้องทดลอง' : 'ห้อง ' + esc(R.cred.pin);
 function apply(st) {
   if (!st) return;
   R.ver = st.ver; R.queue = st.queue || []; R.now = st.now;
@@ -193,14 +228,20 @@ function apply(st) {
   $('qc').textContent = R.queue.length;
   if (st.yt) $('ytLeft').textContent = `ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   const hasMidi = !st.noMidi && !!(st.status && st.status.midi);
-  if (!!st.noSearch !== !!R.noSearch || !!st.noLib !== !!R.noLib || hasMidi !== !!R.hasMidi) {
+  const catNew = st.catV !== undefined && st.catV !== R.catV;
+  if (catNew) { R.catN = st.cat; R.catV = st.catV; if (!st.cat) R.cat = null; }
+  if (catNew || !!st.noSearch !== !!R.noSearch || !!st.noLib !== !!R.noLib || hasMidi !== !!R.hasMidi) {
     R.hasMidi = hasMidi; if (!hasMidi) R.md = null;
     R.noSearch = !!st.noSearch; R.noLib = !!st.noLib;
-    if (!R.admin) $('sub').innerHTML = 'ห้อง ' + esc(R.cred.pin) + (R.noSearch ? ' · วางลิงก์ YouTube แล้วกด “จอง”' : ' · ค้นหาแล้วกด “จอง”');
+    if (!R.admin) $('sub').innerHTML = roomName() + (R.noSearch && !R.catN ? ' · วางลิงก์ YouTube แล้วกด “จอง”' : ' · ค้นหาแล้วกด “จอง”');
     const noS = R.noLib && !R.hasMidi; $('tS').classList.toggle('hide', noS);
     setView(noS && R.view === 'songs' ? 'yt' : R.view);
   }
-  const s = st.status || {};
+  const s = st.status || {}, cf = st.cfg || {};
+  $('shF').classList.toggle('hide', !R.admin && cf.shout === false);
+  document.body.dataset.th = cf.theme || '';
+  $('cDj').textContent = '🎧 Auto-DJ: ' + (cf.dj ? 'เปิด' : 'ปิด');
+  $('pVox').classList.toggle('hide', !s.vocal || !!s.mel || s.ch === 'st'); $('voxV').textContent = (s.vox || 0) + '%';
   $('cVocal').disabled = !s.vocal;
   $('cVocal').textContent = s.mel ? '🎵 เมโลดี้: ' + (s.mel === 'on' ? 'เปิด' : 'ปิด') : !s.vocal ? '🎤 —' : s.ch === 'st' ? '🎤 ร้อง: เปิด' : s.ch === 'C' ? '🎤 ตัดกลาง' : '🎤 ร้อง: ปิด' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา');
   $('cToggle').textContent = s.paused ? '▶ เล่น' : '⏸ หยุด';
@@ -245,7 +286,17 @@ function render() {
   }
   if (R.view === 'yt') {
     const pl = R.pl ? `<div class="sec">📃 ${esc(R.pl.title)} · ${R.pl.n} เพลง</div><div style="padding:0 8px 8px"><button class="pri" data-yall="1" style="width:100%">จองทั้งหมด${!R.admin && R.pl.n > 20 ? ' (แขกจองได้ครั้งละ 20 เพลงแรก)' : ''}</button></div>` : '';
-    L.innerHTML = R.yt.length ? pl + R.yt.map((r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts">${starBtn({ src: 'yt', vid: r.vid }, 'yt:' + i)}<button class="pri" data-yadd="${i}">จอง</button></div></div>`).join('')
+    const yrow = (r, i) => `<div class="row yt">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span></span>'}<div><div class="t1">${esc(r.title)}</div><div class="a1">${esc(r.artist)}${r.dur ? ' · ' + esc(r.dur) : ''}</div></div><div class="acts">${starBtn({ src: 'yt', vid: r.vid }, 'yt:' + i)}<button class="pri" data-yadd="${i}">จอง</button></div></div>`;
+    R.ytShown = R.yt;
+    const cq = $('q').value.trim();
+    if (!R.yt.length && R.catN && !isLink(cq)) {
+      catLoad();
+      if (!R.cat) { L.innerHTML = `<div class="empty">${R.catErr ? esc(R.catErr) : 'กำลังโหลดรายการเพลง…'}</div>`; return; }
+      const hit = R.ytShown = catFind(cq), more = R.noSearch ? 'ไม่เจอเพลงที่หา? วางลิงก์จากแอป YouTube ในช่องค้นหาได้' : 'ไม่เจอเพลงที่หา? กด “ค้นหา” เพื่อค้นจาก YouTube ทั้งหมด';
+      L.innerHTML = `<div class="sec">${cq ? (hit.length ? `พบ ${hit.length >= 100 ? '100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง' : hit.length + ' เพลง'}` : 'ไม่พบเพลงนี้ในรายการ') : `มี ${R.cat.list.length.toLocaleString()} เพลงให้ค้น ลองเพลงเหล่านี้`}</div>` + hit.map(yrow).join('') + `<div class="empty">${more}</div>`;
+      return;
+    }
+    L.innerHTML = R.yt.length ? pl + R.yt.map(yrow).join('')
       : (R.noSearch ? `<div class="empty">${ytTip()}</div>` : '<div class="empty">พิมพ์ชื่อเพลงแล้วกด “ค้นหา”<br>หรือแชร์ลิงก์จากแอป YouTube มาวางในช่องค้นหา</div>');
     return;
   }
@@ -288,21 +339,26 @@ function midiAsk(q) {
   }, 500);
   setTimeout(show);
 }
+const goBtn = () => $('go').classList.toggle('hide', R.view !== 'yt' || (!!R.noSearch && !!R.catN)); // ห้องที่ค้นจากรายการ: ค้นเองระหว่างพิมพ์ ไม่ต้องมีปุ่ม
 function setView(v) {
   R.view = v;
   $('tS').setAttribute('aria-pressed', v === 'songs'); $('tY').setAttribute('aria-pressed', v === 'yt'); $('tQ').setAttribute('aria-pressed', v === 'queue'); $('tH').setAttribute('aria-pressed', v === 'hit'); $('tL').setAttribute('aria-pressed', v === 'pl');
   if (v === 'pl') loadPl();
   if (v === 'hit') loadHit();
-  $('bMic').classList.toggle('hide', v === 'yt' && !!R.noSearch);
-  $('go').classList.toggle('hide', v !== 'yt'); $('karaBox').classList.toggle('hide', v !== 'yt' || !!R.noSearch);
+  $('bMic').classList.toggle('hide', v === 'yt' && !!R.noSearch && !R.catN);
+  goBtn(); $('karaBox').classList.toggle('hide', v !== 'yt' || !!R.noSearch);
   $('go').textContent = R.noSearch ? 'เพิ่ม' : 'ค้นหา';
-  $('q').placeholder = v === 'yt' ? (R.noSearch ? 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์)' : 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
+  $('q').placeholder = v === 'yt' && R.catN ? 'ชื่อเพลง / นักร้อง หรือลิงก์ YouTube' : v === 'yt' ? (R.noSearch ? 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์)' : 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน';
   render();
 }
 let qt;
 $('q').addEventListener('input', () => {
   if (R.view === 'queue' || R.view === 'hit' || R.view === 'pl') setView(R.noLib && !R.hasMidi ? 'yt' : 'songs');
-  if (R.view === 'yt') { if (ytIdOf($('q').value) || /[?&]list=[\w-]+/.test($('q').value)) ytFind(); return; }
+  if (R.view === 'yt') {
+    if (isLink($('q').value)) { clearTimeout(qt); ytFind(); }
+    else if (R.catN) { clearTimeout(qt); qt = setTimeout(() => { R.yt = []; R.pl = null; if (R.view === 'yt') { goBtn(); render(); } }, 150); } // ค้นในรายการเพลงระหว่างพิมพ์
+    return;
+  }
   clearTimeout(qt); qt = setTimeout(render, 150);
 });
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && R.view === 'yt') { e.preventDefault(); ytFind(); } });
@@ -327,7 +383,7 @@ function listen(done) {
   try { r.start(); toast('🎤 พูดชื่อเพลงหรือชื่อศิลปิน…', 3000); } catch (e) { fail = 'start'; end(); }
 }
 $('bMic').addEventListener('click', () => listen(() => {
-  if (R.view === 'yt') { toast('กด “ค้นหา” เพื่อค้นใน YouTube'); return; }
+  if (R.view === 'yt') { if (R.catN) $('q').dispatchEvent(new Event('input')); else toast('กด “ค้นหา” เพื่อค้นใน YouTube'); return; }
   if (R.view !== 'songs') setView(R.noLib && !R.hasMidi ? 'yt' : 'songs'); else render();
 }));
 $('go').addEventListener('click', ytFind);
@@ -345,17 +401,42 @@ async function loadHit() {
   try { R.hit = await run('topSongs', R.cred); R.hitAt = Date.now(); if (R.view === 'hit') render(); }
   catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
+// ---------- รายการเพลง YouTube ที่เจ้าของเตรียมไว้: โหลดครั้งเดียวแล้วค้นในเครื่อง (ไม่ใช้โควตาค้นหา) ----------
+const isLink = (s) => !!ytIdOf(s) || /[?&]list=[\w-]+/.test(s);
+const catNorm = (s) => String(s || '').toLowerCase().replace(/\u0E4D([\u0E48-\u0E4B]?)\u0E32/g, '$1\u0E33').replace(/เเ/g, 'แ');
+async function catLoad() {
+  if (!R.catN || R.catBusy || (R.cat && R.cat.v === R.catV) || (R.catErr && Date.now() - R.catAt < 15000)) return;
+  R.catBusy = true; R.catErr = '';
+  try {
+    const r = await run('ytCat', R.cred);
+    const list = r.songs.map(([vid, title, artist, dur]) => { const h = catNorm(title + ' ' + artist); return { vid, title, artist, dur, thumb: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg', hay: h + ' ' + h.replace(/\s+/g, '') }; });
+    // ยังไม่พิมพ์ค้น: สุ่มเพลงมาให้เลือก จะได้ไม่เห็นแต่เพลงเดิม
+    const pick = list.slice(); for (let i = 0; i < Math.min(40, pick.length); i++) { const j = i + Math.floor(Math.random() * (pick.length - i)); [pick[i], pick[j]] = [pick[j], pick[i]]; }
+    R.cat = { v: r.v, list, pick: pick.slice(0, 40) }; R.catV = r.v; R.catN = list.length;
+  } catch (e) { R.catErr = e.message || String(e); R.catAt = Date.now(); }
+  R.catBusy = false;
+  if (R.view === 'yt') render();
+}
+// ช่องค่ายเพลง (GMM / RS) ขึ้นก่อน ที่เหลือเรียงตามเดิม
+const isLabel = (x) => /\bgmm\b|grammy|แกรมมี่|\brs\b|\brs ?karaoke|rsiam|อาร์สยาม|อาร์เอส/i.test(x.artist || '');
+const labelFirst = (a) => a.filter(isLabel).concat(a.filter(x => !isLabel(x)));
+function catFind(q) {
+  if (!R.cat) return [];
+  const w = catNorm(q).split(/\s+/).filter(Boolean); if (!w.length) return R.cat.pick;
+  return labelFirst(R.cat.list.filter(x => w.every(k => x.hay.includes(k)))).slice(0, 100);
+}
 function ytTip() { return 'วางลิงก์ YouTube ในช่องด้านบน<br><b>แนะนำ: วางลิงก์เพลย์ลิสต์</b> จองได้ทีละหลายเพลง<br>วิธีเอาลิงก์: เปิด <a href="https://www.youtube.com/" target="_blank" rel="noopener">แอป YouTube</a> › เลือกเพลง › แชร์ › คัดลอกลิงก์ แล้วกลับมาวาง<br>เพลงที่เคยร้องในห้องนี้ ดูได้ที่แท็บ “ฮิต”'; }
 async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
-  if (R.noSearch && !ytIdOf(q) && !/[?&]list=[\w-]+/.test(q)) { $('list').innerHTML = `<div class="empty">ห้องนี้ไม่มีการค้นหา<br>${ytTip()}</div>`; return; }
+  if (R.noSearch && R.catN && !isLink(q)) { R.yt = []; R.pl = null; render(); return; }
+  if (R.noSearch && !isLink(q)) { $('list').innerHTML = `<div class="empty">ห้องนี้ไม่มีการค้นหา<br>${ytTip()}</div>`; return; }
   $('list').innerHTML = '<div class="empty">กำลังค้นหา…</div>';
   try {
     R.pl = null;
     if (/[?&]list=[\w-]+/.test(q)) { // เพลย์ลิสต์ YouTube
       const r = await run('ytPlaylist', R.cred, q);
       R.yt = r.items; R.pl = { title: r.title || 'เพลย์ลิสต์ YouTube', n: r.items.length };
-    } else R.yt = ytIdOf(q) ? [await run('ytInfo', R.cred, q)] : await run('ytSearch', R.cred, q, $('kara').checked);
+    } else R.yt = ytIdOf(q) ? [await run('ytInfo', R.cred, q)] : labelFirst(await run('ytSearch', R.cred, q, $('kara').checked));
     render();
   } catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
@@ -393,7 +474,7 @@ $('list').addEventListener('click', async (e) => {
       apply(await run('qAdd', R.cred, { code: s[0], title: s[1], artist: s[2], by: myName(), dev: DEV }));
       toast(`จองแล้ว: ${s[1]} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.yadd) {
-      const r = R.yt[+b.dataset.yadd];
+      const r = R.ytShown[+b.dataset.yadd];
       apply(await run('qAdd', R.cred, { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, dur: r.dur, by: myName(), dev: DEV }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.hadd) {
@@ -409,7 +490,7 @@ $('list').addEventListener('click', async (e) => {
   finally { b.disabled = false; }
 });
 // สติกเกอร์: ในตัว + ที่เจ้าของเพิ่มเอง
-const BUILTIN = [['clap', '👏'], ['party', '🎉'], ['laugh', '😂'], ['love', '❤️'], ['fire', '🔥'], ['like', '👍'], ['wow', '😮'], ['cry', '😭'], ['beer', '🍻'], ['mic', '🎤'], ['hundred', '💯'], ['pray', '🙏']];
+const BUILTIN = [['clap', '👏'], ['party', '🎉'], ['laugh', '😂'], ['whistle', '😙'], ['love', '❤️'], ['fire', '🔥'], ['like', '👍'], ['wow', '😮'], ['cry', '😭'], ['beer', '🍻'], ['mic', '🎤'], ['hundred', '💯'], ['pray', '🙏']];
 function renderCheers(custom) {
   $('cheerRow').innerHTML = BUILTIN.map(([k, e]) => `<button data-ck="${k}">${e}</button>`).join('')
     + (custom || []).map(x => `<button data-ck="c:${esc(x.id)}" aria-label="${esc(x.label)}">${x.img ? `<img src="${esc(x.img)}" alt="">` : `<small>${esc(x.label)}</small>`}</button>`).join('');
@@ -423,6 +504,13 @@ $('cheerRow').addEventListener('click', async (e) => {
   setTimeout(() => all.forEach(x => x.disabled = false), 2000);
   try { apply(await run('qCheer', R.cred, b.dataset.ck, myName())); toast((b.textContent.trim() || 'สติกเกอร์') + ' ส่งไปที่จอแล้ว', 1200); } catch (err) { toast(err.message || String(err), 3000); }
 });
+// แซวขึ้นกลางจอ
+$('shF').addEventListener('submit', async (e) => {
+  e.preventDefault(); const t = $('shIn').value.trim(); if (!t) return;
+  $('shGo').disabled = true;
+  try { apply(await run('qShout', R.cred, t, myName(), DEV)); $('shIn').value = ''; $('shIn').blur(); toast('ส่งขึ้นจอแล้ว', 1500); } catch (err) { toast(err.message || String(err), 3000); }
+  setTimeout(() => { $('shGo').disabled = false; }, 1000);
+});
 async function cmd(c, label) {
   try { apply(await run('qCmd', R.cred, c)); toast(label); } catch (e) { toast(e.message || String(e), 4000); }
 }
@@ -433,7 +521,7 @@ $('cFull').addEventListener('click', () => cmd('full', 'สั่งเปิด
 $('cRestart').addEventListener('click', () => cmd('restart', '⟲ สั่งเริ่มเพลงนี้ใหม่แล้ว'));
 $('cPanel').addEventListener('click', () => $('panel').classList.toggle('hide'));
 $('pClose').addEventListener('click', () => $('panel').classList.add('hide'));
-const PLABEL = { toggle: 'สั่งเล่น/หยุดแล้ว', next: 'สั่งข้ามเพลงแล้ว', restart: '⟲ เริ่มเพลงนี้ใหม่แล้ว', back10: '⏪ ถอย 10 วินาที', fwd10: '⏩ ไป 10 วินาที', vocal: 'สลับเสียงร้อง / เมโลดี้แล้ว', keyup: '♯ เพิ่มคีย์', keydown: '♭ ลดคีย์', keyreset: 'กลับคีย์ 0', volup: '🔊 ดังขึ้น', voldown: '🔉 เบาลง', full: 'สั่งเปิด/ปิดเต็มจอแล้ว' };
+const PLABEL = { toggle: 'สั่งเล่น/หยุดแล้ว', next: 'สั่งข้ามเพลงแล้ว', restart: '⟲ เริ่มเพลงนี้ใหม่แล้ว', back10: '⏪ ถอย 10 วินาที', fwd10: '⏩ ไป 10 วินาที', vocal: 'สลับเสียงร้อง / เมโลดี้แล้ว', keyup: '♯ เพิ่มคีย์', keydown: '♭ ลดคีย์', keyreset: 'กลับคีย์ 0', volup: '🔊 ดังขึ้น', voldown: '🔉 เบาลง', full: 'สั่งเปิด/ปิดเต็มจอแล้ว', voxup: 'เพิ่มเสียงร้อง', voxdown: 'ลดเสียงร้อง', wheel: '🎡 วงล้อกำลังหมุนที่จอใหญ่ ได้เพลงแล้วเข้าคิวให้เอง', dj: 'สั่ง Auto-DJ แล้ว' };
 $('panel').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (b) cmd(b.dataset.c, PLABEL[b.dataset.c]); });
 $('kUp').addEventListener('click', () => cmd('keyup', 'สั่งเพิ่มคีย์ครึ่งเสียง'));
 $('kDn').addEventListener('click', () => cmd('keydown', 'สั่งลดคีย์ครึ่งเสียง'));
@@ -448,13 +536,13 @@ $('repOpts').addEventListener('click', async (e) => {
     toast(r.dup ? 'เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ' : 'แจ้งแล้ว ขอบคุณครับ', 3000);
   } catch (err) { toast(err.message || String(err), 4000); }
 });
-async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { $('sub').innerHTML = `<span style="color:var(--bad)">${esc(e.message || e)}</span>`; } }
+async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { const t = e.message || String(e); $('sub').innerHTML = `<span style="color:var(--bad)">${esc(t)}</span>`; if (/หมดเวลาแล้ว|ห้องทดลองนี้ปิดแล้ว/.test(t)) $('list').innerHTML = `<div class="empty">${esc(t)}</div>`; } }
 
 google.script.url.getLocation(async (loc) => {
   const p = loc.parameter || {};
   R.admin = !!p.ctl;
   R.cred = R.admin ? { key: p.ctl } : { pin: p.room || '' };
-  $('sub').innerHTML = R.admin ? 'ผู้ควบคุม<span class="role">จัดคิวได้</span>' : 'ห้อง ' + esc(R.cred.pin) + ' · ค้นหาแล้วกด “จอง”';
+  $('sub').innerHTML = R.admin ? 'ผู้ควบคุม<span class="role">จัดคิวได้</span>' : roomName() + ' · ค้นหาแล้วกด “จอง”';
   $('ctl').classList.toggle('hide', !R.admin);
   if (R.admin) $('toast').style.bottom = '84px';
   try {

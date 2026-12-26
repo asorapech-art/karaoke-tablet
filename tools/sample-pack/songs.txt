@@ -1,0 +1,120 @@
+# รหัสไฟล์ในชุดข้อมูล | ชื่อเพลง | ผู้แต่ง (ปีที่เสียชีวิต) | แนวดนตรีประกอบ
+# เลือกเฉพาะเพลงพื้นบ้าน หรือเพลงที่ผู้แต่งทำนองและคำร้องเสียชีวิตไม่เกินปี 1975 และเผยแพร่ก่อนปี 1929
+4095|Happy Birthday|Mildred Hill (1916), Patty Hill (1946)|waltz
+4004|Jingle Bells|James Pierpont (1893)|march
+3972|Auld Lang Syne|Robert Burns (1796)|folk
+3758|Twinkle, Twinkle, Little Star|Traditional French, Jane Taylor (1824)|folk
+4361|We Wish You a Merry Christmas|Traditional English|waltz
+3926|Silent Night|Franz Gruber (1863), Joseph Mohr (1848)|hymn
+4270|Amazing Grace|John Newton (1807)|hymn
+3924|Oh, My Darling Clementine|Percy Montrose (19th century)|waltz
+4109|My Bonnie Lies over the Ocean|Traditional Scottish|waltz
+3749|Greensleeves|Traditional English|waltz
+4180|Danny Boy|Irish air, Frederic Weatherly (1929)|ballad
+4275|Scarborough Fair|Traditional English|waltz
+4245|Old MacDonald Had a Farm|Traditional American|march
+4144|London Bridge Is Falling Down|Traditional English|march
+4096|Row, Row, Row Your Boat|Eliphalet Oram Lyte (1913)|folk
+3773|Home on the Range|Daniel Kelley (1905), Brewster Higley (1911)|waltz
+3839|When the Saints Go Marching In|Spiritual|swing
+4069|Daisy Bell (Bicycle Built for Two)|Harry Dacre (1922)|waltz
+3895|Take Me Out to the Ball Game|Albert Von Tilzer (1956), Jack Norworth (1959)|waltz
+3888|Let Me Call You Sweetheart|Leo Friedman (1927), Beth Slater Whitson (1930)|waltz
+4105|Santa Lucia|Teodoro Cottrau (1879)|waltz
+3786|Come Back to Sorrento|Ernesto De Curtis (1937), G. B. De Curtis (1926)|waltz
+4067|Alouette|Traditional Canadian|march
+3871|Frere Jacques|Traditional French|folk
+3853|Beautiful Dreamer|Stephen Foster (1864)|waltz
+3842|Pop Goes the Weasel|Traditional English|folk
+4080|Joy to the World|Isaac Watts (1748)|hymn
+4188|Deck the Halls|Traditional Welsh|march
+4203|The First Noel|Traditional English|hymn
+4133|Hark! The Herald Angels Sing|Felix Mendelssohn (1847), Charles Wesley (1788)|hymn
+4018|O Come, All Ye Faithful|Traditional, Frederick Oakeley (1880)|hymn
+4005|Away in a Manger|William Kirkpatrick (1921)|hymn
+4125|Angels We Have Heard on High|Traditional French|hymn
+3789|It Came Upon the Midnight Clear|Richard Willis (1900), Edmund Sears (1876)|hymn
+4266|O Little Town of Bethlehem|Lewis Redner (1908), Phillips Brooks (1893)|hymn
+3776|O Christmas Tree|Ernst Anschutz (1861)|waltz
+4317|Good King Wenceslas|Traditional, John Neale (1866)|hymn
+3986|God Rest Ye Merry Gentlemen|Traditional English|folk
+4050|Go Tell It on the Mountain|Spiritual|swing
+4139|Mary Had a Little Lamb|Lowell Mason (1872), Sarah Hale (1879)|march
+3795|This Old Man|Traditional English|march
+3911|Here We Go Round the Mulberry Bush|Traditional English|folk
+4046|Rock-a-Bye Baby|Traditional English|waltz
+3713|A Tisket, a Tasket|Traditional American|march
+4057|Go Tell Aunt Rhody|Traditional American|folk
+3954|Oh, Dear! What Can the Matter Be|Traditional English|folk
+3832|Loch Lomond|Traditional Scottish|folk
+3815|Comin' Thro' the Rye|Robert Burns (1796)|folk
+3778|Annie Laurie|Lady John Scott (1900), William Douglas (1748)|ballad
+4230|Flow Gently, Sweet Afton|Jonathan Spilman (1896), Robert Burns (1796)|waltz
+3993|A Red, Red Rose|Robert Burns (1796)|ballad
+4176|Red River Valley|Traditional American|folk
+3866|Streets of Laredo|Frank Maynard (1926)|waltz
+3785|Git Along, Little Dogies|Traditional American|folk
+4223|She'll Be Comin' Round the Mountain|Traditional American|march
+4122|I've Been Working on the Railroad|Traditional American|march
+3812|On Top of Old Smoky|Traditional American|waltz
+3898|Down in the Valley|Traditional American|waltz
+4051|Shenandoah|Traditional American|ballad
+4149|Wayfaring Stranger|Traditional American|folk
+3991|All the Pretty Little Horses|Traditional American|ballad
+3691|Careless Love|Traditional American|swing
+3767|Blow the Man Down|Traditional sea shanty|waltz
+4191|Billy Boy|Traditional English|march
+3729|Little Brown Jug|Joseph Winner (1918)|march
+3856|John Henry|Traditional American|folk
+3997|Michael, Row the Boat Ashore|Spiritual|folk
+4306|Sweet Betsy from Pike|John A. Stone (1864)|waltz
+4119|Simple Gifts|Joseph Brackett (1882)|folk
+4332|Aura Lee|George Poulton (1867), W. W. Fosdick (1862)|ballad
+3678|Jeanie with the Light Brown Hair|Stephen Foster (1864)|ballad
+3679|Camptown Races|Stephen Foster (1864)|march
+3733|Silver Threads Among the Gold|Hart Danks (1903), Eben Rexford (1916)|ballad
+3860|I'll Take You Home Again, Kathleen|Thomas Westendorf (1923)|ballad
+4189|When You and I Were Young, Maggie|James Butterfield (1891), George Johnson (1917)|ballad
+4181|Juanita|Caroline Norton (1877)|waltz
+4357|Listen to the Mocking Bird|Septimus Winner (1902)|march
+4338|Where, Oh Where Has My Little Dog Gone|Septimus Winner (1902)|waltz
+4087|Goodnight, Ladies|Edwin Christy (1862)|march
+3988|There Is a Tavern in the Town|William Hills (1930)|march
+4167|Aloha Oe|Queen Liliuokalani (1917)|ballad
+4138|La Marseillaise|Rouget de Lisle (1836)|march
+3872|Shall We Gather at the River|Robert Lowry (1899)|hymn
+3841|In the Sweet Bye and Bye|Joseph Webster (1875), Sanford Bennett (1898)|hymn
+3890|What a Friend We Have in Jesus|Charles Converse (1918), Joseph Scriven (1886)|hymn
+4103|Nearer, My God, to Thee|Lowell Mason (1872), Sarah Adams (1848)|hymn
+3913|Abide with Me|William Monk (1889), Henry Lyte (1847)|hymn
+4344|Were You There?|Spiritual|hymn
+4106|Just a Closer Walk with Thee|Spiritual|swing
+4283|Down by the Riverside|Spiritual|swing
+3672|Swing Low, Sweet Chariot|Spiritual|swing
+3711|Deep River|Spiritual|ballad
+4296|Joshua Fit the Battle of Jericho|Spiritual|swing
+4042|Go Down, Moses|Spiritual|ballad
+4163|Battle Hymn of the Republic|William Steffe (1890), Julia Ward Howe (1910)|march
+4114|America the Beautiful|Samuel Ward (1903), Katharine Lee Bates (1929)|hymn
+4174|When Johnny Comes Marching Home|Patrick Gilmore (1892)|march
+4209|After the Ball|Charles K. Harris (1930)|waltz
+3746|The Sidewalks of New York|Charles Lawlor (1925), James Blake (1935)|waltz
+4077|The Band Played On|Charles Ward (1917), John Palmer (1928)|waltz
+3742|In the Good Old Summertime|George Evans (1915), Ren Shields (1913)|waltz
+3741|Meet Me in St. Louis, Louis|Kerry Mills (1948), Andrew Sterling (1955)|waltz
+4068|A Perfect Day|Carrie Jacobs-Bond (1946)|ballad
+4062|I Love You Truly|Carrie Jacobs-Bond (1946)|ballad
+4323|My Wild Irish Rose|Chauncey Olcott (1932)|waltz
+3684|When Irish Eyes Are Smiling|Ernest Ball (1927), Chauncey Olcott (1932), George Graff (1973)|waltz
+4196|It's a Long Way to Tipperary|Jack Judge (1938), Harry Williams (1924)|march
+3937|Till We Meet Again|Richard Whiting (1938), Raymond Egan (1952)|waltz
+3894|Give My Regards to Broadway|George M. Cohan (1942)|swing
+4212|You're a Grand Old Flag|George M. Cohan (1942)|march
+3781|Bill Bailey, Won't You Please Come Home|Hughie Cannon (1912)|swing
+3819|Down by the Old Mill Stream|Tell Taylor (1937)|waltz
+4260|Moonlight Bay|Percy Wenrich (1952), Edward Madden (1952)|swing
+4128|Toyland|Victor Herbert (1924), Glen MacDonough (1924)|waltz
+3921|Waltzing Matilda|Christina Macpherson (1936), Banjo Paterson (1941)|march
+4111|Pretty Baby|Tony Jackson (1921), Egbert Van Alstyne (1951), Gus Kahn (1941)|swing
+3900|My Buddy|Walter Donaldson (1947), Gus Kahn (1941)|waltz
+4003|My Melancholy Baby|Ernie Burnett (1959), George Norton (1923)|swing
