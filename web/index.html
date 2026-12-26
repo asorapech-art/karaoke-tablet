@@ -457,11 +457,13 @@ textarea{font-size:16px}
   <div class="step">
     <h3>ข้ามโลโก้ต้น-ท้ายเพลง</h3>
     <div class="tune">
-      <label>ข้ามต้นเพลง<select id="yHead"><option value="0">ไม่ข้าม</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
+      <label>GMM Karaoke ข้ามต้น (วินาที)<input id="gHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>RS Karaoke ข้ามต้น (วินาที)<input id="rHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>เพลงอื่น ข้ามต้น<select id="yHead"><option value="0">ไม่ข้าม</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
       <label>ตัดท้ายเพลง<select id="yTail"><option value="0">ไม่ตัด</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option><option value="20">20 วินาที</option></select></label>
     </div>
     <label class="chk"><input type="checkbox" id="skVcd"> ใช้กับวิดีโอ VCD ด้วย (ปกติใช้เฉพาะ YouTube)</label>
-    <div class="st">ใช้เท่ากันทุกเพลง เพลงที่ตั้ง ⏱ ไว้เองจะใช้เวลาของเพลงนั้น</div>
+    <div class="st">GMM / RS ใช้กับคลิปคาราโอเกะของค่ายเท่านั้น ใส่ 0 คือไม่ข้าม · เพลงที่ตั้ง ⏱ ไว้เองจะใช้เวลาของเพลงนั้น</div>
   </div>
   <div class="step">
     <h3>สไตล์ปุ่ม</h3>
@@ -1348,8 +1350,9 @@ const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\
 
 const S = { libs:new Map(), songs:[], byCode:new Map(), midi:new Map(), packs:[], sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
+const RS_HEAD = 0; // อินโทรของคลิป RS Karaoke (วินาที) ต้องตรงกับ RS_HEAD ใน Code.gs
 let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false, perGuest:0, mel:true, lySize:1, lyCol:0, lyOut:false,
-  dj:false, djSrc:'', yHead:0, yTail:0, skVcd:false, shout:true, theme:'', vox:0 };
+  dj:false, djSrc:'', yHead:0, gHead:18, rHead:RS_HEAD, yTail:0, skVcd:false, shout:true, theme:'', vox:0 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
@@ -2678,7 +2681,12 @@ function showDj() {
 }
 setInterval(maybeAutoStart, 5000);
 // ---------- ข้ามต้น-ท้ายคลิป (โลโก้ช่อง) ตามจำนวนวินาทีที่ตั้งไว้ ----------
-const headOf = (it, on) => (it && +it.start) || (on ? +cfg.yHead || 0 : 0);
+// คลิปคาราโอเกะของค่าย GMM / RS มีอินโทรยาวเท่ากัน ตั้งแยกได้ · MV ธรรมดาของค่ายไม่ข้าม
+const labelOf = (it) => {
+  const ch = it && it.src === 'yt' ? String(it.artist || '') : ''; if (!/karaoke|คาราโอเกะ/i.test(ch + ' ' + it?.title)) return '';
+  return /\bgmm|grammy|แกรมมี่/i.test(ch) ? 'gHead' : /\brs\b|\brs ?karaoke|rsiam|อาร์สยาม|อาร์เอส/i.test(ch) ? 'rHead' : '';
+};
+const headOf = (it, on) => (it && +it.start) || (on ? +cfg[labelOf(it) || 'yHead'] || 0 : 0);
 setInterval(() => {
   const cut = +cfg.yTail || 0; if (!cut || S.cutDone || S.busy || S.held || !S.playing) return;
   let t = 0, d = 0;
@@ -2774,9 +2782,9 @@ function pad(k) { ctxNow(); if (VIEW === 'ctl') gs('qCheer', { key: S.adminKey }
 function applyTheme() { document.body.dataset.th = cfg.theme || ''; for (const b of $('thPick').children) b.setAttribute('aria-pressed', b.dataset.v === (cfg.theme || '')); }
 $('thPick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cfg.theme = b.dataset.v; saveCfg(); applyTheme(); pushCfg(); });
 applyTheme();
-for (const [id, k, chk] of [['yHead', 'yHead'], ['yTail', 'yTail'], ['skVcd', 'skVcd', 1], ['optShout', 'shout', 1], ['djSrc', 'djSrc']]) {
+for (const [id, k, chk] of [['yHead', 'yHead'], ['gHead', 'gHead'], ['rHead', 'rHead'], ['yTail', 'yTail'], ['skVcd', 'skVcd', 1], ['optShout', 'shout', 1], ['djSrc', 'djSrc']]) {
   const el = $(id); if (chk) el.checked = !!cfg[k]; else el.value = String(cfg[k] ?? '');
-  el.addEventListener('change', () => { cfg[k] = chk ? el.checked : k === 'djSrc' ? el.value : +el.value; if (k === 'djSrc') S.djBag = null; saveCfg(); pushCfg(); });
+  el.addEventListener('change', () => { cfg[k] = chk ? el.checked : k === 'djSrc' ? el.value : Math.max(0, Math.min(60, Math.round(+el.value || 0))); if (el.type === 'number') el.value = cfg[k]; if (k === 'djSrc') S.djBag = null; saveCfg(); pushCfg(); });
 }
 $('optDj').checked = !!cfg.dj;
 $('optDj').addEventListener('change', () => setDj($('optDj').checked));
@@ -3784,7 +3792,7 @@ $('lockOff').addEventListener('click', async () => {
 $('unlockGo').addEventListener('click', () => { S.lastPin = $('unlockPin').value; }, true);
 $('btnSetup').addEventListener('click', () => { S.unlocked = false; showSec('play'); });
 // ---------- ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอ) ----------
-const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut', 'dj', 'djSrc', 'yHead', 'yTail', 'skVcd', 'shout', 'theme'];
+const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut', 'dj', 'djSrc', 'yHead', 'gHead', 'rHead', 'yTail', 'skVcd', 'shout', 'theme'];
 function cfgOf() { const o = {}; for (const k of ROOM_CFG) o[k] = cfg[k]; return o; }
 function pushCfg() { if (GAS && S.adminKey && VIEW !== 'tv') gs('qCfg', S.adminKey, cfgOf()).then(r => { S.cfgSent = JSON.stringify(r.cfg); }).catch(() => {}); }
 function pullCfg(c) {
@@ -3794,7 +3802,7 @@ function pullCfg(c) {
   saveCfg();
   $('optAnn').checked = cfg.ann !== false; $('optQuiet').checked = !!cfg.quiet; $('qFrom').value = cfg.qFrom; $('qTo').value = cfg.qTo;
   $('qVol').value = String(cfg.qVol); $('qNoAdd').checked = !!cfg.qNoAdd; $('optPer').value = String(cfg.perGuest || 0);
-  $('yHead').value = String(cfg.yHead || 0); $('yTail').value = String(cfg.yTail || 0); $('skVcd').checked = !!cfg.skVcd; $('optShout').checked = cfg.shout !== false;
+  $('yHead').value = String(cfg.yHead || 0); $('gHead').value = cfg.gHead; $('rHead').value = cfg.rHead; $('yTail').value = String(cfg.yTail || 0); $('skVcd').checked = !!cfg.skVcd; $('optShout').checked = cfg.shout !== false;
   if ((S.djKey ?? '') !== (cfg.djSrc || '')) { S.djBag = null; if (S.pls) fillPl(); }
   applyTheme(); showDj();
   applyLyr();

@@ -457,11 +457,13 @@ textarea{font-size:16px}
   <div class="step">
     <h3>ข้ามโลโก้ต้น-ท้ายเพลง</h3>
     <div class="tune">
-      <label>ข้ามต้นเพลง<select id="yHead"><option value="0">ไม่ข้าม</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
+      <label>GMM Karaoke ข้ามต้น (วินาที)<input id="gHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>RS Karaoke ข้ามต้น (วินาที)<input id="rHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>เพลงอื่น ข้ามต้น<select id="yHead"><option value="0">ไม่ข้าม</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
       <label>ตัดท้ายเพลง<select id="yTail"><option value="0">ไม่ตัด</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option><option value="20">20 วินาที</option></select></label>
     </div>
     <label class="chk"><input type="checkbox" id="skVcd"> ใช้กับวิดีโอ VCD ด้วย (ปกติใช้เฉพาะ YouTube)</label>
-    <div class="st">ใช้เท่ากันทุกเพลง เพลงที่ตั้ง ⏱ ไว้เองจะใช้เวลาของเพลงนั้น</div>
+    <div class="st">GMM / RS ใช้กับคลิปคาราโอเกะของค่ายเท่านั้น ใส่ 0 คือไม่ข้าม · เพลงที่ตั้ง ⏱ ไว้เองจะใช้เวลาของเพลงนั้น</div>
   </div>
   <div class="step">
     <h3>สไตล์ปุ่ม</h3>
