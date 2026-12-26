@@ -1383,13 +1383,14 @@ function qSetNow(key, item) {
 }
 /** ผู้ควบคุมสั่งจอหลัก: next | toggle | restart (เริ่มเพลงนี้ใหม่) | back10 / fwd10 | vocal (สลับเสียงร้องนำ) | voxup / voxdown (ระดับเสียงร้องที่เหลือ) | wheel (หมุนวงล้อสุ่มเพลง) | dj (เปิด/ปิด Auto-DJ) | full (เต็มจอ/ทีวี) | keyup / keydown / keyreset | volup / voldown */
 /** ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอของห้อง เช่น จอร้องเพลง + จอควบคุม) */
+const RS_HEAD = 0; // อินโทรของคลิป RS Karaoke (วินาที) ต้องตรงกับ RS_HEAD ใน source/app.html
 function cfgClean_(cfg) {
   const t = function (v, d) { return /^\d{1,2}:\d{2}$/.test(String(v)) ? String(v) : d; };
   const skip = function (v) { return Math.max(0, Math.min(60, Math.round(+v || 0))); };
   return { ann: cfg.ann !== false, quiet: !!cfg.quiet, qFrom: t(cfg.qFrom, '22:00'), qTo: t(cfg.qTo, '06:00'),
     qVol: Math.max(0.1, Math.min(1, +cfg.qVol || 0.5)), qNoAdd: !!cfg.qNoAdd, perGuest: Math.max(0, Math.min(20, Math.floor(+cfg.perGuest || 0))),
     lySize: Math.max(0.6, Math.min(2, +cfg.lySize || 1)), lyCol: Math.max(0, Math.min(5, Math.floor(+cfg.lyCol || 0))), lyOut: !!cfg.lyOut,
-    dj: !!cfg.dj, djSrc: /^(hit|pl:\w{1,20})$/.test(String(cfg.djSrc)) ? String(cfg.djSrc) : '', yHead: skip(cfg.yHead), yTail: skip(cfg.yTail), skVcd: !!cfg.skVcd,
+    dj: !!cfg.dj, djSrc: /^(hit|pl:\w{1,20})$/.test(String(cfg.djSrc)) ? String(cfg.djSrc) : '', yHead: skip(cfg.yHead), gHead: cfg.gHead === undefined ? 18 : skip(cfg.gHead), rHead: cfg.rHead === undefined ? RS_HEAD : skip(cfg.rHead), yTail: skip(cfg.yTail), skVcd: !!cfg.skVcd,
     shout: cfg.shout !== false, theme: ['velvet', 'pad', 'glass'].indexOf(cfg.theme) >= 0 ? cfg.theme : '' };
 }
 function qCfg(key, cfg) {
