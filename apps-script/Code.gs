@@ -1381,13 +1381,16 @@ function qSetNow(key, item) {
     return publicState_(saveQ_(st), 'admin');
   }, p.room);
 }
-/** ผู้ควบคุมสั่งจอหลัก: next | toggle | restart (เริ่มเพลงนี้ใหม่) | back10 / fwd10 | vocal (สลับเสียงร้องนำ) | full (เต็มจอ/ทีวี) | keyup / keydown / keyreset | volup / voldown */
+/** ผู้ควบคุมสั่งจอหลัก: next | toggle | restart (เริ่มเพลงนี้ใหม่) | back10 / fwd10 | vocal (สลับเสียงร้องนำ) | voxup / voxdown (ระดับเสียงร้องที่เหลือ) | wheel (หมุนวงล้อสุ่มเพลง) | dj (เปิด/ปิด Auto-DJ) | full (เต็มจอ/ทีวี) | keyup / keydown / keyreset | volup / voldown */
 /** ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอของห้อง เช่น จอร้องเพลง + จอควบคุม) */
 function cfgClean_(cfg) {
   const t = function (v, d) { return /^\d{1,2}:\d{2}$/.test(String(v)) ? String(v) : d; };
+  const skip = function (v) { return Math.max(0, Math.min(60, Math.round(+v || 0))); };
   return { ann: cfg.ann !== false, quiet: !!cfg.quiet, qFrom: t(cfg.qFrom, '22:00'), qTo: t(cfg.qTo, '06:00'),
     qVol: Math.max(0.1, Math.min(1, +cfg.qVol || 0.5)), qNoAdd: !!cfg.qNoAdd, perGuest: Math.max(0, Math.min(20, Math.floor(+cfg.perGuest || 0))),
-    lySize: Math.max(0.6, Math.min(2, +cfg.lySize || 1)), lyCol: Math.max(0, Math.min(5, Math.floor(+cfg.lyCol || 0))), lyOut: !!cfg.lyOut };
+    lySize: Math.max(0.6, Math.min(2, +cfg.lySize || 1)), lyCol: Math.max(0, Math.min(5, Math.floor(+cfg.lyCol || 0))), lyOut: !!cfg.lyOut,
+    dj: !!cfg.dj, djSrc: /^(hit|pl:\w{1,20})$/.test(String(cfg.djSrc)) ? String(cfg.djSrc) : '', yHead: skip(cfg.yHead), yTail: skip(cfg.yTail), skVcd: !!cfg.skVcd,
+    shout: cfg.shout !== false, theme: ['velvet', 'pad', 'glass'].indexOf(cfg.theme) >= 0 ? cfg.theme : '' };
 }
 function qCfg(key, cfg) {
   const p = requirePlayer_(key);
@@ -1424,9 +1427,14 @@ function checkRoomLock(key, pin) {
 function qCmd(cred, c) {
   const r = requireRoom_(cred), role = r.role;
   if (role !== 'admin') throw new Error('เฉพาะผู้ควบคุม');
-  if (['next', 'toggle', 'vocal', 'full', 'keyup', 'keydown', 'keyreset', 'restart', 'back10', 'fwd10', 'volup', 'voldown'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
+  if (['next', 'toggle', 'vocal', 'full', 'keyup', 'keydown', 'keyreset', 'restart', 'back10', 'fwd10', 'volup', 'voldown', 'voxup', 'voxdown', 'wheel', 'dj'].indexOf(c) < 0) throw new Error('คำสั่งไม่ถูกต้อง');
   return withLock_(function () {
     const st = loadQ_(r.room);
+    if (c === 'dj') { // เป็นค่าตั้งของห้อง ทุกจอเห็นตรงกัน
+      if (!st.cfg) throw new Error('เปิดจอหลักก่อน แล้วลองใหม่');
+      st.cfg.dj = !st.cfg.dj;
+      return publicState_(saveQ_(st), role);
+    }
     st.cmd = { id: Utilities.getUuid().slice(0, 8), c: c, t: Date.now() };
     // เก็บคำสั่งล่าสุดไว้ 10 รายการ กดรัว ๆ จะไม่หาย
     st.cmds = (st.cmds || []).filter(function (x) { return st.cmd.t - x.t < 30000; }).slice(-9).concat([st.cmd]);
@@ -1439,7 +1447,7 @@ function qStatus(key, status) {
   status = status || {};
   return withLock_(function () {
     const st = loadQ_(p.room);
-    st.status = { ch: String(status.ch || 'st').slice(0, 2), vocal: !!status.vocal, mel: status.mel === 'on' || status.mel === 'off' ? status.mel : '', midi: Math.max(0, Math.floor(+status.midi || 0)), paused: !!status.paused, full: !!status.full,
+    st.status = { ch: String(status.ch || 'st').slice(0, 2), vox: Math.max(0, Math.min(100, Math.round(+status.vox || 0))), vocal: !!status.vocal, mel: status.mel === 'on' || status.mel === 'off' ? status.mel : '', midi: Math.max(0, Math.floor(+status.midi || 0)), paused: !!status.paused, full: !!status.full,
       key: Math.max(-12, Math.min(12, Math.round(+status.key || 0))), keyOk: !!status.keyOk, quiet: !!status.quiet, noAdd: !!status.noAdd,
       perGuest: Math.max(0, Math.min(20, Math.floor(+status.perGuest || 0))) };
     return publicState_(saveQ_(st), 'admin');
@@ -1480,6 +1488,24 @@ function qCheer(cred, k, by) {
   }, r.room);
 }
 
+/** ข้อความแซวจากโทรศัพท์ ขึ้นกลางจอใหญ่ (เจ้าของปิดได้ในตั้งค่า) เครื่องละ 1 ข้อความต่อ 8 วินาที */
+function qShout(cred, text, by, dev) {
+  const r = requireRoom_(cred);
+  text = String(text || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim();
+  text = Array.from(text).slice(0, 60).join('');
+  if (!text) throw new Error('พิมพ์ข้อความก่อน');
+  const cache = CacheService.getScriptCache(), ck = 'SH_' + r.room + '_' + String(dev || by || '').slice(0, 40);
+  return withLock_(function () {
+    const st = loadQ_(r.room), now = Date.now();
+    if (r.role === 'guest' && st.cfg && st.cfg.shout === false) throw new Error('ห้องนี้ปิดรับข้อความขึ้นจอ');
+    if (cache.get(ck)) throw new Error('รอสักครู่แล้วค่อยส่งใหม่นะ');
+    cache.put(ck, '1', 8);
+    st.cheers = (st.cheers || []).filter(function (c) { return now - c.t < 20000; }).slice(-7);
+    st.cheers.push({ id: Utilities.getUuid().slice(0, 8), k: 'msg', m: text, by: String(by || '').slice(0, 20), t: now });
+    return publicState_(saveQ_(st), r.role);
+  }, r.room);
+}
+
 // ---------------- ชีตบันทึก "คาราโอเกะ_บันทึก" (สร้างให้อัตโนมัติใน Drive ของบัญชีที่ติดตั้ง) ----------------
 // แผ่น "ช่องเสียงร้อง": จำว่าแต่ละเพลงต้องปิดเสียงร้องช่องไหน (st = เปิด, L = ใช้ช่องซ้าย, R = ใช้ช่องขวา)
 // แผ่น "เพลงเสีย": รายการเพลงที่ถูกแจ้งว่าภาพแตก เสียงเสีย หรือเปิดไม่ได้ (แก้คอลัมน์ "สถานะ" เองได้)
@@ -1491,8 +1517,8 @@ const LOG_TABS = {
   stk: ['สติกเกอร์', ['รหัส', 'ข้อความ/อีโมจิ', 'เสียง', 'รูป (อย่าแก้)'], 'A:A']
 };
 // ---------------- สติกเกอร์ (เสียงเชียร์) ----------------
-const STICKERS = ['clap', 'party', 'laugh', 'love', 'fire', 'like', 'wow', 'cry', 'beer', 'mic', 'hundred', 'pray'];
-const STICKER_SOUNDS = ['clap', 'party', 'laugh', 'love', 'pop', 'whoosh', 'wow', 'sad', 'clink', 'drum', 'ding', 'none'];
+const STICKERS = ['clap', 'party', 'laugh', 'love', 'fire', 'like', 'wow', 'cry', 'beer', 'mic', 'hundred', 'pray', 'whistle'];
+const STICKER_SOUNDS = ['clap', 'party', 'laugh', 'love', 'pop', 'whoosh', 'wow', 'sad', 'clink', 'drum', 'ding', 'whistle', 'none'];
 /** สติกเกอร์ที่เจ้าของเพิ่มเอง (ทุกห้องใช้ร่วมกัน) */
 function stickerList(cred) {
   requireRoom_(cred);

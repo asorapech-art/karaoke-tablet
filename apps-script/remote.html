@@ -71,6 +71,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .cheerrow button small{font-size:13px;font-weight:600;white-space:nowrap}
 .cheerrow button:disabled{opacity:.4}
 .qnote{margin-top:8px;color:var(--cool);font-size:14px}
+.shf{margin-top:8px}.shf input{min-height:44px;background:#0005}.shf button{background:#0005}
 .star{background:transparent;color:var(--dim);font-size:20px;min-width:40px;padding:0}
 .star.on{color:var(--hot)}
 .stb{color:var(--cool);font-weight:600}
@@ -101,6 +102,17 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .now{margin:6px 16px;padding:8px 12px}.now .t{font-size:17px}.cheerrow{margin-top:6px}.cheerrow button{min-height:42px;font-size:20px}.now{position:relative}.now .t{padding-right:140px}.rep{position:absolute;top:8px;right:12px;margin:0;min-height:40px}
 .sticky{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:6px 16px}.sticky .kara{grid-column:1/-1}.ctl{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.ctl button{min-height:44px}
 .list{padding-bottom:80px}.pb{grid-template-columns:repeat(3,1fr)}.pb button{min-height:48px}.namedlg{align-items:flex-start;padding:12px}.namedlg .box{max-width:560px;padding:14px;margin:auto}.terms{max-height:44vh}}
+/* สไตล์ปุ่มตามที่ตั้งไว้ที่จอหลัก */
+body[data-th=velvet]{--b1:#7a2140;--b2:#4d1027;--bl:#a63a5c;--bd:#2a0614;--bi:#ffe9ef;--br:16px}
+body[data-th=pad]{--b1:#33363f;--b2:#1d1f26;--bl:#50545f;--bd:#08090c;--bi:#dfe6f2;--br:5px}
+body[data-th=glass]{--b1:#ffffff3d;--b2:#ffffff14;--bl:#ffffff70;--bd:#00000059;--bi:#fff;--br:22px}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.seg button,.ctl button,.pb button,.cheerrow button,.shf button,button.pri){background:linear-gradient(var(--b1),var(--b2));color:var(--bi);border:0;border-radius:var(--br);box-shadow:inset 0 1px 0 var(--bl),0 3px 0 var(--bd)}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.seg button,.ctl button,.pb button,.cheerrow button,.shf button,button.pri):active{transform:translateY(3px);box-shadow:inset 0 2px 4px #0008}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .cheerrow{padding-bottom:5px}
+body[data-th=velvet] button.pri{--b1:#ffdf7a;--b2:#d99a1e;--bl:#fff3c4;--bd:#7a4d05;--bi:#2a1400}
+body[data-th=pad] button.pri{--b1:#5ff0c0;--b2:#17a878;--bl:#c4ffe9;--bd:#06402c;--bi:#00251a}
+body[data-th=glass] button.pri{--b1:#ffd23fe6;--b2:#ff9a3dcc;--bl:#fff;--bd:#6b3a0099;--bi:#2a1400}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .seg button[aria-pressed=true]{color:#ffe28a;box-shadow:inset 0 2px 5px #0009}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -113,6 +125,7 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
   <div class="keyrow hide" id="keyRow"><span>คีย์</span><button id="kDn" aria-label="ลดคีย์">♭ ลด</button><b id="kVal">0</b><button id="kUp" aria-label="เพิ่มคีย์">♯ เพิ่ม</button></div>
   <div class="cheerrow" id="cheerRow"></div>
+  <form class="inl shf" id="shF"><input id="shIn" type="text" maxlength="60" placeholder="พิมพ์แซว ขึ้นกลางจอใหญ่" autocomplete="off" enterkeyhint="send"><button id="shGo">ส่ง</button></form>
   <div class="qnote hide" id="quietNote">🌙 เวลาเงียบ ลดความดังแล้ว</div>
   <button id="repBtn" class="rep hide">⚠ แจ้งเพลงนี้เสีย</button>
   <div id="repBox" class="hide"><div class="reps" id="repOpts"><button>ภาพแตก / กระตุก</button><button>เสียงแตก / ไม่มีเสียง</button><button>ปิดเสียงร้องไม่ได้</button><button>เปิดไม่ได้ / ค้าง</button><button>เนื้อร้องไม่ตรง</button><button>อื่น ๆ</button></div>
@@ -134,6 +147,8 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
   <div class="pg"><h3>เสียง</h3><div class="pb">
     <button data-c="vocal">🎤 ตัดเสียงร้อง / เมโลดี้</button><button data-c="keyup">♯ เพิ่มคีย์</button><button data-c="keydown">♭ ลดคีย์</button>
     <button data-c="keyreset">คีย์ 0</button><button data-c="volup">🔊 ดังขึ้น</button><button data-c="voldown">🔉 เบาลง</button></div></div>
+  <div class="pg hide" id="pVox"><h3>เสียงร้องที่เหลือ <span id="voxV">0%</span></h3><div class="pb"><button data-c="voxdown">− ลดเสียงร้อง</button><button data-c="voxup">+ เพิ่มเสียงร้อง</button></div></div>
+  <div class="pg"><h3>ปาร์ตี้</h3><div class="pb"><button data-c="wheel">🎡 หมุนวงล้อสุ่มเพลง</button><button data-c="dj" id="cDj">🎧 Auto-DJ</button></div></div>
   <div class="pg"><h3>จอ</h3><div class="pb"><button data-c="full">⛶ เต็มจอ / โหมดทีวี</button></div></div>
 </div>
 <div class="toast hide" id="toast"></div>
@@ -164,7 +179,7 @@ $('helpBtn').addEventListener('click', () => {
     R.catN ? '<b>หาเพลง</b> พิมพ์ชื่อเพลงหรือนักร้องที่แท็บ YouTube ไม่เจอก็วางลิงก์จาก YouTube ได้' : R.noSearch ? '<b>หาเพลง</b> เปิดแอป YouTube เลือกเพลงคาราโอเกะ กด แชร์ › คัดลอกลิงก์' : '<b>หาเพลง</b> พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องค้นหา',
     ...(R.noSearch && !R.catN ? ['<b>วางลิงก์</b> ที่แท็บ YouTube แล้วกด “เพิ่ม” วางลิงก์เพลย์ลิสต์ก็ได้'] : []),
     '<b>กด “จอง”</b> ชื่อคุณจะขึ้นในคิว ดูลำดับได้ที่แท็บ “คิว”',
-    '<b>ส่งเสียงเชียร์</b> แตะอีโมจิด้านบน จะไปขึ้นที่จอใหญ่',
+    '<b>ส่งเสียงเชียร์ / แซว</b> แตะอีโมจิด้านบน หรือพิมพ์ข้อความแล้วกดส่ง จะไปขึ้นที่จอใหญ่',
     ...(R.admin ? ['<b>คุมเพลง</b> ใช้ปุ่มด้านล่างหยุดหรือข้ามเพลง กด ☰ ดูปุ่มทั้งหมด'] : [])].map(x => `<li>${x}</li>`).join('');
   $('helpDlg').classList.remove('hide');
 });
@@ -222,7 +237,11 @@ function apply(st) {
     const noS = R.noLib && !R.hasMidi; $('tS').classList.toggle('hide', noS);
     setView(noS && R.view === 'songs' ? 'yt' : R.view);
   }
-  const s = st.status || {};
+  const s = st.status || {}, cf = st.cfg || {};
+  $('shF').classList.toggle('hide', !R.admin && cf.shout === false);
+  document.body.dataset.th = cf.theme || '';
+  $('cDj').textContent = '🎧 Auto-DJ: ' + (cf.dj ? 'เปิด' : 'ปิด');
+  $('pVox').classList.toggle('hide', !s.vocal || !!s.mel || s.ch === 'st'); $('voxV').textContent = (s.vox || 0) + '%';
   $('cVocal').disabled = !s.vocal;
   $('cVocal').textContent = s.mel ? '🎵 เมโลดี้: ' + (s.mel === 'on' ? 'เปิด' : 'ปิด') : !s.vocal ? '🎤 —' : s.ch === 'st' ? '🎤 ร้อง: เปิด' : s.ch === 'C' ? '🎤 ตัดกลาง' : '🎤 ร้อง: ปิด' + (s.ch === 'L' ? 'ซ้าย' : 'ขวา');
   $('cToggle').textContent = s.paused ? '▶ เล่น' : '⏸ หยุด';
@@ -398,11 +417,13 @@ async function catLoad() {
   R.catBusy = false;
   if (R.view === 'yt') render();
 }
+// ช่องค่ายเพลง (GMM / RS) ขึ้นก่อน ที่เหลือเรียงตามเดิม
+const isLabel = (x) => /\bgmm\b|grammy|แกรมมี่|\brs\b|\brs ?karaoke|rsiam|อาร์สยาม|อาร์เอส/i.test(x.artist || '');
+const labelFirst = (a) => a.filter(isLabel).concat(a.filter(x => !isLabel(x)));
 function catFind(q) {
   if (!R.cat) return [];
   const w = catNorm(q).split(/\s+/).filter(Boolean); if (!w.length) return R.cat.pick;
-  const out = []; for (const x of R.cat.list) { if (w.every(k => x.hay.includes(k))) out.push(x); if (out.length >= 100) break; }
-  return out;
+  return labelFirst(R.cat.list.filter(x => w.every(k => x.hay.includes(k)))).slice(0, 100);
 }
 function ytTip() { return 'วางลิงก์ YouTube ในช่องด้านบน<br><b>แนะนำ: วางลิงก์เพลย์ลิสต์</b> จองได้ทีละหลายเพลง<br>วิธีเอาลิงก์: เปิด <a href="https://www.youtube.com/" target="_blank" rel="noopener">แอป YouTube</a> › เลือกเพลง › แชร์ › คัดลอกลิงก์ แล้วกลับมาวาง<br>เพลงที่เคยร้องในห้องนี้ ดูได้ที่แท็บ “ฮิต”'; }
 async function ytFind() {
@@ -415,7 +436,7 @@ async function ytFind() {
     if (/[?&]list=[\w-]+/.test(q)) { // เพลย์ลิสต์ YouTube
       const r = await run('ytPlaylist', R.cred, q);
       R.yt = r.items; R.pl = { title: r.title || 'เพลย์ลิสต์ YouTube', n: r.items.length };
-    } else R.yt = ytIdOf(q) ? [await run('ytInfo', R.cred, q)] : await run('ytSearch', R.cred, q, $('kara').checked);
+    } else R.yt = ytIdOf(q) ? [await run('ytInfo', R.cred, q)] : labelFirst(await run('ytSearch', R.cred, q, $('kara').checked));
     render();
   } catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
@@ -469,7 +490,7 @@ $('list').addEventListener('click', async (e) => {
   finally { b.disabled = false; }
 });
 // สติกเกอร์: ในตัว + ที่เจ้าของเพิ่มเอง
-const BUILTIN = [['clap', '👏'], ['party', '🎉'], ['laugh', '😂'], ['love', '❤️'], ['fire', '🔥'], ['like', '👍'], ['wow', '😮'], ['cry', '😭'], ['beer', '🍻'], ['mic', '🎤'], ['hundred', '💯'], ['pray', '🙏']];
+const BUILTIN = [['clap', '👏'], ['party', '🎉'], ['laugh', '😂'], ['whistle', '😙'], ['love', '❤️'], ['fire', '🔥'], ['like', '👍'], ['wow', '😮'], ['cry', '😭'], ['beer', '🍻'], ['mic', '🎤'], ['hundred', '💯'], ['pray', '🙏']];
 function renderCheers(custom) {
   $('cheerRow').innerHTML = BUILTIN.map(([k, e]) => `<button data-ck="${k}">${e}</button>`).join('')
     + (custom || []).map(x => `<button data-ck="c:${esc(x.id)}" aria-label="${esc(x.label)}">${x.img ? `<img src="${esc(x.img)}" alt="">` : `<small>${esc(x.label)}</small>`}</button>`).join('');
@@ -483,6 +504,13 @@ $('cheerRow').addEventListener('click', async (e) => {
   setTimeout(() => all.forEach(x => x.disabled = false), 2000);
   try { apply(await run('qCheer', R.cred, b.dataset.ck, myName())); toast((b.textContent.trim() || 'สติกเกอร์') + ' ส่งไปที่จอแล้ว', 1200); } catch (err) { toast(err.message || String(err), 3000); }
 });
+// แซวขึ้นกลางจอ
+$('shF').addEventListener('submit', async (e) => {
+  e.preventDefault(); const t = $('shIn').value.trim(); if (!t) return;
+  $('shGo').disabled = true;
+  try { apply(await run('qShout', R.cred, t, myName(), DEV)); $('shIn').value = ''; $('shIn').blur(); toast('ส่งขึ้นจอแล้ว', 1500); } catch (err) { toast(err.message || String(err), 3000); }
+  setTimeout(() => { $('shGo').disabled = false; }, 1000);
+});
 async function cmd(c, label) {
   try { apply(await run('qCmd', R.cred, c)); toast(label); } catch (e) { toast(e.message || String(e), 4000); }
 }
@@ -493,7 +521,7 @@ $('cFull').addEventListener('click', () => cmd('full', 'สั่งเปิด
 $('cRestart').addEventListener('click', () => cmd('restart', '⟲ สั่งเริ่มเพลงนี้ใหม่แล้ว'));
 $('cPanel').addEventListener('click', () => $('panel').classList.toggle('hide'));
 $('pClose').addEventListener('click', () => $('panel').classList.add('hide'));
-const PLABEL = { toggle: 'สั่งเล่น/หยุดแล้ว', next: 'สั่งข้ามเพลงแล้ว', restart: '⟲ เริ่มเพลงนี้ใหม่แล้ว', back10: '⏪ ถอย 10 วินาที', fwd10: '⏩ ไป 10 วินาที', vocal: 'สลับเสียงร้อง / เมโลดี้แล้ว', keyup: '♯ เพิ่มคีย์', keydown: '♭ ลดคีย์', keyreset: 'กลับคีย์ 0', volup: '🔊 ดังขึ้น', voldown: '🔉 เบาลง', full: 'สั่งเปิด/ปิดเต็มจอแล้ว' };
+const PLABEL = { toggle: 'สั่งเล่น/หยุดแล้ว', next: 'สั่งข้ามเพลงแล้ว', restart: '⟲ เริ่มเพลงนี้ใหม่แล้ว', back10: '⏪ ถอย 10 วินาที', fwd10: '⏩ ไป 10 วินาที', vocal: 'สลับเสียงร้อง / เมโลดี้แล้ว', keyup: '♯ เพิ่มคีย์', keydown: '♭ ลดคีย์', keyreset: 'กลับคีย์ 0', volup: '🔊 ดังขึ้น', voldown: '🔉 เบาลง', full: 'สั่งเปิด/ปิดเต็มจอแล้ว', voxup: 'เพิ่มเสียงร้อง', voxdown: 'ลดเสียงร้อง', wheel: '🎡 วงล้อกำลังหมุนที่จอใหญ่ ได้เพลงแล้วเข้าคิวให้เอง', dj: 'สั่ง Auto-DJ แล้ว' };
 $('panel').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (b) cmd(b.dataset.c, PLABEL[b.dataset.c]); });
 $('kUp').addEventListener('click', () => cmd('keyup', 'สั่งเพิ่มคีย์ครึ่งเสียง'));
 $('kDn').addEventListener('click', () => cmd('keydown', 'สั่งลดคีย์ครึ่งเสียง'));
