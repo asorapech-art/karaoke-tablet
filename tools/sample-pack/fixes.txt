@@ -1,0 +1,60 @@
+# แก้คำที่ต้นฉบับพิมพ์ผิดหรือขีดกลางหาย: รหัสไฟล์|เดิม|ใหม่
+4004|onehorse|one-horse
+3926|Sleepin|Sleep in
+4080|ev''ry|ev'ry
+4188|apparrel.|apparel.
+4133|th'an gelic|th'angelic
+4125|Sweety|Sweetly
+4125|Joyous|joyous
+4125|Gloria.|Gloria
+4245|EIEIO.|E-I-E-I-O.
+4245|quackquack|quack-quack
+4245|quack quack.|quack-quack.
+4245|Ol|Old
+3871|Dormez vous?|Dormez-vous?
+3795|knickknack|knick-knack
+3842|weas el.|weasel.
+4046|Rockabye|Rock-a-bye
+4046|wil|will
+4230|distub|disturb
+4230|stockdove,|stock-dove,
+3924|fortyniner,|forty-niner,
+3924|daughtter|daughter
+3785|awalkin'|a-walkin'
+3785|ajinglin'|a-jinglin'
+4122|fiddlyio,|fiddly-i-o,
+4122|fiddlyio.|fiddly-i-o.
+3812|thief. --|thief.
+4149|agoing|a-going
+3691|manya|many a
+3691|fly|flown
+4306|onespotted|one-spotted
+3679|Doodah!|Doo-dah!
+3679|doodah|doo-dah
+3733|browday;|brow today;
+4357|Lis ten|Listen
+3988|FareTheeWell,|Fare thee well,
+3988|Faretheewell,|Fare thee well,
+3988|faretheewell,|fare thee well,
+3988|faretheewell!|fare thee well!
+3988|farethee well!|fare thee well!
+4167|ika|i ka
+3786|nin|nun
+4105|Placidae|Placida e
+4105|prosperoil|prospero il
+4105|Veniteall'agile|Venite all'agile
+4105|mi a;|mia;
+4138|Entendezvous|Entendez-vous
+4138|abreu ve|abreuve
+4283|river, side,|riverside,
+4283|studdy|study
+3711|Deepriv er,|Deep river,
+4296|atumblin'|a-tumblin'
+4114|fuited|fruited
+3746|"Ringarosie,"|"Ring-a-rosie,"
+3746|O' Rourke,|O'Rourke,
+4077|exploaded,|exploded,
+4077|stawberry|strawberry
+4111|I'll|I'd
+3894|FortySecond|Forty-Second
+3921|awaltzing|a-waltzing
