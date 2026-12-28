@@ -28,7 +28,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.terms !== undefined) return termsPage_();
   if (p.shop !== undefined) return shopPage_(p.shop);
-  const page = p.admin !== undefined ? 'admin' : (p.room || p.ctl) ? 'remote' : 'index';
+  const page = p.admin !== undefined ? 'admin' : (p.room || p.ctl || p.pair) ? 'remote' : 'index';
   return HtmlService.createTemplateFromFile(page).evaluate()
     .setTitle(page === 'admin' ? 'คาราโอเกะ · หน้าแอดมิน' : p.room ? 'จองเพลงคาราโอเกะ' : 'คาราOK')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
@@ -162,7 +162,7 @@ function purgeExpired_(now) { // now = ลบทันทีไม่รอช�
     dead.forEach(function (id) {
       if (!g[id] || !gone(g[id]) || hold[id]) return;
       delete g[id];
-      try { PROPS.deleteProperty('KQ_' + id); CacheService.getScriptCache().remove('KQ_' + id); delProp_(lockKey_(id)); } catch (e) { }
+      try { PROPS.deleteProperty('KQ_' + id); CacheService.getScriptCache().remove('KQ_' + id); delProp_(lockKey_(id)); delProp_('TV_' + id); } catch (e) { }
     });
     saveFriends_(g);
     // ลบเพลย์ลิสต์ของห้องที่หมดอายุ
@@ -252,6 +252,9 @@ function demoOpen(key, v) {
 function player_(key) {
   if (!key) return null;
   if (key === adminKey_()) return { room: 'main', owner: true, lib: true, midi: true, own: true, mlib: true, name: '' };
+  const tv = tvRoom_(key); if (tv) { // ทีวีที่ต่อด้วยรหัส: เล่นคิวของห้องได้ แต่ไม่ได้สิทธิ์เจ้าของ (หน้าแอดมิน / ID ไฟล์ใน Drive)
+    const q = player_(tv === 'main' ? adminKey_() : friends_()[tv].key); if (q) { q.tv = true; q.owner = false; } return q;
+  }
   const dm = demoRoom_(key); if (dm) return { room: dm, demo: true, owner: false, name: 'ทดลองใช้', paid: true, lib: false, midi: demoMidi_(), own: false, mlib: false, exp: 0, tr: 0 };
   const f = friends_();
   for (const id in f) if (f[id].key === key && alive_(f[id])) return { room: id, owner: false, name: f[id].name, paid: !!f[id].exp, lib: libOf_(f[id]), midi: midiOf_(f[id]) || mlibOf_(f[id]), own: midiOf_(f[id]), mlib: mlibOf_(f[id]), exp: f[id].exp || 0, tr: f[id].tr || 0 };
@@ -374,7 +377,7 @@ function friendDel(key, id) {
   requireAdmin_(key);
   return withLock_(function () {
     const f = friends_(); delete f[id]; saveFriends_(f);
-    try { PROPS.deleteProperty('KQ_' + id); CacheService.getScriptCache().remove('KQ_' + id); delProp_(lockKey_(id)); } catch (e) { }
+    try { PROPS.deleteProperty('KQ_' + id); CacheService.getScriptCache().remove('KQ_' + id); delProp_(lockKey_(id)); delProp_('TV_' + id); } catch (e) { }
     return friendList_();
   });
 }
@@ -456,12 +459,18 @@ function shopContact(key, v) {
     if (pp !== undefined) setProp_('SHOP_PP', pp);
     if (mail !== undefined) setProp_('SHOP_MAIL', mail);
     if (v.ppName !== undefined) setProp_('SHOP_PPNAME', String(v.ppName).trim().slice(0, 80));
+    if (v.tv !== undefined) {
+      const tv = String(v.tv).trim().slice(0, 200);
+      if (tv && !/^https:\/\/[^\s"'<>]+$/.test(tv)) throw new Error('ลิงก์สั้นต้องขึ้นต้นด้วย https://');
+      if (/[?&](key|ctl)=/.test(tv)) throw new Error('ลิงก์นี้มีรหัสห้อง ใช้ลิงก์ที่ลงท้ายด้วย ?tv เท่านั้น');
+      setProp_('SHOP_TV', tv);
+    }
     if (v.contact !== undefined) setProp_('SHOP_CONTACT', String(v.contact).trim().slice(0, 120));
     if (url !== undefined) setProp_('SHOP_URL', url);
     if (v.packs !== undefined) setProp_('SHOP_PACKS', String(v.packs).split('\n').map(function (s) { return s.trim().slice(0, 80); }).filter(String).slice(0, 8).join('\n'));
   }
   const exec = appUrl_();
-  return { contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', packs: getProp_('SHOP_PACKS') || '', pp: getProp_('SHOP_PP') || '', ppName: getProp_('SHOP_PPNAME') || '', mail: getProp_('SHOP_MAIL') || '', bad: packs_().filter(function (p) { return !p.ok; }).map(function (p) { return p.name; }), link: exec + '?terms', shop: exec + '?shop' };
+  return { contact: getProp_('SHOP_CONTACT') || '', url: getProp_('SHOP_URL') || '', packs: getProp_('SHOP_PACKS') || '', pp: getProp_('SHOP_PP') || '', ppName: getProp_('SHOP_PPNAME') || '', mail: getProp_('SHOP_MAIL') || '', bad: packs_().filter(function (p) { return !p.ok; }).map(function (p) { return p.name; }), link: exec + '?terms', shop: exec + '?shop', tv: getProp_('SHOP_TV') || '', tvLink: exec + '?tv' };
 }
 
 // ---------------- หน้าขาย (ขึ้นหลังหมดเวลาทดลอง และเปิดตรง ๆ ได้ที่ …/exec?shop) ----------------
@@ -488,7 +497,7 @@ function shopInfo() {
 /** slip = รหัสแนบสลิป (จาก QR บนจอที่แจ้งโอนไว้แล้ว) เปิดเป็นหน้าแนบสลิปอย่างเดียว */
 function shopPage_(slip) {
   const sk = /^[0-9a-f]{32}$/.test(slip || '') ? slip : '';
-  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><base target="_blank"><style>:root{color-scheme:dark}body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}main{max-width:440px;margin:0 auto;padding:28px 18px 48px}</style></head><body><main id="shop"></main>' + include('shop') + '<script>KKShop.open(document.getElementById("shop"),{slip:"' + sk + '"});</script></body></html>')
+  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="th"><head><base target="_blank"><style>:root{color-scheme:dark}body{margin:0;background:#0c0b1d;color:#eceaff;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}main{max-width:440px;margin:0 auto;padding:28px 18px 48px}</style></head><body><div style="max-width:440px;margin:0 auto;padding:10px 18px 0;text-align:right"><button id="langBtn" data-noi style="font:inherit;font-size:14px;min-height:44px;padding:0 12px;color:#9a97c4;background:none;border:0;cursor:pointer">EN</button></div><main id="shop" style="padding-top:0"></main>' + include('i18n') + include('shop') + '<script>langBtn.onclick=function(){KKLang.set(KKLang.on()?"":"en");try{localStorage.setItem("kk.lang",KKLang.on()?"en":"th")}catch(e){}};try{KKLang.set(localStorage.getItem("kk.lang"))}catch(e){}KKShop.open(document.getElementById("shop"),{slip:"' + sk + '"});</script></body></html>')
     .setTitle('คาราOK').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 /** ข้อความใน QR พร้อมเพย์ (มาตรฐาน EMVCo) id = เบอร์มือถือ 10 หลัก / เลขผู้เสียภาษี 13 หลัก / e-Wallet 15 หลัก */
@@ -878,7 +887,102 @@ function getDriveToken(key) {
 function getUrls(key) {
   const p = requirePlayer_(key);
   const exec = appUrl_();
-  return { exec: exec, guest: exec + '?room=' + roomPinOf_(p.room), ctl: exec + '?ctl=' + key };
+  return { exec: exec, guest: exec + '?room=' + roomPinOf_(p.room), ctl: exec + '?ctl=' + key, tv: getProp_('SHOP_TV') || exec + '?tv', tvs: Object.keys(tvToks_(p.room)).length };
+}
+
+// ---------------- เปิดจอทีวีด้วยรหัส (…/exec?tv) ----------------
+// ทีวีเปิดหน้า ?tv → ได้เลข 6 หลัก → ผู้ควบคุมพิมพ์เลขหรือสแกน QR บนทีวี → ทีวีได้รหัสของตัวเอง "V:ห้อง:สุ่ม" (ไม่ใช่รหัสห้องจริง ยกเลิกได้)
+const TV_WAIT = 600, TV_MAX = 5; // อายุเลข 6 หลัก (วินาที), จำนวนทีวีต่อห้อง (เกินแล้วตัดเครื่องเก่าสุด)
+function tvToks_(room) { try { return JSON.parse(getProp_('TV_' + room) || '{}'); } catch (e) { return {}; } }
+/** รหัสของทีวี → ชื่อห้อง หรือ '' */
+function tvRoom_(key) {
+  const m = /^V:(\w{1,20}):([0-9a-f]{32})$/.exec(key || ''); if (!m) return '';
+  return (m[1] === 'main' || friends_()[m[1]]) && tvToks_(m[1])[m[2]] ? m[1] : '';
+}
+/** ทีวีขอเลขใหม่ */
+function tvNew() {
+  const cache = CacheService.getScriptCache(), nk = 'TVN_' + Math.floor(Date.now() / 600000), n = +(cache.get(nk) || 0);
+  if (n >= 300) throw new Error('มีทีวีขอรหัสพร้อมกันมาก รอสักครู่แล้วลองใหม่');
+  cache.put(nk, String(n + 1), 700);
+  let code; do { code = String(Math.floor(100000 + Math.random() * 900000)); } while (cache.get('TVC_' + code));
+  const id = Utilities.getUuid().replace(/-/g, '');
+  cache.put('TVC_' + code, id, TV_WAIT); cache.put('TVS_' + id, '-', TV_WAIT);
+  return { id: id, code: code, pair: appUrl_() + '?pair=' + code };
+}
+/** ทีวีถามว่ามีคนยืนยันเลขหรือยัง */
+function tvWait(id) {
+  const cache = CacheService.getScriptCache(), v = /^[0-9a-f]{32}$/.test(id || '') ? cache.get('TVS_' + id) : null;
+  if (!v) return { st: 'gone' };
+  return v === '-' ? { st: 'wait' } : { st: 'ok', key: v };
+}
+/** ผู้ควบคุมหรือจอหลักยืนยันเลขที่เห็นบนทีวี */
+function tvPair(key, code) {
+  const p = requirePlayer_(key);
+  if (p.demo) throw new Error('ลิงก์ทดลองใช้ส่วนนี้ไม่ได้');
+  if (p.tv) throw new Error('ต่อทีวีได้จากจอหลักหรือมือถือผู้ควบคุมเท่านั้น');
+  const cache = CacheService.getScriptCache(), bk = 'TVBAD_' + p.room, bad = +(cache.get(bk) || 0);
+  if (bad >= 10) throw new Error('ใส่รหัสผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่');
+  code = String(code || '').replace(/\D/g, '');
+  return withLock_(function () {
+    const id = code.length === 6 ? cache.get('TVC_' + code) : null;
+    if (!id) { cache.put(bk, String(bad + 1), 900); throw new Error('ไม่พบเลขนี้ ดูเลขบนทีวีอีกครั้ง (เลขเปลี่ยนทุก 10 นาที)'); }
+    const t = tvToks_(p.room), tok = Utilities.getUuid().replace(/-/g, '');
+    t[tok] = Date.now();
+    Object.keys(t).sort(function (a, b) { return t[b] - t[a]; }).slice(TV_MAX).forEach(function (k) { delete t[k]; });
+    setProp_('TV_' + p.room, JSON.stringify(t));
+    cache.put('TVS_' + id, 'V:' + p.room + ':' + tok, 120); cache.remove('TVC_' + code); cache.remove(bk);
+    const st = loadQ_(p.room); // บอกจอหลักให้หยุดเพลงแล้วเปลี่ยนเป็นจอควบคุม เพลงจะได้ไม่เล่นซ้อนกัน
+    st.cmd = { id: Utilities.getUuid().slice(0, 8), c: 'tv', t: Date.now() };
+    st.cmds = (st.cmds || []).filter(function (x) { return st.cmd.t - x.t < 30000; }).slice(-9).concat([st.cmd]);
+    return { n: Object.keys(t).length, state: publicState_(saveQ_(st), 'admin') };
+  }, p.room);
+}
+/** ยกเลิกทีวีทุกเครื่องของห้อง */
+function tvOff(key) {
+  const p = requirePlayer_(key); if (p.demo || p.tv) throw new Error('ลิงก์ทดลองใช้ส่วนนี้ไม่ได้');
+  delProp_('TV_' + p.room); return true;
+}
+
+// ---------------- ความเห็น / ขอเพลง ----------------
+const FB_KIND = ['แจ้งปัญหา', 'ขอเพลง', 'ข้อเสนอแนะ'], FB_DAY = 100, FB_MAIL = 20; // รับต่อวัน, ส่งอีเมลต่อวัน (โควตาอีเมลใช้ร่วมกับแจ้งโอน)
+/** ข้อความจากคนอื่นลงชีต: กันไม่ให้กลายเป็นสูตร */
+function cell_(s) { return /^[=+\-@]/.test(s) ? "'" + s : s; }
+/** v = { k: เรื่อง, t: ข้อความ, c: ติดต่อกลับ, by: ชื่อ, dev: รหัสเครื่อง } */
+function fbSend(cred, v) {
+  const r = requireRoom_(cred), one = function (s, n) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, n); }; v = v || {};
+  const t = String(v.t || '').replace(/[\u0000-\u0009\u000b-\u001f]+/g, ' ').trim().slice(0, 500), k = FB_KIND.indexOf(v.k) >= 0 ? v.k : FB_KIND[2];
+  if (t.length < 3) throw new Error('พิมพ์ข้อความก่อน');
+  const cache = CacheService.getScriptCache(), ck = 'FB_' + r.room + '_' + one(v.dev, 40), dk = 'FBD_' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyyMMdd');
+  const x = [new Date(), k, t, one(v.c, 80), one(v.by, 30), r.demo ? 'ลิงก์ทดลอง' : r.room === 'main' ? 'ห้องเจ้าของ' : (friends_()[r.room] || {}).name || r.room, r.role === 'admin' ? 'เจ้าของห้อง / ผู้ควบคุม' : 'แขก', 'ใหม่', Utilities.getUuid().slice(0, 8)];
+  const n = withLock_(function () {
+    if (cache.get(ck)) throw new Error('รอสักครู่แล้วค่อยส่งใหม่นะ');
+    const n = +(cache.get(dk) || 0); if (n >= FB_DAY) throw new Error('วันนี้มีคนส่งความเห็นเต็มแล้ว ลองใหม่พรุ่งนี้');
+    logTab_('fb').appendRow(x.map(function (c) { return typeof c === 'string' ? cell_(c) : c; }));
+    cache.put(ck, '1', 30); cache.put(dk, String(n + 1), 21600);
+    return n;
+  });
+  if (n < FB_MAIL) try {
+    mailSend_('คาราOK: ' + k + ' จาก ' + x[5], k + '\n' + t + '\n\nชื่อ: ' + (x[4] || '-') + '\nติดต่อกลับ: ' + (x[3] || '-') + '\nห้อง: ' + x[5] + ' (' + x[6] + ')\n\nดูทั้งหมดในหน้าแอดมิน\n' + appUrl_() + '?admin');
+  } catch (e) { console.warn('ส่งอีเมลความเห็นไม่ได้: ' + e.message); } // เก็บลงชีตแล้ว
+  return true;
+}
+/** แอดมิน: ความเห็นล่าสุด 50 รายการ */
+function fbList(key) {
+  requireAdmin_(key);
+  if (!getProp_('LOG_SHEET')) return [];
+  const raw = function (s) { return String(s).replace(/^'(?=[=+\-@])/, ''); }; // เอาเครื่องหมายกันสูตรของ cell_ ออก
+  const sh = logTab_('fb'), last = sh.getLastRow(), from = Math.max(2, last - 49); if (last < 2) return [];
+  return sh.getRange(from, 1, last - from + 1, 9).getValues().map(function (v) {
+    return { t: +new Date(v[0]) || 0, k: String(v[1]), m: raw(v[2]), c: raw(v[3]), by: raw(v[4]), rn: String(v[5]), who: String(v[6]), done: v[7] !== 'ใหม่', id: String(v[8]) };
+  }).reverse();
+}
+function fbDone(key, id) {
+  requireAdmin_(key);
+  withLock_(function () {
+    const sh = logTab_('fb'), v = sh.getDataRange().getValues();
+    for (let i = v.length - 1; i >= 1; i--) if (String(v[i][8]) === String(id)) { sh.getRange(i + 1, 8).setValue('อ่านแล้ว'); break; }
+  });
+  return fbList(key);
 }
 
 // ---------------- YouTube ----------------
@@ -1391,7 +1495,7 @@ function cfgClean_(cfg) {
     qVol: Math.max(0.1, Math.min(1, +cfg.qVol || 0.5)), qNoAdd: !!cfg.qNoAdd, perGuest: Math.max(0, Math.min(20, Math.floor(+cfg.perGuest || 0))),
     lySize: Math.max(0.6, Math.min(2, +cfg.lySize || 1)), lyCol: Math.max(0, Math.min(5, Math.floor(+cfg.lyCol || 0))), lyOut: !!cfg.lyOut,
     dj: !!cfg.dj, djSrc: /^(hit|pl:\w{1,20})$/.test(String(cfg.djSrc)) ? String(cfg.djSrc) : '', yHead: skip(cfg.yHead), gHead: cfg.gHead === undefined ? 18 : skip(cfg.gHead), rHead: cfg.rHead === undefined ? RS_HEAD : skip(cfg.rHead), yTail: skip(cfg.yTail), skVcd: !!cfg.skVcd,
-    shout: cfg.shout !== false, theme: ['velvet', 'pad', 'glass'].indexOf(cfg.theme) >= 0 ? cfg.theme : '' };
+    shout: cfg.shout !== false, clap: cfg.clap !== false, lang: cfg.lang === 'en' ? 'en' : '', theme: ['velvet', 'pad', 'glass'].indexOf(cfg.theme) >= 0 ? cfg.theme : '' };
 }
 function qCfg(key, cfg) {
   const p = requirePlayer_(key);
@@ -1405,7 +1509,7 @@ function qCfg(key, cfg) {
 function lockKey_(room) { return 'LOCK_' + room; }
 function setRoomLock(key, pin, oldPin) {
   const p = requirePlayer_(key);
-  if (p.demo) throw new Error('ลิงก์ทดลองใช้ส่วนนี้ไม่ได้');
+  if (p.demo || p.tv) throw new Error('ลิงก์ทดลองใช้ส่วนนี้ไม่ได้');
   const cur = getProp_(lockKey_(p.room));
   if (cur && !lockOk_(cur, oldPin)) throw new Error('รหัสเดิมไม่ถูกต้อง');
   pin = String(pin || '');
@@ -1456,7 +1560,7 @@ function qStatus(key, status) {
 }
 function newPin(key) {
   const p = requirePlayer_(key);
-  if (p.demo) throw new Error('ลิงก์ทดลองใช้ส่วนนี้ไม่ได้');
+  if (p.demo || p.tv) throw new Error('ลิงก์ทดลองใช้ส่วนนี้ไม่ได้');
   if (p.owner) { delProp_('ROOM_PIN'); roomPin_(); }
   else withLock_(function () { const f = friends_(); f[p.room].pin = newFriendPin_(); saveFriends_(f); });
   return publicState_(loadQ_(p.room), 'admin');
@@ -1515,7 +1619,8 @@ const LOG_TABS = {
   bad: ['เพลงเสีย', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'อาการ', 'รายละเอียด', 'ผู้แจ้ง', 'สถานะ'], 'B:B'],
   hist: ['ประวัติการร้อง', ['เวลา', 'รหัสเพลง', 'ชื่อเพลง', 'ศิลปิน', 'ผู้จอง', 'แหล่ง', 'YouTube', 'ห้อง'], 'B:B'],
   pl: ['เพลย์ลิสต์', ['รหัสลิสต์', 'ชื่อ', 'ห้อง', 'จำนวนเพลง', 'แก้ล่าสุด', 'ข้อมูล (อย่าแก้)'], 'A:A'],
-  stk: ['สติกเกอร์', ['รหัส', 'ข้อความ/อีโมจิ', 'เสียง', 'รูป (อย่าแก้)'], 'A:A']
+  stk: ['สติกเกอร์', ['รหัส', 'ข้อความ/อีโมจิ', 'เสียง', 'รูป (อย่าแก้)'], 'A:A'],
+  fb: ['ความเห็น', ['เวลา', 'เรื่อง', 'ข้อความ', 'ติดต่อกลับ', 'ชื่อ', 'ห้อง', 'ส่งจาก', 'สถานะ', 'รหัส (อย่าแก้)'], 'C:F']
 };
 // ---------------- สติกเกอร์ (เสียงเชียร์) ----------------
 const STICKERS = ['clap', 'party', 'laugh', 'love', 'fire', 'like', 'wow', 'cry', 'beer', 'mic', 'hundred', 'pray', 'whistle'];

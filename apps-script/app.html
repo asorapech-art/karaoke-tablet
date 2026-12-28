@@ -3,6 +3,8 @@
 const K = globalThis.KaraokeCore;
 const LIB = 'https://cdn.jsdelivr.net/npm/spessasynth_lib@4.4.13/dist/';
 const JSMPEG = 'https://cdn.jsdelivr.net/npm/@cycjimmy/jsmpeg-player@7.0.0/dist/jsmpeg-player.esm.js';
+window.KK_OK = 1;
+const L10N = window.KKLang || { set() {}, t: (x) => x, src: (el) => el.textContent, on: () => '' };
 const GAS = typeof google !== 'undefined' && google.script && google.script.run;
 let VIEW = ''; // '' = จอเดียว | 'tv' = จอร้องเพลง | 'ctl' = จอควบคุม
 const $ = (id) => document.getElementById(id);
@@ -16,10 +18,11 @@ const S = { libs:new Map(), songs:[], byCode:new Map(), midi:new Map(), packs:[]
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
 const RS_HEAD = 0; // อินโทรของคลิป RS Karaoke (วินาที) ต้องตรงกับ RS_HEAD ใน Code.gs
 let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false, perGuest:0, mel:true, lySize:1, lyCol:0, lyOut:false,
-  dj:false, djSrc:'', yHead:0, gHead:18, rHead:RS_HEAD, yTail:0, skVcd:false, shout:true, theme:'', vox:0 };
+  dj:false, djSrc:'', yHead:0, gHead:18, rHead:RS_HEAD, yTail:0, skVcd:false, shout:true, clap:true, lang:'', theme:'', vox:0 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
+L10N.set(cfg.lang);
 
 function toast(msg, ms = 3000) { const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hide'), ms); }
 
@@ -434,7 +437,7 @@ async function ensureAudio() {
   await S.synth.isReady;
   S.seq = new S.Lib.Sequencer(S.synth, { skipToFirstNoteOn: false });
   S.seq.loopCount = 0;
-  S.seq.eventHandler.addEvent('songEnded', 'kk', () => { if (S.playing && !S.vcd && !S.frame) next(); });
+  S.seq.eventHandler.addEvent('songEnded', 'kk', () => { if (S.playing && !S.vcd && !S.frame) songDone(); });
   await S.ctx.resume();
 }
 async function loadFont() {
@@ -520,6 +523,7 @@ function runCmd(c) {
   else if (c === 'volup' || c === 'voldown') volBy(c === 'volup' ? 0.1 : -0.1);
   else if (c === 'voxup' || c === 'voxdown') voxBy(c === 'voxup' ? 0.1 : -0.1);
   else if (c === 'wheel') { if (!S.held) openWheel(true); }
+  else if (c === 'tv') tvTook();
 }
 // ---------- ⟲ เริ่มเพลงที่กำลังร้องใหม่ / เลื่อน / ความดัง ----------
 function restartSong() {
@@ -764,9 +768,11 @@ function showEnd() {
   hideNag(); if (isTheater()) setTheater(false);
   endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide'); $('dlgPrem').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
-  $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
+  $('endP').textContent = VIEW === 'tv' ? 'ต่ออายุได้ที่จอหลักหรือจอควบคุม ต่อแล้วจอนี้กลับมาใช้ได้เอง' : 'กำลังพาไปหน้าสั่งซื้อ'; $('endShop').classList.toggle('hide', VIEW === 'tv');
+  const paired = VIEW === 'tv' && /^V:/.test(S.adminKey); $('endTv').classList.toggle('hide', !paired); if (paired) { $('endT').textContent = 'ทีวีนี้หลุดจากห้องแล้ว'; $('endP').textContent = 'ห้องยกเลิกทีวีนี้หรือหมดอายุ ต่ออายุแล้วจอนี้กลับมาเอง หรือขอเลขใหม่เพื่อต่ออีกครั้ง'; setTimeout(() => $('endTv').focus(), 50); }
   $('endMsg').classList.remove('hide'); $('endSale').classList.add('hide'); $('dlgEnd').classList.remove('hide');
-  clearTimeout(showEnd.h); showEnd.h = setTimeout(showSale, 6000); // แจ้งหมดเวลาก่อน แล้วเข้าหน้าขายเอง
+  clearTimeout(showEnd.h); if (VIEW === 'tv') { S.tvEnd = true; return; }
+  showEnd.h = setTimeout(showSale, 6000); // แจ้งหมดเวลาก่อน แล้วเข้าหน้าขายเอง
 }
 function showSale() {
   clearTimeout(showEnd.h); $('endMsg').classList.add('hide'); $('endSale').classList.remove('hide');
@@ -1001,6 +1007,21 @@ $('tmGo').addEventListener('click', async () => {
 });
 $('bTerms').addEventListener('click', () => showTerms(false));
 $('bTerms').classList.toggle('hide', !GAS);
+// ---------- 💬 ส่งความเห็น / ขอเพลง ----------
+$('bFb').classList.toggle('hide', !GAS);
+$('bFb').addEventListener('click', () => { $('dlgFb').classList.remove('hide'); setTimeout(() => $('fbText').focus(), 50); });
+$('fbX').addEventListener('click', () => $('dlgFb').classList.add('hide'));
+$('fbKind').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) for (const x of $('fbKind').children) x.setAttribute('aria-pressed', x === b); });
+$('fbForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('fbGo').disabled = true;
+  try {
+    await gs('fbSend', { key: S.adminKey }, { k: $('fbKind').querySelector('[aria-pressed=true]').dataset.k, t: $('fbText').value, c: $('fbTel').value, by: '', dev: 'main' });
+    $('fbText').value = ''; $('dlgFb').classList.add('hide'); toast('ส่งแล้ว ขอบคุณครับ', 3500);
+  } catch (err) { toast(err.message || String(err), 4000); }
+  $('fbGo').disabled = false;
+});
+// ---------- ภาษา: จอหลักเป็นค่าของห้อง มือถือที่ไม่ได้เลือกเองจะตามห้อง ----------
+$('btnLang').addEventListener('click', () => { cfg.lang = cfg.lang === 'en' ? '' : 'en'; saveCfg(); L10N.set(cfg.lang); pushCfg(); });
 // เปิดห้องครั้งแรกในเครื่องนี้: ชวนดูวิธีใช้ (ไม่ขึ้นที่จอเจ้าของและโหมด 2 จอ)
 function welcome() {
   if (S.terms && VIEW !== 'tv') { showTerms(true); return; }
@@ -1021,7 +1042,7 @@ async function poll() {
   if (!GAS || !S.adminKey) return;
   if (S.polling && Date.now() - S.polling < 15000) return; S.polling = Date.now();
   const ask = VIEW !== 'ctl' && S.midi.size > 0;
-  try { const st = await gs('getState', { key: S.adminKey, ask }); if (st.ver !== S.ver) applyState(st); if (ask && st.asks && st.asks.length) answerAsks(st.asks); } catch (e) { console.warn(e); }
+  try { const st = await gs('getState', { key: S.adminKey, ask }); if (st.ver !== S.ver || S.tvEnd) { applyState(st); if (S.tvEnd && S.expAt > Date.now()) { S.tvEnd = false; hideEnd(); } } if (ask && st.asks && st.asks.length) answerAsks(st.asks); } catch (e) { console.warn(e); }
   S.polling = 0;
 }
 // ---------- มือถือค้นเพลง MIDI ในเครื่องนี้: มือถือฝากคำค้นไว้ที่เซิร์ฟเวอร์ เครื่องนี้ค้นแล้วส่งกลับเฉพาะผลที่เจอ ----------
@@ -1052,6 +1073,11 @@ function stopCurrent() {
   if (S.yton) { try { S.yt.stopVideo(); } catch {} S.yton = false; $('ytwrap').classList.add('hide'); }
   $('vid').classList.add('hide'); $('vid').innerHTML = ''; $('lyr').classList.remove('hide'); $('bCh').classList.add('hide'); $('gAv').classList.add('hide'); $('gVox').classList.add('hide');
   $('gKey').classList.remove('hide'); $('gSpd').classList.remove('hide');
+}
+/** เพลงจบเอง (ไม่ใช่กดข้าม): ปรบมือแล้วไปเพลงถัดไป */
+function songDone() {
+  if (cfg.clap !== false && S.cur && !S.djNow && !S.busy && !S.held) cheer('clap', '');
+  next();
 }
 async function next() {
   if (VIEW === 'ctl') return;
@@ -1357,7 +1383,7 @@ setInterval(() => {
   if (S.yton && S.yt && S.yt.getDuration) { if (S.yt.getPlayerState?.() !== 1) return; t = S.yt.getCurrentTime() || 0; d = S.yt.getDuration() || 0; }
   else if (S.vcd && cfg.skVcd && S.vcdExact) { t = S.vcd.currentTime || 0; d = S.vcdDur || 0; }
   if (d < 90 || t < d - cut) return;
-  S.cutDone = true; next();
+  S.cutDone = true; songDone();
 }, 400);
 // ---------- 🎡 วงล้อสุ่มเพลง ----------
 const WHEEL_COL = ['#ffd23f', '#5b3fd6', '#5ee0ff', '#c2367a', '#7dffb0', '#2f5fd0', '#ff9a3d', '#6a2f8f'];
@@ -1446,7 +1472,7 @@ function pad(k) { ctxNow(); if (VIEW === 'ctl') gs('qCheer', { key: S.adminKey }
 function applyTheme() { document.body.dataset.th = cfg.theme || ''; for (const b of $('thPick').children) b.setAttribute('aria-pressed', b.dataset.v === (cfg.theme || '')); }
 $('thPick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cfg.theme = b.dataset.v; saveCfg(); applyTheme(); pushCfg(); });
 applyTheme();
-for (const [id, k, chk] of [['yHead', 'yHead'], ['gHead', 'gHead'], ['rHead', 'rHead'], ['yTail', 'yTail'], ['skVcd', 'skVcd', 1], ['optShout', 'shout', 1], ['djSrc', 'djSrc']]) {
+for (const [id, k, chk] of [['yHead', 'yHead'], ['gHead', 'gHead'], ['rHead', 'rHead'], ['yTail', 'yTail'], ['skVcd', 'skVcd', 1], ['optShout', 'shout', 1], ['optClap', 'clap', 1], ['djSrc', 'djSrc']]) {
   const el = $(id); if (chk) el.checked = !!cfg[k]; else el.value = String(cfg[k] ?? '');
   el.addEventListener('change', () => { cfg[k] = chk ? el.checked : k === 'djSrc' ? el.value : Math.max(0, Math.min(60, Math.round(+el.value || 0))); if (el.type === 'number') el.value = cfg[k]; if (k === 'djSrc') S.djBag = null; saveCfg(); pushCfg(); });
 }
@@ -1580,7 +1606,7 @@ async function playYt(it) {
             onReady: () => res(),
             onStateChange: (e) => {
               if (!S.yton) return;
-              if (e.data === YT.PlayerState.ENDED) next();
+              if (e.data === YT.PlayerState.ENDED) songDone();
               if (e.data === YT.PlayerState.PLAYING) { $('bPlay').textContent = '⏸'; S.playing = true; clearTimeout(S.ytNudge); }
               if (e.data === YT.PlayerState.PAUSED) { $('bPlay').textContent = '▶'; }
             },
@@ -1702,7 +1728,7 @@ async function playVcd(v) {
     $('vid').classList.remove('hide'); $('lyr').classList.add('hide'); $('bCh').classList.remove('hide'); $('gAv').classList.remove('hide');
     $('gKey').classList.remove('hide'); $('gSpd').classList.add('hide');
     S.kar = null; S.lyrLines = null;
-    S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) next(); } });
+    S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) songDone(); } });
     S.vcd.volume = effVol();
     const memo = S.cur && S.vocals && S.vocals[S.cur.code];
     S.ch = S.djNow ? 'st' : memo || cfg.ch || 'st'; // Auto-DJ: เปิดฟังพร้อมเสียงร้อง
@@ -1788,7 +1814,7 @@ function pumpHidden() {
     const v = p.video; // ถอดรหัสภาพตามไปด้วย (ไม่ต้องแสดง) เปิดจอกลับมาภาพจะตรงกับเสียงทันที
     if (v) for (let i = 0; i < 30 && v.currentTime < a.currentTime - avDelay(); i++) if (!v.decode()) break;
     p.source.resume(p.demuxer.currentTime - a.currentTime);
-    if (end && p.source.completed && a.decodedTime - a.currentTime < 0.05 && S.playing && !S.busy) next();
+    if (end && p.source.completed && a.decodedTime - a.currentTime < 0.05 && S.playing && !S.busy) songDone();
   } catch (e) { console.warn('bg pump', e); }
 }
 setInterval(pumpHidden, 200);
@@ -1885,7 +1911,7 @@ function openReport() {
 }
 $('repOpts').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  repPick = b.textContent; $('repSend').disabled = false;
+  repPick = L10N.src(b); $('repSend').disabled = false;
   for (const x of $('repOpts').children) x.setAttribute('aria-pressed', String(x === b));
 });
 $('repCancel').addEventListener('click', () => $('dlgRep').classList.add('hide'));
@@ -2104,7 +2130,7 @@ setInterval(() => {
   if (!p || !S.playing || !p.source || !p.source.completed) { S.stuck = null; return; }
   const t = p.currentTime || 0;
   if (!S.stuck || Math.abs(S.stuck.t - t) > 0.05) { S.stuck = { t, at: Date.now() }; return; }
-  if (Date.now() - S.stuck.at > 6000) { S.stuck = null; next(); }
+  if (Date.now() - S.stuck.at > 6000) { S.stuck = null; songDone(); }
 }, 1000);
 
 // ---------- song book ----------
@@ -2328,7 +2354,7 @@ $('list').addEventListener('click', async (e) => {
     }
     else if (b.dataset.plback) { S.plOpen = null; render(); plLoadList(); }
     else if (b.dataset.plren) {
-      const n = (prompt('ชื่อใหม่ของเพลย์ลิสต์', S.plOpen.name) || '').trim();
+      const n = (prompt(L10N.t('ชื่อใหม่ของเพลย์ลิสต์'), S.plOpen.name) || '').trim();
       if (n) { S.plOpen.name = n; render(); plSaveSoon(); }
     }
     else if (b.dataset.plq || b.dataset.plqs) await plToQueue(S.plOpen.items, !!b.dataset.plqs);
@@ -2456,7 +2482,7 @@ $('lockOff').addEventListener('click', async () => {
 $('unlockGo').addEventListener('click', () => { S.lastPin = $('unlockPin').value; }, true);
 $('btnSetup').addEventListener('click', () => { S.unlocked = false; showSec('play'); });
 // ---------- ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอ) ----------
-const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut', 'dj', 'djSrc', 'yHead', 'gHead', 'rHead', 'yTail', 'skVcd', 'shout', 'theme'];
+const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut', 'dj', 'djSrc', 'yHead', 'gHead', 'rHead', 'yTail', 'skVcd', 'shout', 'clap', 'lang', 'theme'];
 function cfgOf() { const o = {}; for (const k of ROOM_CFG) o[k] = cfg[k]; return o; }
 function pushCfg() { if (GAS && S.adminKey && VIEW !== 'tv') gs('qCfg', S.adminKey, cfgOf()).then(r => { S.cfgSent = JSON.stringify(r.cfg); }).catch(() => {}); }
 function pullCfg(c) {
@@ -2466,7 +2492,7 @@ function pullCfg(c) {
   saveCfg();
   $('optAnn').checked = cfg.ann !== false; $('optQuiet').checked = !!cfg.quiet; $('qFrom').value = cfg.qFrom; $('qTo').value = cfg.qTo;
   $('qVol').value = String(cfg.qVol); $('qNoAdd').checked = !!cfg.qNoAdd; $('optPer').value = String(cfg.perGuest || 0);
-  $('yHead').value = String(cfg.yHead || 0); $('gHead').value = cfg.gHead; $('rHead').value = cfg.rHead; $('yTail').value = String(cfg.yTail || 0); $('skVcd').checked = !!cfg.skVcd; $('optShout').checked = cfg.shout !== false;
+  $('yHead').value = String(cfg.yHead || 0); $('gHead').value = cfg.gHead; $('rHead').value = cfg.rHead; $('yTail').value = String(cfg.yTail || 0); $('skVcd').checked = !!cfg.skVcd; $('optShout').checked = cfg.shout !== false; $('optClap').checked = cfg.clap !== false; L10N.set(cfg.lang);
   if ((S.djKey ?? '') !== (cfg.djSrc || '')) { S.djBag = null; if (S.pls) fillPl(); }
   applyTheme(); showDj();
   applyLyr();
@@ -2503,13 +2529,74 @@ async function ctlPlayNow(song) {
     await sendCmd('next'); toast('สั่งเล่น: ' + (it.title || it.code), 2500);
   } catch (e) { toast(e.message || String(e), 4000); }
 }
+// ---------- 📺 ต่อทีวีด้วยรหัส ----------
+/** ทีวีรับหน้าที่เล่นเพลงแล้ว: จอหลักหยุด คืนเพลงที่ค้างเข้าคิว แล้วเป็นจอควบคุม */
+async function tvTook() {
+  if (VIEW) return;
+  const it = S.cur && S.playing && !S.djNow ? S.now : null;
+  if (S.annSkip) S.annSkip(); if (isTheater()) setTheater(false);
+  S.started = false; stopCurrent(); idle(); startView('ctl'); setTab(); render();
+  toast('ต่อทีวีแล้ว เครื่องนี้เป็นจอควบคุม กด OK ที่รีโมททีวีเพื่อเริ่ม', 7000);
+  if (it) try { await Q.add({ ...it }, it.by); const q = S.queue[S.queue.length - 1]; if (q && q.code === it.code) await Q.op(q.qid, 'top'); } catch (e) { console.warn(e); }
+}
+async function tvInfo() { try { const u = S.urls = await gs('getUrls', S.adminKey); $('tvUrl').textContent = u.tv.replace(/^https:\/\//, ''); $('tvOff').classList.toggle('hide', !u.tvs); } catch (e) { console.warn(e); } }
+document.querySelector('#setNav [data-sec=screen]').addEventListener('click', () => { if (GAS && !S.demo) tvInfo(); });
+$('tvGo').addEventListener('click', async () => {
+  const m = $('tvMsg'); $('tvGo').disabled = true; m.className = 'st'; m.textContent = 'กำลังต่อ…';
+  try { const r = await gs('tvPair', S.adminKey, $('tvCode').value); $('tvCode').value = ''; m.className = 'st ok'; m.textContent = 'ต่อทีวีแล้ว กด OK ที่รีโมททีวีเพื่อเริ่ม'; $('tvOff').classList.remove('hide'); applyState(r.state); if (!VIEW) tvTook(); if (VIEW === 'ctl') $('dlg').classList.add('hide'); }
+  catch (e) { m.className = 'st er'; m.textContent = e.message || String(e); }
+  $('tvGo').disabled = false;
+});
+$('tvCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tvGo').click(); });
+$('tvOff').addEventListener('click', async () => {
+  if (!S.tvArm) { S.tvArm = setTimeout(() => { S.tvArm = 0; $('tvOff').textContent = 'ยกเลิกทีวีที่ต่อด้วยรหัสทั้งหมด'; }, 4000); $('tvOff').textContent = 'กดอีกครั้งเพื่อยืนยัน'; return; }
+  clearTimeout(S.tvArm); S.tvArm = 0; $('tvOff').textContent = 'ยกเลิกทีวีที่ต่อด้วยรหัสทั้งหมด';
+  try { await gs('tvOff', S.adminKey); $('tvOff').classList.add('hide'); toast('ยกเลิกแล้ว ทีวีต้องใส่รหัสใหม่', 3000); } catch (e) { toast(e.message || String(e), 4000); }
+});
+const nap = (ms) => new Promise(r => setTimeout(r, ms));
+/** หน้า ?tv: ใช้ห้องเดิมถ้ายังต่ออยู่ ไม่อย่างนั้นขึ้นเลข 6 หลักรอผู้ควบคุมยืนยัน → รหัสของทีวี */
+async function tvStart() {
+  document.body.classList.add('tvmode'); $('dlg').classList.add('hide');
+  let old = ''; try { old = localStorage.getItem('kk.tvkey') || ''; } catch {}
+  while (old) {
+    try { await gs('getState', { key: old }); return old; }
+    catch (e) { if (/ไม่ถูกต้อง|ใช้ไม่ได้แล้ว|หมดเวลา/.test(e.message || '')) { old = ''; try { localStorage.removeItem('kk.tvkey'); } catch {} } else { $('tvPair').classList.remove('hide'); $('tvEr').textContent = 'เชื่อมต่อไม่ได้ กำลังลองใหม่…'; await nap(5000); } }
+  }
+  $('tvPair').classList.remove('hide');
+  for (let n = 1; ; n++) {
+    let c = null;
+    try { c = await gs('tvNew'); $('tvEr').textContent = ''; } catch (e) { $('tvEr').textContent = e.message || String(e); await nap(10000); continue; }
+    $('tvC').textContent = c.code.slice(0, 3) + ' ' + c.code.slice(3);
+    try { const q = qrcode(0, 'M'); q.addData(c.pair); q.make(); $('tvQr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch { $('tvQr').innerHTML = ''; }
+    for (;;) {
+      await nap(3000);
+      let w; try { w = await gs('tvWait', c.id); } catch { continue; }
+      if (w.st === 'ok') { try { localStorage.setItem('kk.tvkey', w.key); } catch {} $('tvPair').classList.add('hide'); return w.key; }
+      if (w.st === 'gone') break;
+    }
+    if (n % 6 === 0) { // เปิดทิ้งไว้ 1 ชั่วโมง: หยุดถามเซิร์ฟเวอร์จนกว่าจะกด
+      $('tvC').textContent = '······'; $('tvQr').innerHTML = ''; $('tvNew').classList.remove('hide'); $('tvNew').focus();
+      await new Promise(r => $('tvNew').addEventListener('click', r, { once: true })); $('tvNew').classList.add('hide');
+    }
+  }
+}
+$('tapOther').addEventListener('click', (e) => { e.stopPropagation(); tvReset(); });
+$('endTv').addEventListener('click', tvReset);
+async function tvReset() { // ทีวีเลิกใช้ห้องเดิม แล้วขอเลขใหม่
+  S.tvEnd = false; hideEnd(); try { localStorage.removeItem('kk.tvkey'); } catch {}
+  $('tapStart').classList.add('hide'); S.adminKey = ''; S.cmdSeen = S.cheerSeen = null; S.ver = -1;
+  S.adminKey = await tvStart(); $('tapStart').classList.remove('hide'); await loadSheetLib(); await poll();
+}
 function startView(v) {
   VIEW = v === 'tv' || v === 'ctl' ? v : '';
   document.body.classList.toggle('tvmode', VIEW === 'tv'); document.body.classList.toggle('ctlmode', VIEW === 'ctl');
   if (VIEW === 'tv') {
     $('dlg').classList.add('hide'); $('tapStart').classList.remove('hide');
+    $('tapOther').classList.toggle('hide', !/^V:/.test(S.adminKey)); $('tapStart').focus();
+    const tapKey = (e) => { if ($('tapStart').classList.contains('hide') || e.target.id === 'tapOther' || !['Enter', ' ', 'MediaPlayPause'].includes(e.key)) return; e.preventDefault(); $('tapStart').click(); };
+    document.addEventListener('keydown', tapKey);
     $('tapStart').addEventListener('click', () => {
-      ctxNow(); $('tapStart').classList.add('hide');
+      document.removeEventListener('keydown', tapKey); ctxNow(); $('tapStart').classList.add('hide');
       try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch {}
       S.started = true; wakeOn(); maybeAutoStart();
     }, { once: true });
@@ -2530,10 +2617,11 @@ function startView(v) {
     $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
     const loc = await new Promise(r => google.script.url.getLocation(r)).catch(() => ({ parameter: {} }));
     if (loc.parameter && loc.parameter.try !== undefined) await demoStart();
-    let key = S.demo ? S.adminKey : loc.parameter && loc.parameter.key;
-    if (!S.demo) try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
+    const tv = !S.demo && loc.parameter && loc.parameter.tv !== undefined;
+    let key = S.demo ? S.adminKey : tv ? await tvStart() : loc.parameter && loc.parameter.key;
+    if (!S.demo && !tv) try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
     S.adminKey = key || '';
-    startView(S.demo ? '' : loc.parameter && loc.parameter.view);
+    startView(S.demo ? '' : tv ? 'tv' : loc.parameter && loc.parameter.view);
     if (!S.adminKey) { $('sSheet').innerHTML = '<span class="er">ไม่มีรหัสผู้ดูแล เปิดด้วยลิงก์ที่มี ?key=… จากฟังก์ชัน showLinks ในตัวแก้ไขสคริปต์</span>'; return; }
     await loadSheetLib();
     await poll(); if (S.libs.has('sheet')) welcome();

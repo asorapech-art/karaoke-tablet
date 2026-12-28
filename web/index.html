@@ -99,7 +99,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
     <button id="tabQueue" aria-pressed="false">คิว <span id="qCount">0</span></button>
   </div>
   <div class="list" id="list"><div class="empty">กำลังเตรียมคลังเพลง…</div></div>
-  <div class="foot"><span><span id="libInfo">—</span><button id="trialTag" class="hide"></button></span><span class="btns"><button id="btnHelp" aria-label="วิธีใช้" title="วิธีใช้">❓</button><button id="btnQr" class="hide">QR จองเพลง</button><button id="btnSetup">ตั้งค่า</button></span></div>
+  <div class="foot"><span><span id="libInfo">—</span><button id="trialTag" class="hide"></button></span><span class="btns"><button id="btnLang" data-noi lang="en" aria-label="English" title="English">EN</button><button id="btnHelp" aria-label="วิธีใช้" title="วิธีใช้">❓</button><button id="btnQr" class="hide">QR จองเพลง</button><button id="btnSetup">ตั้งค่า</button></span></div>
 </aside>
 
 <style>
@@ -135,7 +135,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .stage{background:#000}
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:calc(clamp(34px,5.6vw,84px)*var(--lyk,1)*var(--fit,1))}
-#dlgQr,#dlgRep,#dlgPl,#dlgSt,#dlgKeys,#dlgWheel{z-index:11}
+#dlgQr,#dlgRep,#dlgPl,#dlgFb,#dlgSt,#dlgKeys,#dlgWheel{z-index:11}
 .bar button.mini{min-width:40px;padding:0 8px;background:transparent;border:1px solid var(--line);color:var(--dim)}
 #kVal{cursor:pointer}
 .card.wide{width:min(980px,100%)}
@@ -272,7 +272,14 @@ body[data-th=glass] :is(.tabs,.qtools) button[aria-pressed=true]{color:#ffe28a;b
 @media(max-width:760px){.setpage{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"head" "nav" "body" "foot"}.setnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.setnav button{white-space:nowrap}}
 .tapstart{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;cursor:pointer}
 .tapstart div{display:grid;gap:10px;text-align:center}.tapstart b{font:600 clamp(28px,4vw,56px) Mitr,sans-serif;color:var(--hot)}.tapstart span{color:var(--dim);font-size:clamp(18px,2vw,28px)}
-.tvmode .app{grid-template-columns:1fr!important;grid-template-rows:100dvh!important}
+.tvmode .app{grid-template-columns:1fr!important;height:100vh;grid-template-rows:100vh!important;height:100dvh;grid-template-rows:100dvh!important}
+.tapstart button{justify-self:center;background:none;border:1px solid var(--line);color:var(--dim);margin-top:20px}
+.tvpair{position:fixed;top:0;left:0;right:0;bottom:0;z-index:31;background:#07061a;display:flex;flex-wrap:wrap;gap:4vw;align-items:center;justify-content:center;padding:4vw;font-size:clamp(16px,2vw,28px)}
+.tvpair b{font:600 clamp(24px,3.2vw,46px)/1.25 Mitr,sans-serif}.tvpair p{color:var(--dim);margin:.6em 0;max-width:26em}.tvpair .er{color:var(--bad)}.tvpair .er:empty{display:none}
+.tvc{font:600 clamp(56px,9vw,130px)/1.1 Mitr,sans-serif;letter-spacing:.08em;color:var(--hot);font-variant-numeric:tabular-nums}
+.tvq{width:min(30vw,52vh);background:#fff;border-radius:16px;padding:12px}.tvq:empty{display:none}.tvq svg{display:block;width:100%;height:auto}
+.tvadd{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}.tvadd ol{margin:0;padding-left:22px;display:grid;gap:4px}.tvurl{color:var(--cool);overflow-wrap:anywhere;user-select:all}
+@supports not (inset:0){.dlg,.tapstart,.announce,.cheers,.vid canvas,.vid iframe,#ytwrap iframe{top:0;right:0;bottom:0;left:0}}
 .tvmode .book,.tvmode .bar,.tvmode .now{display:none!important}
 .tvmode .stage{background:#000}.tvmode{cursor:none}
 .ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #gVox,.ctlmode #bKeys{display:none!important}
@@ -443,6 +450,7 @@ textarea{font-size:16px}
     <h3 class="sech">🎤 การร้อง</h3>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
+    <label class="chk"><input type="checkbox" id="optClap" checked> 👏 เสียงปรบมือเมื่อร้องจบเพลง (กดข้ามเพลงหรือเพลงของ Auto-DJ ไม่ดัง)</label>
     <label class="chk"><input type="checkbox" id="optWake" checked> กันหน้าจอดับระหว่างเปิดแอป (ปิดจอเองได้ตามปกติ เสียงยังเล่นต่อ)</label>
     <label class="tune1">เก็บเพลงฮิตไว้ในเครื่องถาวร (ร้องได้แม้เน็ตช้า)
       <select id="optHits"><option value="0">ไม่เก็บ</option><option value="20">20 เพลง</option><option value="30">30 เพลง</option><option value="50">50 เพลง</option></select></label>
@@ -532,6 +540,11 @@ textarea{font-size:16px}
     <h3 class="sech">📺 จอแยก (2 จอ)</h3>
     <div class="step">
       <div class="st">เปิด 2 เครื่องพร้อมกัน: <b>จอร้องเพลง</b> (ต่อทีวี เห็นแต่เพลงเต็มจอ) และ <b>จอควบคุม</b> (ขอเพลง จัดคิว ตั้งค่า กดเล่น/ข้าม) · เปิดแบบ 2 จอแล้วอย่าเปิดหน้าปกตินี้ค้างไว้อีกเครื่อง เพลงจะเล่นซ้อนกัน</div>
+      <div class="tvadd"><b>📺 เปิดบนทีวีด้วยรหัส</b>
+       <ol><li>เปิดเบราว์เซอร์ (อินเทอร์เน็ต) ในทีวี แล้วพิมพ์ <span class="tvurl" id="tvUrl" data-noi></span></li><li>ทีวีจะขึ้นเลข 6 หลัก พิมพ์เลขนั้นตรงนี้</li><li>กด OK ที่รีโมททีวีหนึ่งครั้งเพื่อเริ่ม</li></ol>
+       <div class="inl"><input id="tvCode" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="เลข 6 หลักบนทีวี" aria-label="เลข 6 หลักบนทีวี"><button class="pri" id="tvGo">ต่อทีวี</button></div>
+       <div class="st" id="tvMsg">ต่อแล้วเพลงเล่นที่ทีวี เครื่องนี้เปลี่ยนเป็นจอควบคุมให้เอง · ใช้กับทีวีของคุณเท่านั้น · ทีวีบางรุ่นใช้ไม่ได้ ให้ใช้ Smart View หรือสาย HDMI แทน</div>
+       <button class="hide" id="tvOff">ยกเลิกทีวีที่ต่อด้วยรหัสทั้งหมด</button></div>
       <div class="scrrow"><div><b>🖥 จอร้องเพลง</b><div class="st">เปิดบนเครื่องที่ต่อทีวี แล้วแตะ “เริ่ม” หนึ่งครั้ง</div></div><span><button data-scr="tv" data-act="copy">คัดลอก</button><button data-scr="tv" data-act="qr">QR</button><button data-scr="tv" data-act="go">เปิดเครื่องนี้</button></span></div>
       <div class="scrrow"><div><b>🎛 จอควบคุม</b><div class="st">เปิดบนเครื่องหรือมือถือของคนคุม</div></div><span><button data-scr="ctl" data-act="copy">คัดลอก</button><button data-scr="ctl" data-act="qr">QR</button><button data-scr="ctl" data-act="go">เปิดเครื่องนี้</button></span></div>
       <div class="scrrow"><div><b>📱 หน้าปกติ (จอเดียว)</b><div class="st">เล่นเพลงและควบคุมในเครื่องเดียว</div></div><span><button data-scr="" data-act="go">กลับหน้าปกติ</button></span></div>
@@ -615,7 +628,7 @@ textarea{font-size:16px}
     </div>
    </section>
   </div>
-  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bTerms">ข้อกำหนดการใช้งาน</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
+  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bFb">💬 ส่งความเห็น / ขอเพลง</button><button id="bTerms">ข้อกำหนดการใช้งาน</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
  </div>
 </div>
 <div class="dlg hide" id="dlgLock"><div class="card" style="width:min(360px,100%)"><h2>🔒 ใส่รหัสตั้งค่า</h2><p>หมวดนี้ล็อกไว้</p>
@@ -648,10 +661,987 @@ textarea{font-size:16px}
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
 <div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
 <div class="dlg hide" id="dlgBuy" role="alertdialog" aria-modal="true" aria-labelledby="buyT"><div class="card"><h2 id="buyT">คุณกำลังทดลองใช้ <span style="white-space:nowrap">คาราOK ฟรี</span></h2><p>สั่งซื้อแล้วร้องได้ต่อเนื่อง ไม่มีหน้านี้มาคั่น</p><p class="price" id="buyP"></p><div class="bf"><button class="pri" id="buyGo">สั่งซื้อ</button><button id="buyX">ปิดแล้วร้องต่อ</button></div></div></div>
-<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
-<div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
+<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri hide" id="endTv">ขอเลขใหม่</button><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
+<div class="dlg hide" id="dlgFb"><form class="card" id="fbForm" style="width:min(460px,100%)"><h2>💬 ส่งความเห็น / ขอเพลง</h2><p>ข้อความนี้ส่งถึงผู้ขายแอป พร้อมชื่อห้องและสิ่งที่คุณพิมพ์</p>
+  <div class="reps" id="fbKind"><button type="button" data-k="แจ้งปัญหา" aria-pressed="false">แจ้งปัญหา</button><button type="button" data-k="ขอเพลง" aria-pressed="false">ขอเพลง</button><button type="button" data-k="ข้อเสนอแนะ" aria-pressed="true">ข้อเสนอแนะ</button></div>
+  <textarea id="fbText" rows="4" maxlength="500" placeholder="พิมพ์ข้อความ เช่น อยากได้เพลงอะไร หรือติดปัญหาตรงไหน" aria-label="ข้อความ"></textarea>
+  <input id="fbTel" maxlength="80" autocomplete="off" style="width:100%;margin-top:8px" placeholder="LINE หรือเบอร์ให้ติดต่อกลับ (ไม่บังคับ)" aria-label="ติดต่อกลับ">
+  <div class="cardfoot"><button type="button" id="fbX">ยกเลิก</button><button class="pri" id="fbGo">ส่ง</button></div></form></div>
+<div class="tapstart hide" id="tapStart" tabindex="0" role="button"><div><b>🎤 จอร้องเพลง</b><span>แตะจอ หรือกด OK ที่รีโมทเพื่อเริ่ม</span><button id="tapOther" class="hide">ต่อห้องอื่น</button></div></div>
+<div class="tvpair hide" id="tvPair"><div class="tvq" id="tvQr"></div><div><b>ต่อจอนี้กับห้องคาราโอเกะ</b><p>ที่จอหลัก: ตั้งค่า › จอแยก (2 จอ) แล้วพิมพ์เลขนี้</p><div class="tvc" id="tvC" data-noi aria-live="polite">······</div><p>หรือสแกน QR ด้วยมือถือผู้ควบคุม</p><p class="er" id="tvEr"></p><button id="tvNew" class="pri hide">ขอเลขใหม่</button></div></div>
+<div class="tvpair hide" id="oldB"><div><b>เบราว์เซอร์นี้เก่าเกินไป เปิดคาราOK ไม่ได้</b><p>อัปเดตเบราว์เซอร์ หรือต่อจอทีวีด้วย Smart View หรือสาย HDMI แทน</p><p lang="en">This browser is too old. Please update it, or use screen mirroring or HDMI.</p></div></div>
+<script>window.addEventListener('load',function(){setTimeout(function(){if(!window.KK_OK){document.getElementById('dlg').className+=' hide';document.getElementById('oldB').className='tvpair';}},1500);});</script>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script>
+// เมนูภาษาอังกฤษ: แปลข้อความบนหน้าจอตอนแสดงผล โค้ดส่วนอื่นยังเขียนภาษาไทยตามเดิม
+// เพิ่มคำแปล = เพิ่มบรรทัด "ไทย => อังกฤษ" ในรายการท้ายไฟล์ · ตัวเลขใช้แทนกันได้ทุกค่า (3 เพลง ใช้กับ 20 เพลง) · * = ข้อความอะไรก็ได้ เช่น ชื่อเพลง
+// ข้อความที่ไม่มีในรายการจะขึ้นเป็นไทย · ชื่อเพลง ชื่อคน ไม่แปล (ดู SKIP) · องค์ประกอบที่มี data-noi ไม่แตะ
+window.KKLang = (() => {
+  const NUM = /\d+(?:[.,:]\d+)*/g, TH = /[\u0e00-\u0e7f]/, SKIP = '[data-noi],script,style,.row .t,.t1,.qt,.by,.ln,.cheer,.lk,#anT,#anA,#anB,#shT,#shB,#now,#meName,#upnext b,.nowbox.cur b,.plname,#fbText,#kGroups kbd';
+  const ONLY = '#nowT,#whT', OKS = ['พร้อมร้อง', 'กำลังสุ่ม…', 'ในคิวต้องมีอย่างน้อย 2 เพลง', 'ยังมีเพลงให้สุ่มไม่พอ ลองเลือกรายการอื่น']; // ช่องที่ปกติเป็นชื่อเพลง: แปลเฉพาะข้อความสถานะ
+  const ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
+  const X = new Map(), RX = [], memo = new Map(), nodes = new Set();
+  let on = false, mo = null;
+  const fill = (en, nums) => { let i = 0; return en.replace(/#/g, () => nums[i++] ?? '').replace(/(^|[^\d.,:])1 (song|second|search)(?:e?s)\b/g, '$11 $2'); };
+  const MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], EN = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  function one(s) { // ข้อความช่วงเดียว → อังกฤษ หรือ null
+    const nums = s.match(NUM) || [], hit = X.get(s.replace(NUM, '#'));
+    if (hit !== undefined) return fill(hit, nums);
+    const d = s.match(/^(\d{1,2}) (\S+\.) (25\d\d)$/); if (d && MON.includes(d[2])) return `${d[1]} ${EN[MON.indexOf(d[2])]} ${d[3] - 543}`;
+    const dot = s.includes('·');
+    for (const [re, kinds, en] of RX) {
+      if (dot && !re.dot) continue; // หลายช่วงคั่นด้วย · แปลทีละช่วง ไม่ให้ * กินข้ามช่วง
+      const m = re.exec(s); if (!m) continue;
+      const w = [], n = []; kinds.forEach((k, i) => (k === '*' ? w : n).push(m[i + 1]));
+      let i = 0; return fill(en, n).replace(/\*/g, () => { const v = w[i++]; return v === undefined ? '' : tr(v); });
+    }
+    const p = s.match(/^([^\u0e00-\u0e7fA-Za-z0-9“"(*—]+)(.+)$/s); // อีโมจิหรือเครื่องหมายนำหน้า
+    if (p) { const r = one(p[2]); if (r !== null) return p[1] + r; }
+    return null;
+  }
+  function tr(s) {
+    if (!TH.test(s)) return s;
+    if (memo.has(s)) return memo.get(s);
+    const m = s.match(/^(\s*)(.*?)(\s*)$/s), b = m[2].replace(/\s+/g, ' ');
+    let r = one(b);
+    if (r === null && /·|\n/.test(m[2])) r = m[2].split(/(\s*·\s*|\n+)/).map((x, i) => i % 2 || !x ? x : one(x) ?? x).join('');
+    const out = r === null ? s : m[1] + r + m[3];
+    if (memo.size > 3000) memo.clear(); memo.set(s, out); return out;
+  }
+  const skip = (el, s) => !el || el.closest(SKIP) || (el.closest(ONLY) && !OKS.includes(s.trim()));
+  function text(n) {
+    if (n.__en !== undefined && n.data === n.__en) return;
+    if (!TH.test(n.data) || skip(n.parentElement, n.data)) return;
+    const en = tr(n.data); if (en === n.data) return;
+    n.__th = n.data; n.__en = en; nodes.add(new WeakRef(n)); n.data = en;
+  }
+  function attrs(el) {
+    if (el.closest('[data-noi]')) return;
+    for (const a of ATTR) {
+      const v = el.getAttribute(a); if (!v || !TH.test(v)) continue;
+      const en = tr(v); if (en === v) continue;
+      (el.__at ||= {})[a] = [v, en]; nodes.add(new WeakRef(el)); el.setAttribute(a, en);
+    }
+  }
+  function walk(root) {
+    if (root.nodeType === 3) { text(root); return; }
+    if (root.nodeType !== 1 && root.nodeType !== 9) return;
+    if (root.nodeType === 1) attrs(root);
+    const w = document.createTreeWalker(root, 5); let n;
+    while ((n = w.nextNode())) n.nodeType === 3 ? text(n) : attrs(n);
+  }
+  function back() { // คืนข้อความไทยเดิม เฉพาะที่ยังไม่ถูกเปลี่ยนเป็นข้อความอื่น
+    for (const r of nodes) {
+      const n = r.deref(); if (!n) continue;
+      if (n.nodeType === 3) { if (n.data === n.__en) n.data = n.__th; delete n.__en; }
+      else { for (const a in n.__at) if (n.getAttribute(a) === n.__at[a][1]) n.setAttribute(a, n.__at[a][0]); delete n.__at; }
+    }
+    nodes.clear();
+  }
+  function sweep() { if (nodes.size > 4000) for (const r of nodes) if (!r.deref()) nodes.delete(r); }
+  function init() {
+    for (const l of document.getElementById('kkDict').textContent.trim().split('\n')) {
+      const i = l.indexOf(' => '); if (i < 0) continue;
+      const th = l.slice(0, i).trim(), en = l.slice(i + 4).trim().replace(NUM, '#');
+      if (!th.includes('*')) { X.set(th.replace(NUM, '#'), en); continue; }
+      const kinds = [], re = th.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*|\d+(?:(?:\\\.|[,:])\d+)*/g, (m) => { kinds.push(m === '*' ? '*' : '#'); return m === '*' ? '(.+?)' : '(\\d+(?:[.,:]\\d+)*)'; });
+      const rx = new RegExp('^' + re + '$', 's'); rx.dot = th.includes('·'); RX.push([rx, kinds, en, th.length]);
+    }
+    RX.sort((a, b) => b[3] - a[3]); // ข้อความยาวกว่าเจาะจงกว่า ลองก่อน
+    mo = new MutationObserver((ms) => {
+      for (const m of ms) if (m.type === 'childList') m.addedNodes.forEach(walk); else if (m.type === 'characterData') text(m.target); else attrs(m.target);
+      sweep();
+    });
+  }
+  return {
+    on: () => on,
+    set(v) {
+      const want = v === 'en'; if (want === on) return; on = want;
+      if (on) { if (!mo) init(); walk(document.documentElement); mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR }); }
+      else { mo.disconnect(); back(); }
+      document.documentElement.lang = on ? 'en' : 'th';
+      for (const b of document.querySelectorAll('#btnLang,#langBtn,[data-lang]')) { b.textContent = on ? 'ไทย' : 'EN'; b.lang = on ? 'th' : 'en'; b.setAttribute('aria-label', on ? 'ภาษาไทย' : 'English'); if (b.title) b.title = on ? 'ภาษาไทย' : 'English'; }
+    },
+    t: (s) => { if (!on) return s; return tr(s); },
+    /** ข้อความไทยเดิมของปุ่ม (ใช้เมื่อส่งข้อความบนปุ่มไปเซิร์ฟเวอร์) */
+    src: (el) => [...el.childNodes].map((n) => n.__en !== undefined && n.data === n.__en ? n.__th : n.textContent).join(''),
+  };
+})();
+</script>
+<script type="text/plain" id="kkDict">
+คาราOK => KaraOK
+คาราOK ฟรี => KaraOK for free
+คาราโอเกะ => Karaoke
+ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม => Search code / title / artist / album
+ค้นหา รหัส / ชื่อเพลง / ศิลปิน => Search code / title / artist
+ค้นหาเพลง => Search songs
+ค้นด้วยเสียงพูด => Voice search
+ค้นหา YouTube => Search YouTube
+ค้นใน YouTube => Search YouTube
+ค้นหา => Search
+เติมคำว่า “คาราโอเกะ” ตอนค้นหา => Add the word “karaoke” to searches
+เติมคำว่า “คาราโอเกะ” => Add the word “karaoke”
+คลังเพลง => Songs
+ฮิต => Top
+ลิสต์ => Lists
+คิว => Queue
+กำลังเตรียมคลังเพลง… => Getting songs ready…
+วิธีใช้ => How to use
+QR จองเพลง => Song QR
+ตั้งค่า => Settings
+พร้อมร้อง => Ready to sing
+เลือกเพลงจากรายการ หรือให้เพื่อนสแกน QR จองเพลง => Pick a song, or let friends scan the QR to book
+เลือกเพลง หรือสแกน QR จองเพลง => Pick a song, or scan the QR to book
+แตะเพลงเพื่อเพิ่มเข้าคิว => Tap a song to add it to the queue
+เล่นหรือหยุด => Play or pause
+เริ่มเพลงนี้ใหม่ => Restart this song
+เริ่มเพลงนี้ใหม่ (R) => Restart this song (R)
+เพลงถัดไป => Next song
+ถัดไป => Next
+ตำแหน่งเพลง => Song position
+คีย์ => Key
+คีย์ * => Key *
+แตะเพื่อกลับคีย์ 0 => Tap to reset to key 0
+ความเร็ว => Speed
+เสียงร้องนำ => Vocals
+เสียงร้อง: เปิด => Vocals: on
+เสียงร้อง: ปิด (ช่องซ้าย) => Vocals: off (left)
+เสียงร้อง: ปิด (ช่องขวา) => Vocals: off (right)
+เสียงร้อง: ตัดกลาง (L−R) => Vocals: centre cut (L−R)
+เสียงร้อง => Vocals
+ระดับเสียงร้องที่เหลือ => Remaining vocal level
+ลดเสียงร้อง => Less vocals
+เพิ่มเสียงร้อง => More vocals
+ร้อง 0% => Vocal 0%
+หน่วงภาพให้ตรงกับเสียง (ลำโพงบลูทูธ) => Delay the picture to match the sound (Bluetooth speakers)
+ภาพ * => Video *
+ภาพ => Video
+ระดับเสียง => Volume
+แจ้งเพลงเสีย => Report a broken song
+แจ้งเสีย => Report
+แผงควบคุมและคีย์ลัด => Control panel and shortcuts
+แผงควบคุม / คีย์ลัด (?) => Control panel / shortcuts (?)
+เสียง คีย์ และปุ่มอื่น => Sound, key and more
+เสียง => Sound
+เต็มจอ / โหมดทีวี => Full screen / TV mode
+ออกจากเต็มจอ => Exit full screen
+เพลงต่อไป => Next song
+แตะเพื่อเริ่มเลย => tap to start now
+วงล้อสุ่มเพลง => Song wheel
+ร้องเลย => Sing now
+เข้าคิว => Add to queue
+หมุนใหม่ => Spin again
+สุ่มจาก => Pick from
+ทุกเพลงของห้อง => All songs in this room
+เพลงที่ร้องบ่อย => Most sung songs
+เพลงในคิวตอนนี้ => Songs in the queue now
+ปิด => Close
+แผงควบคุม => Control panel
+แตะปุ่ม หรือกดคีย์บนแป้นพิมพ์/รีโมตบลูทูธ (ตัวอักษรในกรอบ) · กด => Tap a button, or press the key shown in the box on a keyboard or Bluetooth remote · press
+เพื่อเปิด/ปิดแผงนี้ => to open or close this panel
+เริ่มเล่นที่ => Start at
+นาที:วินาที เช่น 0:20 หรือ 20 => minutes:seconds, e.g. 0:20 or 20
+ใช้ข้ามอินโทรยาว ๆ · เพลง AVI/WMV ที่เปิดด้วยตัวเล่นของ Drive ข้ามให้ไม่ได้ => Use this to skip long intros · AVI/WMV songs played by the Drive player can’t be skipped
+ยกเลิก => Cancel
+เริ่มจากต้นเพลง => Start from the beginning
+ใช้กับทุกเพลงในคิว => Use for the whole queue
+ใช้กับทุกเพลงในลิสต์ => Use for the whole list
+ใช้กับเพลงนี้ => Use for this song
+ทุกเพลงในคิว (3 เพลง) => Every song in the queue (3)
+เพิ่มลงเพลย์ลิสต์ => Add to a playlist
+ชื่อเพลย์ลิสต์ใหม่ เช่น เพลงงานเลี้ยงปีใหม่ => New playlist name, e.g. New Year party
+สร้างใหม่ => Create
+หรือเพิ่มต่อท้ายเพลย์ลิสต์เดิม => Or add to an existing playlist
+ภาพแตก / กระตุก => Picture breaks up / stutters
+เสียงแตก / ไม่มีเสียง => Distorted / no sound
+ปิดเสียงร้องไม่ได้ => Can’t turn vocals off
+เปิดไม่ได้ / ค้าง => Won’t open / freezes
+เนื้อร้องไม่ตรง => Lyrics out of sync
+อื่น ๆ => Other
+รายละเอียดเพิ่ม (ไม่บังคับ) เช่น แตกช่วงนาทีที่ 2 => More details (optional), e.g. breaks up at minute 2
+รายละเอียด (ไม่บังคับ) => Details (optional)
+ส่ง => Send
+สแกนเพื่อจองเพลง => Scan to book songs
+สำหรับแขก => For guests
+สำหรับผู้ควบคุม => For controllers
+ใช้กล้องโทรศัพท์สแกน แล้วค้นหาและจองคิวได้เลย ไม่ต้องลงแอป => Scan with your phone camera, then search and book. No app needed
+ใช้กล้องโทรศัพท์สแกน แล้วค้นหาและจองเพลงได้เลย ไม่ต้องลงแอป => Scan with your phone camera, then search and book. No app needed
+รหัสห้อง => Room code
+เปลี่ยนรหัสห้อง => Change room code
+เลือกคลังเพลงจากเครื่องหรือ Google Drive แล้วกด “บันทึกและกลับไปร้องเพลง” => Choose your songs from this device or Google Drive, then press “Save and go back to singing”
+การร้อง => Singing
+แขก / เวลาเงียบ => Guests / quiet hours
+สติกเกอร์ => Stickers
+จอแยก (2 จอ) => Two screens
+เพลง MIDI => MIDI songs
+ลิงก์สมาชิก => Member links
+รหัสตั้งค่า => Settings PIN
+ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว => Show “Next song” full screen for 5 seconds before each queued song
+เสียงปรบมือเมื่อร้องจบเพลง (กดข้ามเพลงหรือเพลงของ Auto-DJ ไม่ดัง) => Applause when a song ends (not for skipped or Auto-DJ songs)
+กันหน้าจอดับระหว่างเปิดแอป (ปิดจอเองได้ตามปกติ เสียงยังเล่นต่อ) => Keep the screen on while the app is open (you can still turn it off; sound keeps playing)
+เก็บเพลงฮิตไว้ในเครื่องถาวร (ร้องได้แม้เน็ตช้า) => Keep top songs on this device (sing even on slow internet)
+ไม่เก็บ => Don’t keep
+20 เพลง => 20 songs
+คิวหมดแล้วเปิดเพลงฟังต่อให้เอง => Keep playing music when the queue is empty
+Auto-DJ: คิวหมดแล้วเปิดเพลงฟังต่อให้เอง => Auto-DJ: keep playing music when the queue is empty
+เปิดเพลงจาก => Play songs from
+สุ่มจากทุกเพลงของห้อง => Shuffle all songs in this room
+อยากฟังแบบมีเสียงร้อง ให้ทำเพลย์ลิสต์จากคลิปต้นฉบับแล้วเลือกตรงนี้ · เพลง VCD จะเปิดเสียงร้องให้เอง · มีคนจองเพลงเมื่อไร เพลงที่จองขึ้นทันที => To hear the singer, make a playlist from the original clips and choose it here · VCD songs play with vocals · A booked song starts right away
+ข้ามโลโก้ต้น-ท้ายเพลง => Skip logos at the start and end
+GMM Karaoke ข้ามต้น (วินาที) => GMM Karaoke: skip start (seconds)
+RS Karaoke ข้ามต้น (วินาที) => RS Karaoke: skip start (seconds)
+เพลงอื่น ข้ามต้น => Other songs: skip start
+ไม่ข้าม => Don’t skip
+3 วินาที => 3 seconds
+ตัดท้ายเพลง => Cut the end
+ไม่ตัด => Don’t cut
+ใช้กับวิดีโอ VCD ด้วย (ปกติใช้เฉพาะ YouTube) => Also for VCD videos (normally YouTube only)
+GMM / RS ใช้กับคลิปคาราโอเกะของค่ายเท่านั้น ใส่ 0 คือไม่ข้าม · เพลงที่ตั้ง ⏱ ไว้เองจะใช้เวลาของเพลงนั้น => GMM / RS apply only to those labels’ karaoke clips; 0 means don’t skip · Songs with their own ⏱ time use that time
+สไตล์ปุ่ม => Button style
+เรียบ (เดิม) => Plain (original)
+กำมะหยี่ => Velvet
+แป้นดีเจ => DJ pad
+แก้วใส => Glass
+เปลี่ยนทั้งจอหลักและมือถือของแขก จอทีวีตอนเต็มจอเหมือนเดิม => Changes the main screen and guests’ phones. The full-screen TV view stays the same
+โฆษณาในเพลง YouTube => Ads in YouTube songs
+ถ้าสมัคร YouTube Premium อยู่แล้ว ใช้สิทธิ์นั้นกับแอปนี้ได้ => If you already have YouTube Premium, you can use it with this app
+ดูวิธีใช้กับ YouTube Premium => How to use YouTube Premium
+เนื้อร้องเพลง MIDI บนจอ => MIDI lyrics on screen
+ขนาดตัวอักษร => Text size
+เล็ก => Small
+ปกติ => Normal
+ใหญ่ => Large
+ใหญ่มาก => Extra large
+สีตอนร้อง (บรรทัดบน / ล่าง) => Singing colour (top / bottom line)
+เหลือง / ฟ้า => Yellow / blue
+เขียว / ชมพู => Green / pink
+ส้ม / ม่วง => Orange / purple
+แดง / น้ำเงิน => Red / navy
+เหลืองทั้งสอง => Both yellow
+ฟ้าทั้งสอง => Both blue
+ขอบตัวอักษรหนา (อ่านง่ายเมื่อดูจากไกล) => Thick outline (easier to read from far away)
+ปรับจูนเนื้อร้อง MIDI => Tune MIDI lyrics
+(ใช้เมื่อเนื้อร้องวิ่งไม่ตรงเพลง) => (use when lyrics don’t match the music)
+เลื่อนเนื้อร้อง (มิลลิวินาที) => Shift lyrics (milliseconds)
+บรรทัดหัวไฟล์ .lyr => .lyr header lines
+อัตโนมัติ => Automatic
+ช่องต่อการขึ้นบรรทัด => Steps per line break
+สเกลเวลา Cursor => Cursor time scale
+ข้อมูลตรวจสอบจะขึ้นที่นี่หลังโหลดคลังและเล่นเพลง => Debug details appear here after songs load and play
+แขกจองเพลง => Guest bookings
+แขก 1 คนจองเพลงรอในคิวได้ไม่เกิน => Waiting songs allowed for 1 guest
+ไม่จำกัด => No limit
+เกินแล้วมือถือแขกจะขึ้น “รอหน่อยนะ” ร้องเสร็จแล้วจองเพิ่มได้ (คนคุมคิวและจอหลักไม่ถูกจำกัด) => Past the limit, guests are asked to wait until they have sung (controllers and the main screen have no limit)
+ให้แขกพิมพ์ข้อความแซวขึ้นกลางจอได้ (ขึ้น 5 วินาทีแล้วหายเอง) => Let guests put messages on the big screen (shown for 5 seconds)
+เวลาเงียบ (เกรงใจเพื่อนบ้าน) => Quiet hours (be kind to neighbours)
+เปิดใช้เวลาเงียบ => Use quiet hours
+ตั้งแต่ => From
+ถึง => To
+ความดังไม่เกิน => Maximum volume
+ช่วงนี้งดรับจองเพลงเพิ่มจากโทรศัพท์แขก (เพลงที่จองไว้แล้วยังเล่นจนจบ) => No new bookings from guests during this time (booked songs still play)
+สติกเกอร์ (เสียงเชียร์จากโทรศัพท์) => Stickers (cheers from phones)
+ในตัว: => Built in:
+ลองเล่น => Try it
+อีโมจิหรือคำสั้น ๆ เช่น 🍺 หรือ สุดยอด! => An emoji or a short word, e.g. 🍺 or Awesome!
+ป๊อป => Pop
+ปรบมือ => Clap
+แตรปาร์ตี้ => Party horn
+หัวเราะ => Laugh
+เสียงหัวเราะ => Laughter
+กริ๊ง => Chime
+ฟู่ว => Whoosh
+โอ้โห => Wow
+เศร้า => Sad
+ชนแก้ว => Cheers
+กลองรัว => Drum roll
+ติ๊ง ๆ => Ding
+เป่าปาก => Whistle
+ไม่มีเสียง => No sound
+เพิ่มสติกเกอร์ => Add sticker
+เสียง * => Sound: *
+ยังไม่มีสติกเกอร์ที่เพิ่มเอง => No custom stickers yet
+เปิดบนทีวีด้วยรหัส => Open on a TV with a code
+เปิดเบราว์เซอร์ (อินเทอร์เน็ต) ในทีวี แล้วพิมพ์ => Open the web browser (Internet) on the TV and type
+ทีวีจะขึ้นเลข 6 หลัก พิมพ์เลขนั้นตรงนี้ => The TV shows a 6-digit code. Type it here
+กด OK ที่รีโมททีวีหนึ่งครั้งเพื่อเริ่ม => Press OK once on the TV remote to start
+เลข 6 หลักบนทีวี => 6-digit code on the TV
+ต่อทีวี => Connect TV
+ต่อทีวีด้วยรหัส => Connect a TV with a code
+ต่อแล้วเพลงเล่นที่ทีวี เครื่องนี้เปลี่ยนเป็นจอควบคุมให้เอง · ใช้กับทีวีของคุณเท่านั้น · ทีวีบางรุ่นใช้ไม่ได้ ให้ใช้ Smart View หรือสาย HDMI แทน => Songs then play on the TV and this device becomes the control screen · Only connect your own TV · Some TVs won’t work; use Smart View or an HDMI cable instead
+ยกเลิกทีวีที่ต่อด้วยรหัสทั้งหมด => Disconnect all TVs connected with a code
+กำลังต่อ… => Connecting…
+ต่อทีวีแล้ว กด OK ที่รีโมททีวีเพื่อเริ่ม => TV connected. Press OK on the TV remote to start
+ต่อทีวีแล้ว เครื่องนี้เป็นจอควบคุม กด OK ที่รีโมททีวีเพื่อเริ่ม => TV connected. This device is now the control screen. Press OK on the TV remote to start
+ยกเลิกแล้ว ทีวีต้องใส่รหัสใหม่ => Disconnected. The TV needs a new code
+ต่อจอนี้กับห้องคาราโอเกะ => Connect this screen to a karaoke room
+ที่จอหลัก: ตั้งค่า › จอแยก (2 จอ) แล้วพิมพ์เลขนี้ => On the main screen: Settings › Two screens (2), then type this code
+หรือสแกน QR ด้วยมือถือผู้ควบคุม => Or scan the QR with a controller’s phone
+ขอเลขใหม่ => Get a new code
+เชื่อมต่อไม่ได้ กำลังลองใหม่… => Can’t connect. Trying again…
+ต่อห้องอื่น => Connect to another room
+แตะจอ หรือกด OK ที่รีโมทเพื่อเริ่ม => Tap the screen or press OK on the remote to start
+ให้ทีวีที่ขึ้นเลขนี้เล่นเพลงของห้องคุณใช่ไหม เช็กเลขให้ตรงก่อน และต่อกับทีวีของคุณเท่านั้น => Play your room’s songs on the TV showing this code? Check the code first, and only connect your own TV
+เปิดหน้าทีวีของแอปบนทีวี (ดูลิงก์ที่จอหลัก: ตั้งค่า › จอแยก) แล้วพิมพ์เลขที่ขึ้น ต่อกับทีวีของคุณเท่านั้น => Open the app’s TV page on the TV (find the link on the main screen: Settings › Two screens), then type the code. Only connect your own TV
+มือถือเครื่องนี้ยังไม่ได้เป็นผู้ควบคุม => This phone isn’t a controller yet
+สแกน QR ผู้ควบคุมที่จอหลักก่อน แล้วกด ☰ › ต่อทีวีด้วยรหัส => First scan the controller QR on the main screen, then press ☰ › Connect a TV with a code
+ไม่พบเลขนี้ ดูเลขบนทีวีอีกครั้ง (เลขเปลี่ยนทุก 10 นาที) => Code not found. Check the TV again (it changes every 10 minutes)
+มีทีวีขอรหัสพร้อมกันมาก รอสักครู่แล้วลองใหม่ => Too many TVs are asking for codes. Try again in a moment
+ต่อทีวีได้จากจอหลักหรือมือถือผู้ควบคุมเท่านั้น => TVs can only be connected from the main screen or a controller’s phone
+ต่ออายุได้ที่จอหลักหรือจอควบคุม ต่อแล้วจอนี้กลับมาใช้ได้เอง => Renew on the main or control screen. This screen then comes back by itself
+ส่งความเห็น / ขอเพลง => Feedback / request a song
+ข้อความนี้ส่งถึงผู้ขายแอป พร้อมชื่อห้องและสิ่งที่คุณพิมพ์ => This goes to the app seller, with your room name and what you type
+ข้อความนี้ส่งถึงผู้ขายแอป พร้อมชื่อห้อง ชื่อของคุณ และสิ่งที่คุณพิมพ์ => This goes to the app seller, with the room name, your name and what you type
+แจ้งปัญหา => Problem
+ขอเพลง => Song request
+ข้อเสนอแนะ => Suggestion
+พิมพ์ข้อความ เช่น อยากได้เพลงอะไร หรือติดปัญหาตรงไหน => Your message, e.g. a song you want or a problem you have
+ข้อความ => Message
+LINE หรือเบอร์ให้ติดต่อกลับ (ไม่บังคับ) => LINE or phone number for a reply (optional)
+ติดต่อกลับ => Contact
+ส่งแล้ว ขอบคุณครับ => Sent. Thank you
+วันนี้มีคนส่งความเห็นเต็มแล้ว ลองใหม่พรุ่งนี้ => Too many messages today. Please try again tomorrow
+เปิด 2 เครื่องพร้อมกัน: => Use 2 devices together:
+จอร้องเพลง => Singing screen
+(ต่อทีวี เห็นแต่เพลงเต็มจอ) และ => (on the TV, song only) and
+จอควบคุม => Control screen
+(ขอเพลง จัดคิว ตั้งค่า กดเล่น/ข้าม) · เปิดแบบ 2 จอแล้วอย่าเปิดหน้าปกตินี้ค้างไว้อีกเครื่อง เพลงจะเล่นซ้อนกัน => (book, arrange, settings, play/skip) · With 2 screens, don’t leave this normal page open on another device or songs will play twice
+เปิดบนเครื่องที่ต่อทีวี แล้วแตะ “เริ่ม” หนึ่งครั้ง => Open on the device connected to the TV, then tap “Start” once
+คัดลอก => Copy
+เปิดเครื่องนี้ => Open here
+เปิดบนเครื่องหรือมือถือของคนคุม => Open on the controller’s device or phone
+หน้าปกติ (จอเดียว) => Normal page (one screen)
+หน้าปกติ => Normal page
+เล่นเพลงและควบคุมในเครื่องเดียว => Play and control on one device
+กลับหน้าปกติ => Back to normal page
+ลิงก์ทั้งสองมีรหัสห้องของคุณ อย่าส่งให้แขก (แขกใช้ QR จองเพลง) => Both links contain your room key. Don’t send them to guests (guests use the song QR)
+วิดีโอ VCD (.dat) แยกไฟล์ => VCD videos (.dat) as files
+— ไม่บังคับ => — optional
+ไฟล์ที่เลือกตรงนี้ต้องเลือกใหม่ทุกครั้งที่เปิด => Files chosen here must be chosen again each time you open the app
+เปิดใช้เพลง MIDI ในเครื่องนี้ => Use MIDI songs on this device
+ปิดแล้วเพลง MIDI จะไม่ขึ้นในการค้นหา และแอปไม่อ่านไฟล์ตอนเปิด (เปิดเร็วขึ้น) ไฟล์ที่เก็บไว้ไม่หาย เปิดกลับเมื่อไหร่ก็ได้ => When off, MIDI songs don’t show in search and the app starts faster. Saved files stay; turn it back on any time
+เพลง MIDI จาก Google Drive => MIDI songs from Google Drive
+โหลดเสียงดนตรีจาก Drive => Load instrument sounds from Drive
+เพิ่มไฟล์เพลง MIDI => Add MIDI files
+เลือก .zip ทั้งชุด หรือเลือกไฟล์แยก .emk / .mid + .lyr + .cur ได้หลายไฟล์พร้อมกัน ชุดเดิมไม่หาย ไฟล์อยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเน็ต => Choose a whole .zip, or several .emk / .mid + .lyr + .cur files. Existing songs stay. Files stay on this device and are not uploaded
+เก็บสำเนาไว้ในเครื่องนี้ ไม่ต้องเลือกใหม่ทุกครั้ง => Keep a copy on this device so you don’t have to choose again
+SoundFont (ไฟล์เสียงดนตรี .sf2) => SoundFont (.sf2 instrument sounds)
+เพลง MIDI ต้องมีไฟล์นี้จึงมีเสียง เลือกครั้งเดียว แอปจำไว้ => MIDI songs need this file to make sound. Choose it once; the app remembers it
+— ใช้ไฟล์ .sf2 ที่เลือกเอง — => — use my own .sf2 file —
+ตั้งรหัส 4–6 หลัก เพื่อกันแขกเข้าหมวดที่มี 🔒 (คลังเพลง ลิงก์สมาชิก รหัสตั้งค่า) · หมวดอื่นยังเปิดได้ => Set a 4–6 digit PIN to keep guests out of sections marked 🔒 · Other sections stay open
+รหัส 4–6 หลัก ใช้กันแขกเข้าหมวดที่มี 🔒 (คลังเพลง ลิงก์สมาชิก รหัสตั้งค่า) หมวดอื่นยังปรับได้ => A 4–6 digit PIN keeps guests out of sections marked 🔒. Other sections stay open
+รหัสใหม่ 4–6 หลัก => New 4–6 digit PIN
+ตั้งรหัส => Set PIN
+ยกเลิกรหัส => Remove PIN
+ข้อกำหนดการใช้งาน => Terms of use
+ข้อกำหนดการใช้งาน คาราOK => KaraOK terms of use
+ฉบับวันที่ * => Version *
+ข้อกำหนดการใช้งานและข้อมูลส่วนบุคคล => Terms of use and privacy
+ลบคลังที่เก็บไว้ในเครื่อง => Delete songs saved on this device
+บันทึกและกลับไปร้องเพลง => Save and go back to singing
+บันทึกและกลับไปหน้าควบคุม => Save and go back to control
+ใส่รหัสตั้งค่า => Enter the settings PIN
+หมวดนี้ล็อกไว้ => This section is locked
+รหัส 4–6 หลัก => 4–6 digit PIN
+ปลดล็อก => Unlock
+ยินดีต้อนรับสู่ คาราOK 🎤 => Welcome to KaraOK 🎤
+ข้าม => Skip
+เริ่มดูวิธีใช้ (ไม่ถึง 1 นาที) => Show me how (under 1 minute)
+ฉันอ่านและรับทราบข้อกำหนดการใช้งานแล้ว => I have read and accept the terms of use
+ยอมรับและเริ่มใช้งาน => Accept and start
+ใช้กับ YouTube Premium => Using YouTube Premium
+วิธีใช้กับ YouTube Premium => How to use YouTube Premium
+วิธีตั้งค่า => Setup
+ทำบนเครื่องที่เปิดเพลงขึ้นทีวี โทรศัพท์ของคนจองเพลงไม่ต้องทำ => Do this on the device that plays songs on the TV. Guests’ phones don’t need it
+เปิด => Open
+ในเบราว์เซอร์เดียวกับแอปนี้ (ไม่ใช่แอป YouTube) แล้วเข้าสู่ระบบด้วยบัญชีที่มี Premium => in the same browser as this app (not the YouTube app) and sign in with your Premium account
+กลับมาโหลดหน้านี้ใหม่ แล้วเล่นเพลง YouTube => Come back, reload this page, and play a YouTube song
+ถ้ายังมีโฆษณา => If you still see ads
+อย่าใช้โหมดไม่ระบุตัวตน => Don’t use incognito mode
+มีหลายบัญชี ให้กดรูปโปรไฟล์ใน youtube.com แล้วสลับไปบัญชีที่มี Premium => With several accounts, tap your profile picture on youtube.com and switch to the Premium one
+ใน Chrome เปิดการตั้งค่าเว็บไซต์ › คุกกี้ของบุคคลที่สาม แล้วอนุญาต youtube.com => In Chrome, open Site settings › Third-party cookies and allow youtube.com
+คำโปรโมตที่เจ้าของคลิปใส่ไว้ในคลิปเองจะยังอยู่ => Promotions built into a clip by its owner will still show
+ก่อนสมัคร => Before you subscribe
+ไม่มี Premium ก็ใช้แอปนี้ได้ครบ แต่เพลง YouTube อาจมีโฆษณา => Everything in this app works without Premium, but YouTube songs may have ads
+เลือก Premium แบบเต็ม เพราะ Premium Lite ยังอาจมีโฆษณาในเพลง => Choose full Premium. Premium Lite may still show ads on music
+Premium เป็นบริการของ YouTube สมัครและจ่ายกับ YouTube โดยตรง ไม่รวมในค่าใช้แอปนี้ และแอปรับประกันแทน YouTube ไม่ได้ว่าจะไม่มีโฆษณาทุกคลิป => Premium is a YouTube service, paid directly to YouTube and not included in this app’s price. The app can’t promise on YouTube’s behalf that every clip is ad-free
+Premium ไม่ใช่สิทธิ์เปิดเพลงในร้านหรือที่สาธารณะ => Premium does not give you the right to play songs in shops or public places
+ดูแพ็กเกจและราคาที่ YouTube => See plans and prices on YouTube
+วิธีแก้ของ YouTube เมื่อยังเห็นโฆษณา => YouTube help: still seeing ads
+แนะนำการใช้ => Guide
+ย้อนกลับ => Back
+สั่งซื้อ => Buy
+คุณกำลังทดลองใช้ => You are trying
+สั่งซื้อแล้วร้องได้ต่อเนื่อง ไม่มีหน้านี้มาคั่น => Buy to keep singing without this page
+ปิดแล้วร้องต่อ => Close and keep singing
+ไปหน้าสั่งซื้อ => Go to the order page
+ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง => The shop has opened my room. Try again
+กลับไปร้องเพลง => Back to singing
+(ยังไม่มีไฟล์ *) => (no file yet: *)
+20 เพลง (ยังไม่มีไฟล์ 3) => 20 songs (no file yet: 3)
+ห้องของ * => *’s room
+ใช้ได้ถึง * => valid until *
+เพลงจากคลังและ YouTube กด “บันทึกและกลับไปร้องเพลง” ได้เลย => Songs from the library and YouTube. Press “Save and go back to singing”
+เพลงจาก YouTube (วางลิงก์คลิปหรือเพลย์ลิสต์) กด “บันทึกและกลับไปร้องเพลง” ได้เลย => YouTube songs (paste clip or playlist links). Press “Save and go back to singing”
+เพลงจาก YouTube (ค้นหาหรือวางลิงก์) กด “บันทึกและกลับไปร้องเพลง” ได้เลย => YouTube songs (search or paste links). Press “Save and go back to singing”
+ใช้เฉพาะครั้งนี้ => this time only
+ลบ => Delete
+ยังไม่มีไฟล์เสียงในเครื่องนี้ แอปจะโหลดให้เองตอนเล่นเพลง MIDI เพลงแรก => No instrument sounds on this device yet. The app loads them with the first MIDI song
+ยังไม่มีไฟล์เสียง เพลง MIDI จะยังเล่นไม่ได้ เลือกไฟล์ .sf2 ก่อน => No instrument sounds yet. Choose an .sf2 file before playing MIDI songs
+ใช้ SoundFont ที่เก็บไว้ * => Using saved SoundFont *
+เพิ่มชุดนี้ไว้แล้ว => This set is already added
+ไม่พบเพลง MIDI (.mid หรือ .emk) ในไฟล์นี้ => No MIDI songs (.mid or .emk) in this file
+กำลังเก็บ * => Saving *
+ต้องแปลงเป็น .zip ก่อน => convert it to .zip first
+ไม่ใช่ไฟล์ MIDI => not a MIDI file
+กำลังอ่าน * => Reading *
+เพิ่มแล้ว * => Added *
+กดอีกครั้งเพื่อลบ => Press again to delete
+ลบ “*” แล้ว => Deleted “*”
+เปิดเพลง MIDI แล้ว => MIDI songs on
+ปิดเพลง MIDI แล้ว ไฟล์ยังเก็บไว้ในเครื่อง => MIDI songs off. Files stay on this device
+ไฟล์ VCD => VCD file
+กำลังเก็บ… => Saving…
+พร้อมใช้ 20 เพลงจาก Drive => 20 songs ready from Drive
+เสียงดนตรีจาก Drive อยู่ในเครื่องนี้แล้ว => Instrument sounds are on this device
+กำลังโหลดเสียงดนตรีครั้งแรก 20% => Loading instrument sounds for the first time 20%
+กำลังโหลดเสียงดนตรีครั้งแรก… => Loading instrument sounds for the first time…
+โหลดเสียงดนตรีไม่สำเร็จ: * => Couldn’t load instrument sounds: *
+จะโหลดตอนเล่นเพลง MIDI ครั้งแรก => Loads with the first MIDI song
+ลบสำเนาในเครื่องแล้ว => Deleted the saved copy
+ยังไม่มีเพลง => No songs yet
+กำลังโหลด SoundFont… => Loading SoundFont…
+ยังไม่ได้เลือก SoundFont (หน้าตั้งค่า) => No SoundFont chosen (Settings)
+บันทึกแล้ว => Saved
+เพลงนี้อยู่ในคิวแล้ว => This song is already in the queue
+เพลงนี้อยู่ในคิวแล้ว (ลำดับที่ 3) => This song is already in the queue (number 3)
+ค้นหาได้อีก ~20 ครั้งวันนี้ (รีเซ็ต 15:00 น.) => ~20 searches left today (resets 15:00)
+ค้นหาได้อีก – ครั้งวันนี้ => – searches left today
+เพลงเล่นที่จอร้องเพลง => Songs play on the singing screen
+เมโลดี้: เปิด => Melody: on
+เมโลดี้: ปิด => Melody: off
+ผู้ควบคุมสั่งข้ามไปเพลงถัดไป => A controller skipped to the next song
+เพลงนี้ปรับคีย์ไม่ได้ => This song’s key can’t be changed
+เริ่มเพลงนี้ใหม่ (ที่ 0:20) => Restart this song (from 0:20)
+ความดัง 20% => Volume 20%
+กลับคีย์ 0 => Back to key 0
+เล่นเพลง => Playback
+เล่น / หยุด => Play / pause
+ข้ามเพลง => Skip song
+ถอย 10 วินาที => Back 10 seconds
+ไป 10 วินาที => Forward 10 seconds
+ถอย 10 วิ => Back 10 s
+ไป 10 วิ => Forward 10 s
+ตัดเสียงร้อง / เมโลดี้ => Vocals / melody off
+เพิ่มคีย์ => Key up
+ลดคีย์ => Key down
+ดังขึ้น => Louder
+เบาลง => Quieter
+จอ => Screen
+QR จองเพลง (แขก) => Song QR (guests)
+ประกาศเพลงต่อไป เปิด/ปิด => “Next song” screen on/off
+ประกาศเพลงต่อไป: เปิด => “Next song” screen: on
+ประกาศเพลงต่อไป: ปิด => “Next song” screen: off
+คิวและคลังเพลง => Queue and songs
+เปิดคิว => Open queue
+เพลย์ลิสต์ => Playlists
+สุ่มลำดับคิว => Shuffle queue
+สุ่มลำดับคิวแล้ว => Queue shuffled
+แป้นเสียง => Sound pad
+ปาร์ตี้ => Party
+Auto-DJ เปิด/ปิด => Auto-DJ on/off
+Auto-DJ: เปิด => Auto-DJ: on
+Auto-DJ: ปิด => Auto-DJ: off
+แผงนี้ => This panel
+ปิดหน้าต่าง / ออกเต็มจอ => Close window / exit full screen
+ถัดไป: => Next:
+โหลดแล้ว => Loaded
+โหลดไม่ได้ จะเล่นจากเน็ต => Couldn’t load; will stream
+ทดลองใช้ฟรี => Free trial
+ทดลอง เหลือ 20 นาที => Trial: 20 min left
+ทดลอง เหลือ 20 ชม. => Trial: 20 h left
+หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤 => Your trial has ended. Thanks for trying 🎤
+ลิงก์นี้ใช้ไม่ได้แล้ว => This link no longer works
+กำลังพาไปหน้าสั่งซื้อ => Taking you to the order page
+ลิงก์ยังใช้ไม่ได้ => The link still doesn’t work
+ทดลองใช้เหลือ 20 นาที สั่งซื้อแล้วร้องต่อได้ด้วยลิงก์เดิม => 20 min of trial left. Buy to keep singing with the same link
+เช็กอินเทอร์เน็ตแล้วลองใหม่ => Check your internet and try again
+เพลงตัวอย่าง => Sample songs
+วิดีโอ VCD => VCD video
+มีเพลง MIDI ตัวอย่าง 20 เพลงให้ลองร้อง => 20 sample MIDI songs to try
+เพิ่มเพลง MIDI หรือวิดีโอ VCD ของคุณเองได้ ไฟล์อยู่ในเครื่องนี้เท่านั้น => You can add your own MIDI songs or VCD videos. Files stay on this device
+เพิ่มเพลง MIDI ของคุณเองได้ ไฟล์อยู่ในเครื่องนี้เท่านั้น => You can add your own MIDI songs. Files stay on this device
+เพิ่มวิดีโอ VCD ของคุณเองได้ ไฟล์อยู่ในเครื่องนี้เท่านั้น => You can add your own VCD videos. Files stay on this device
+ดูเพลงตัวอย่าง => See sample songs
+เพิ่ม MIDI => Add MIDI
+เพิ่ม VCD => Add VCD
+ทดลองใช้ => Trial
+คิวเต็มแล้ว => The queue is full
+ไม่พบเพลย์ลิสต์นี้ => Playlist not found
+ไม่พบเพลย์ลิสต์นี้ (อาจถูกลบไปแล้ว) => Playlist not found (it may have been deleted)
+ปิดการจองจากมือถือแล้ว เพราะไม่มีการใช้งานสักพัก กด “QR จองเพลง” เพื่อเปิดใหม่ => Phone booking closed after a while without use. Press “Song QR” to open it again
+1. ใส่เพลงแรก => 1. Add your first song
+พิมพ์ชื่อเพลงหรือนักร้องในช่องนี้ ไม่เจอก็วางลิงก์จาก YouTube ได้ => Type a song or singer here. Not found? Paste a YouTube link
+หาเพลงคาราโอเกะใน => Find a karaoke song on
+กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม” => press Share › Copy link, paste it here and press “Add”
+พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้ => Type a song name or paste a YouTube link here
+เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว => Then press ▶ to sing now or + to queue it
+2. ให้เพื่อนจองจากมือถือ => 2. Let friends book from their phones
+กดปุ่มนี้แล้วให้เพื่อนสแกน QR ใส่ชื่อ แล้วจองเพลงได้เลย ไม่ต้องลงแอป => Press this and let friends scan the QR, enter a name and book. No app needed
+3. ดูว่าใครร้องต่อ => 3. See who sings next
+เพลงที่ทุกคนจองมารวมกันที่นี่ เลื่อนลำดับหรือลบได้ เพลงจบแล้วขึ้นเพลงถัดไปให้เอง => Everyone’s songs are here. Reorder or delete them. The next song starts by itself
+4. ระหว่างร้อง => 4. While singing
+หยุด เริ่มใหม่ ข้ามเพลงได้ที่แถบนี้ แตะ “🎚 เสียง” เพื่อปรับความดังและคีย์ => Pause, restart or skip here. Tap “🎚 Sound” for volume and key
+หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้ => Pause, restart, skip and change the volume here
+5. ขึ้นจอทีวี => 5. Show it on a TV
+ต่อทีวีด้วย Smart View, Chromecast หรือสาย HDMI แล้วกดปุ่มนี้ จอจะเหลือแค่เพลง กด Esc หรือปัดกลับเพื่อออก => Connect with Smart View, Chromecast or HDMI, then press this to show only the song. Press Esc or swipe back to exit
+6. ปรับให้เข้ากับงาน => 6. Fit it to your party
+จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า => Limit songs per person, lower the volume at night or use 2 screens in Settings
+มี YouTube Premium อยู่แล้ว? => Already have YouTube Premium?
+ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ => See this guide again with the ❓ button
+เริ่มร้องเพลง => Start singing
+กำลังโหลด… => Loading…
+โหลดข้อกำหนดไม่ได้ โหลดหน้าใหม่อีกครั้ง => Couldn’t load the terms. Reload the page
+ลองร้องฟรีได้เลย ไม่ต้องสมัคร ทุก 3 นาทีจะมีหน้าชวนสั่งซื้อขึ้นมา กดปิดแล้วร้องต่อได้ มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน => Sing for free, no sign-up. Every 3 minutes an order page appears; close it and keep singing. First, a look at the 6 main buttons
+ห้องนี้ลองใช้ฟรีได้ 1 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน => This room is free for 1 hour with everything included. First, a look at the 6 main buttons
+มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน => First, a look at the 6 main buttons
+ปิดเพลง MIDI อยู่ ข้ามเพลง * ข้ามไปเพลงถัดไป => MIDI songs are off. Skipping *
+ไม่พบไฟล์ของเพลง * ข้ามไปเพลงถัดไป => No file for * . Skipping
+แขกจองรอในคิวได้คนละ 3 เพลง => Guests can have 3 waiting songs each
+แขกจองได้ไม่จำกัด => No booking limit for guests
+เริ่มเวลาเงียบ: ลดความดัง => Quiet hours: volume lowered
+เริ่มเวลาเงียบ: ลดความดัง และงดรับจองเพลงเพิ่ม => Quiet hours: volume lowered, no new bookings
+หมดเวลาเงียบแล้ว => Quiet hours are over
+Auto-DJ เปิดเพลงไม่ได้ พัก 1 นาทีแล้วจะลองใหม่ => Auto-DJ can’t play songs. Trying again in 1 minute
+ไม่มีเพลงในรายการที่เลือกให้ Auto-DJ จึงสุ่มจากทุกเพลง => The Auto-DJ list is empty, so it shuffles all songs
+ยังไม่มีเพลงให้ Auto-DJ เปิด เพิ่มเพลย์ลิสต์แล้วเลือกในตั้งค่า => Nothing for Auto-DJ to play. Add a playlist and choose it in Settings
+เปิด Auto-DJ: คิวหมดแล้วเปิดเพลงต่อให้เอง => Auto-DJ on: music continues when the queue is empty
+ปิด Auto-DJ แล้ว => Auto-DJ off
+สั่งหมุนวงล้อที่จอร้องเพลงแล้ว => Spinning the wheel on the singing screen
+กำลังสุ่ม… => Spinning…
+ในคิวต้องมีอย่างน้อย 2 เพลง => The queue needs at least 2 songs
+ยังมีเพลงให้สุ่มไม่พอ ลองเลือกรายการอื่น => Not enough songs. Try another list
+วงล้อ => Wheel
+ร้องเลย: * => Singing now: *
+ร้องต่อไป: * => Up next: *
+เพิ่มเข้าคิว: * => Added to queue: *
+เพลย์ลิสต์: * => Playlist: *
+จองโดย * => booked by *
+กำลังเปิดจาก Google Drive… => Opening from Google Drive…
+เล่นไม่ได้: * => Can’t play: *
+เพลงนี้ยังโหลดไม่เสร็จ เล่นจากเน็ตไปก่อน => Still loading; streaming for now
+เปิดไฟล์ไม่ได้: * => Can’t open the file: *
+ไฟล์นี้* เปิดได้เฉพาะเครื่องเจ้าของ ข้ามไปเพลงถัดไป => This file only plays on the owner’s device. Skipping
+โหลดตัวเล่น YouTube ไม่ได้ => Couldn’t load the YouTube player
+ลิงก์ไม่ถูกต้อง => Invalid link
+เล่นไม่ได้ => Can’t play
+คลิปถูกลบหรือเป็นส่วนตัว => The clip was deleted or is private
+เจ้าของคลิปไม่อนุญาตให้เล่นนอก YouTube => The owner doesn’t allow playing outside YouTube
+ข้าม “*” => Skipped “*”
+ถ้าวิดีโอยังไม่เริ่ม แตะที่วิดีโอหนึ่งครั้ง => If the video doesn’t start, tap it once
+วางลิงก์ YouTube ในช่องด้านบน แล้วกด Enter => Paste a YouTube link above and press Enter
+วางลิงก์ YouTube ในช่องด้านบน => Paste a YouTube link above
+แนะนำ: วางลิงก์เพลย์ลิสต์ => Tip: paste a playlist link
+ได้ทีละหลายสิบเพลง แล้วกด “เพิ่มทั้งหมดเข้าคิว” หรือ “บันทึกเป็นเพลย์ลิสต์ในแอป” => to get dozens of songs, then press “Add all to queue” or “Save as a playlist”
+จองได้ทีละหลายเพลง => to book many songs at once
+หาเพลงใน => Find songs on
+แล้วกด แชร์ › คัดลอกลิงก์ => then press Share › Copy link
+วิธีเอาลิงก์: เปิด => To get a link: open
+แอป YouTube => the YouTube app
+› เลือกเพลง › แชร์ › คัดลอกลิงก์ แล้วกลับมาวาง => › pick a song › Share › Copy link, then paste it here
+เพลงที่เคยร้องดูได้ที่แท็บ “ฮิต” (ล่าสุด/ร้องบ่อย) => Songs you’ve sung are in the “Top” tab
+เพลงที่เคยร้องในห้องนี้ ดูได้ที่แท็บ “ฮิต” => Songs sung in this room are in the “Top” tab
+ห้องนี้ไม่มีการค้นหา YouTube => This room has no YouTube search
+ห้องนี้ไม่มีการค้นหา => This room has no search
+กำลังค้นหา… => Searching…
+เพลย์ลิสต์ YouTube => YouTube playlist
+กำลังโหลดตัวเล่นวิดีโอ… => Loading the video player…
+อ่านวิดีโอไม่ได้: * => Can’t read the video: *
+ตามที่จำไว้ของเพลงนี้ => as saved for this song
+ข้ามไปเริ่มที่ 0:20 … => Starting from 0:20 …
+เปิดเพลงนี้ไม่ได้ => Can’t play this song
+(เล่นจากไฟล์ที่โหลดไว้) => (from the saved file)
+(เล่นจากเน็ต) => (streaming)
+ข้ามไปเพลงถัดไปใน 8 วินาที => next song in 8 seconds
+ปรับระดับเสียงร้องได้เฉพาะวิดีโอ VCD => The vocal level only works for VCD videos
+กดปิดเสียงร้องก่อน แล้วจึงปรับระดับได้ => Turn vocals off first, then set the level
+เสียงร้องเหลือ 20% => Vocals at 20%
+จำช่องเสียงร้องของเพลงนี้แล้ว ครั้งหน้าจะตั้งให้เอง => Vocal setting saved for this song
+ยังไม่มีเพลงที่กำลังเล่น => No song is playing
+เพลงนี้ถูกแจ้งอาการนี้ไปแล้ว => This problem was already reported
+เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ => Someone already reported this. Thank you
+แจ้งแล้ว ขอบคุณครับ => Reported. Thank you
+แจ้งไม่ได้: * => Couldn’t report: *
+หน่วงภาพเพิ่ม (ใช้เมื่อภาพมาก่อนเสียง) => More picture delay (when picture is ahead of sound)
+หน่วงภาพลด (ใช้เมื่อเสียงมาก่อนภาพ) => Less picture delay (when sound is ahead of picture)
+เพลงนี้ไม่มีเมโลดี้แยกให้ปิด => This song has no separate melody
+เพลงนี้ปิดเสียงร้องนำไม่ได้ => This song’s vocals can’t be turned off
+เปิดเมโลดี้นำร้อง => Guide melody on
+ปิดเมโลดี้นำร้อง => Guide melody off
+เปิดเสียงร้องนำ (สเตอริโอ) => Vocals on (stereo)
+ตัดเสียงร้องตรงกลาง (L−R) สำหรับเพลงที่เสียงร้องไม่ได้แยกซ้าย-ขวา ถ้ายังได้ยิน กดอีกครั้ง => Centre vocals cut (L−R), for songs without separate channels. Still hear them? Press again
+ปิดเสียงร้องนำ: ใช้เฉพาะช่องซ้าย ถ้ายังได้ยินเสียงร้อง กดอีกครั้ง => Vocals off: left channel only. Still hear them? Press again
+ปิดเสียงร้องนำ: ใช้เฉพาะช่องขวา ถ้ายังได้ยินเสียงร้อง กดอีกครั้ง => Vocals off: right channel only. Still hear them? Press again
+กำลังเตรียมตัวปรับคีย์… => Preparing key change…
+ปรับคีย์วิดีโอไม่ได้: * => Can’t change the video’s key: *
+ใช้ปุ่มเล่น/หยุดในวิดีโอ => Use the play/pause button in the video
+เลือกเพลงก่อน => Pick a song first
+แตะสองครั้งที่จอเพื่อออกจากเต็มจอ => Double-tap the screen to exit full screen
+ไม่มีไฟล์เนื้อร้อง => no lyrics file
+กด ▶ เพื่อเริ่มคิว => Press ▶ to start the queue
+ตั้งให้เริ่มที่ 0:20 แล้ว => Will start at 0:20
+ตั้งให้เริ่มที่ 0:20 แล้ว (ทุกเพลง) => Will start at 0:20 (every song)
+ตั้งให้เริ่มจากต้นเพลงแล้ว => Will start from the beginning
+ตั้งให้เริ่มจากต้นเพลงแล้ว (ทุกเพลง) => Will start from the beginning (every song)
+บันทึกเพลย์ลิสต์ไม่ได้: * => Couldn’t save the playlist: *
+เพิ่ม 20 เพลงเข้าคิวแล้ว => Added 20 songs to the queue
+เพิ่ม 20 เพลงเข้าคิวแล้ว (ข้าม 3 เพลงที่อยู่ในคิวแล้วหรือไม่มีไฟล์) => Added 20 songs to the queue (skipped 3 already queued or without a file)
+เพิ่ม 20 เพลงเข้าคิวแล้ว (ข้าม 3 เพลงที่อยู่ในคิวแล้ว) => Added 20 songs to the queue (skipped 3 already queued)
+จัดลำดับได้ที่แท็บ คิว => reorder them in the Queue tab
+ยังไม่มีเพลย์ลิสต์ => No playlists yet
+ตั้งชื่อเพลย์ลิสต์ก่อน => Name the playlist first
+ตั้งชื่อเพลย์ลิสต์ => Playlist name
+สร้าง “*” แล้ว (20 เพลง) ดูได้ที่แท็บ ลิสต์ => Created “*” (20 songs). See the Lists tab
+เพิ่ม 20 เพลงลง “*” แล้ว => Added 20 songs to “*”
+เพลงนี้อยู่ใน “*” แล้ว => This song is already in “*”
+กลับ => Back
+เปลี่ยนชื่อ => Rename
+เข้าคิวทั้งหมด => Queue all
+สุ่มแล้วเข้าคิว => Shuffle and queue
+ตั้งเวลาเริ่ม => Set start time
+เพิ่มเข้าคิว => Add to queue
+เลื่อนขึ้น => Move up
+เลื่อนลง => Move down
+เอาออก => Remove
+ยังไม่มีเพลง กด 📃 ข้างเพลงในแท็บ คลังเพลง หรือ YouTube เพื่อเพิ่ม => No songs yet. Press 📃 next to a song in the Songs or YouTube tab to add it
+สร้างเพลย์ลิสต์ใหม่ => New playlist
+เพลย์ลิสต์ใหม่ => New playlist
+บันทึกคิวตอนนี้ => Save this queue
+ยังไม่มีเพลย์ลิสต์ กด “สร้างเพลย์ลิสต์ใหม่” หรือกด 📃 ข้างเพลงที่ชอบ => No playlists yet. Press “New playlist”, or 📃 next to a song you like
+ร้อง 3 ครั้ง => sung 3 times
+ค้นชื่อเพลง / นักร้อง หรือวางลิงก์ YouTube => Song / singer, or paste a YouTube link
+ชื่อเพลง / นักร้อง หรือลิงก์ YouTube => Song / singer or YouTube link
+ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter => Search YouTube or paste a clip/playlist link, then Enter
+ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ => Search YouTube or paste a clip/playlist link
+วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter => Paste a YouTube link (clip or playlist), then Enter
+วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) => Paste a YouTube link (clip or playlist)
+เพิ่ม => Add
+ยังไม่มีไฟล์ => no file yet
+ร้องต่อไป => Sing next
+กำลังร้อง: => Singing:
+กำลังร้อง => Now singing
+บันทึกคิวเป็นเพลย์ลิสต์ => Save the queue as a playlist
+บันทึก => Save
+ตั้งเวลาเริ่มทุกเพลง => Set a start time for every song
+ทุกเพลง => All songs
+สุ่ม => Shuffle
+ล้างคิว => Clear queue
+ล้าง => Clear
+คิวว่าง => The queue is empty
+ร้องบ่อย (90 วัน) => Most sung (90 days)
+ร้องบ่อย => Most sung
+ร้องล่าสุด => Recently sung
+ยังไม่มีประวัติการร้องพอ ร้องไปสักพักแล้วจะเริ่มเก็บเอง => Not enough history yet. It starts saving after you sing for a while
+ยังไม่มีประวัติการร้อง ร้องสักเพลงแล้วจะขึ้นที่นี่ => No history yet. Sing a song and it shows here
+20 เพลง (ข้าม 3 คลิปที่เจ้าของไม่ให้เล่นนอก YouTube) => 20 songs (skipped 3 clips that can’t play outside YouTube)
+เพิ่มทั้งหมดเข้าคิว => Add all to queue
+บันทึกเป็นเพลย์ลิสต์ในแอป => Save as a playlist
+กำลังโหลดรายการเพลง… => Loading the song list…
+กำลังโหลดรายชื่อเพลง… => Loading songs…
+ไม่เจอเพลงที่หา? วางลิงก์จาก YouTube ในช่องค้นหาได้ => Can’t find it? Paste a YouTube link in the search box
+ไม่เจอเพลงที่หา? วางลิงก์จากแอป YouTube ในช่องค้นหาได้ => Can’t find it? Paste a link from the YouTube app in the search box
+ไม่เจอเพลงที่หา? กด “ค้นหา” เพื่อค้นจาก YouTube ทั้งหมด => Can’t find it? Press “Search” to search all of YouTube
+พบ 100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง => First 100 matches. Type more to narrow it down
+พบ 20 เพลง => 20 songs found
+ไม่พบเพลงนี้ในรายการ => Not in the list
+มี 20 เพลงให้ค้น ลองเพลงเหล่านี้ => 20 songs to search. Try these
+กด “เพิ่ม” เพื่อดึงเพลงจากลิงก์นี้ => Press “Add” to get songs from this link
+กด “ค้นหา” เพื่อดึงเพลงจากลิงก์นี้ => Press “Search” to get songs from this link
+พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube => Type a song name and press Enter, or paste a YouTube link
+ยังไม่มีคลังเพลง กด “ตั้งค่า” => No songs yet. Press “Settings”
+พิมพ์ค้นหาเพื่อดูเพลงอื่น => Search to see more songs
+ไม่พบเพลง => No songs found
+เพลงนี้ยังไม่มีไฟล์ => This song has no file yet
+20 เพลงจากเพลย์ลิสต์ YouTube => 20 songs from a YouTube playlist
+20 เพลงในคิวตอนนี้ => 20 songs in the queue now
+สร้างเพลย์ลิสต์เปล่า แล้วค่อยกด 📃 ข้างเพลงเพื่อเพิ่ม => Create an empty playlist, then press 📃 next to songs to add them
+กด ✕ อีกครั้งเพื่อลบ “*” => Press ✕ again to delete “*”
+ชื่อใหม่ของเพลย์ลิสต์ => New playlist name
+ล้างคิวแล้ว => Queue cleared
+กด “ล้างคิว” อีกครั้งเพื่อยืนยัน => Press “Clear queue” again to confirm
+กดอีกครั้งเพื่อยืนยัน => Press again to confirm
+ทำรายการไม่ได้: * => Couldn’t do that: *
+ใช้ไมค์ในหน้านี้ไม่ได้ กดปุ่มไมค์บนแป้นพิมพ์แล้วพูดชื่อเพลงได้เลย => The mic doesn’t work on this page. Use the mic key on your keyboard instead
+ไม่ได้ยินเสียง ลองกด 🎤 แล้วพูดใหม่ => Didn’t hear anything. Press 🎤 and try again
+พูดชื่อเพลงหรือชื่อศิลปิน… => Say a song or artist…
+กด “ค้นหา” เพื่อค้นใน YouTube => Press “Search” to search YouTube
+กำลังเปิดห้อง… => Opening the room…
+QR ผู้ควบคุม => Controller QR
+สำหรับคนคุมคิว (หลายเครื่องพร้อมกันได้): จองเพลง เลื่อนคิว ลบ ข้ามเพลง และหยุดชั่วคราวจากโทรศัพท์ อย่าให้แขกสแกนอันนี้ => For whoever runs the queue (several phones are fine): book, reorder, delete, skip and pause. Don’t let guests scan this one
+ลิงก์ผู้ควบคุม (เก็บเป็นความลับ) => Controller link (keep it secret)
+สร้าง QR ไม่ได้: * => Couldn’t make the QR: *
+เปลี่ยนรหัสห้องแล้ว QR เดิมใช้ไม่ได้ => Room code changed. The old QR no longer works
+ตั้งรหัสแล้ว => PIN set
+ยังไม่ได้ตั้งรหัส => No PIN set
+ตั้งรหัสตั้งค่าแล้ว จำรหัสไว้ด้วยนะ => Settings PIN set. Remember it
+ยกเลิกรหัสแล้ว => PIN removed
+คัดลอกลิงก์จอร้องเพลงแล้ว => Copied the singing screen link
+คัดลอกลิงก์จอควบคุมแล้ว => Copied the control screen link
+คัดลอกไม่ได้ => Couldn’t copy
+คัดลอกแล้ว => Copied
+ลิงก์จอร้องเพลง => Singing screen link
+ลิงก์จอควบคุม => Control screen link
+สแกนด้วยเครื่องที่จะใช้เป็นจอร้องเพลง => Scan with the device for the singing screen
+สแกนด้วยเครื่องที่จะใช้เป็นจอควบคุม => Scan with the device for the control screen
+ลิงก์นี้มีรหัสห้อง อย่าส่งให้แขก => this link contains the room key; don’t send it to guests
+สั่งเล่น/หยุด => Play/pause sent
+สั่งข้ามไปเพลงถัดไป => Skip sent
+สั่งเริ่มเพลงใหม่ => Restart sent
+สั่งสลับเต็มจอ => Full screen sent
+สั่งเพิ่มคีย์ => Key up sent
+สั่งลดคีย์ => Key down sent
+สั่งเปลี่ยนเสียงร้อง => Vocal change sent
+สั่งเล่น: * => Playing: *
+จองเพลงคาราโอเกะ => Book karaoke songs
+กำลังเชื่อมต่อ… => Connecting…
+เปลี่ยน => change
+วิธีจองเพลง => How to book
+เข้าใจแล้ว => Got it
+สวัสดี! คุณชื่ออะไร => Hi! What’s your name?
+ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป => It shows in the queue so everyone knows who sings next
+เช่น น้องมิว => e.g. Alex
+เริ่มจองเพลง 🎤 => Start booking 🎤
+ชื่อและเพลงที่จองจะเก็บไว้เพื่อจัดคิว กดเริ่มถือว่ารับทราบ => Your name and songs are kept to run the queue. Starting means you accept this
+ลด => Down
+พิมพ์แซว ขึ้นกลางจอใหญ่ => Send a message to the big screen
+เวลาเงียบ ลดความดังแล้ว => Quiet hours: volume lowered
+แจ้งเพลงนี้เสีย => Report this song
+เต็มจอ => Full screen
+ออกเต็มจอ => Exit full screen
+เสียงร้องที่เหลือ => Vocals left
+หมุนวงล้อสุ่มเพลง => Spin the song wheel
+จองแล้ว 20 เพลง => Booked 20 songs
+จองแล้ว 20 เพลง (ข้าม 3) => Booked 20 songs (skipped 3)
+รอหน่อยนะ ห้องนี้จองค้างได้คนละ 3 เพลง => Please wait: this room allows 3 waiting songs each
+รอหน่อยนะ * => Please wait. *
+แขก => Guest
+พิมพ์ชื่อก่อนนะ => Enter your name first
+หาเพลง => Find a song
+พิมพ์ชื่อเพลงหรือนักร้องที่แท็บ YouTube ไม่เจอก็วางลิงก์จาก YouTube ได้ => Type a song or singer in the YouTube tab. Not found? Paste a YouTube link
+เปิดแอป YouTube เลือกเพลงคาราโอเกะ กด แชร์ › คัดลอกลิงก์ => Open the YouTube app, pick a karaoke song, press Share › Copy link
+พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องค้นหา => Type a song name or paste a YouTube link in the search box
+วางลิงก์ => Paste the link
+ที่แท็บ YouTube แล้วกด “เพิ่ม” วางลิงก์เพลย์ลิสต์ก็ได้ => in the YouTube tab and press “Add”. Playlist links work too
+กด “จอง” => Press “Book”
+ชื่อคุณจะขึ้นในคิว ดูลำดับได้ที่แท็บ “คิว” => Your name joins the queue. See the order in the “Queue” tab
+ส่งเสียงเชียร์ / แซว => Cheer / send messages
+แตะอีโมจิด้านบน หรือพิมพ์ข้อความแล้วกดส่ง จะไปขึ้นที่จอใหญ่ => Tap an emoji above, or type a message and send it to the big screen
+คุมเพลง => Control songs
+ใช้ปุ่มด้านล่างหยุดหรือข้ามเพลง กด ☰ ดูปุ่มทั้งหมด => Pause or skip with the buttons below. Press ☰ for all buttons
+โหลดไม่ได้ ลองใหม่อีกครั้ง => Couldn’t load. Try again
+เพลงโปรด => Favourite
+ห้องทดลอง => Trial room
+ห้อง 20 => Room 20
+งดรับจองเพลงเพิ่ม => no new bookings
+วางลิงก์ YouTube แล้วกด “จอง” => paste a YouTube link and press “Book”
+ค้นหาแล้วกด “จอง” => search and press “Book”
+ร้อง: เปิด => Vocals: on
+ตัดกลาง => Centre cut
+ร้อง: ปิดซ้าย => Vocals: off (left)
+ร้อง: ปิดขวา => Vocals: off (right)
+เล่น => Play
+หยุด => Pause
+คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย => The queue is empty. Search and press “Book”
+จองทั้งหมด => Book all
+จองทั้งหมด (20 เพลงแรก) => Book all (first 20 songs)
+จองทั้งหมด (แขกจองได้ครั้งละ 20 เพลงแรก) => Book all (guests: first 20 songs at a time)
+จอง => Book
+เพลย์ลิสต์นี้ยังไม่มีเพลง => This playlist has no songs
+บันทึกคิวตอนนี้เป็นเพลย์ลิสต์ => Save this queue as a playlist
+สร้างได้ที่จอหลัก (ปุ่ม 📃 ข้างเพลง) หรือบันทึกคิวเป็นเพลย์ลิสต์ => Make one on the main screen (📃 next to a song), or save the queue as a playlist
+เพลงโปรดของฉัน => My favourites
+กด ☆ ข้างเพลงที่ชอบ แล้วจะมาอยู่ตรงนี้ => Press ☆ next to a song you like and it shows here
+พิมพ์ชื่อเพลงแล้วกด “ค้นหา” => Type a song name and press “Search”
+หรือแชร์ลิงก์จากแอป YouTube มาวางในช่องค้นหา => or paste a link from the YouTube app in the search box
+พิมพ์หรือพูดชื่อเพลง ชื่อศิลปิน => Type or say a song or artist
+เพื่อค้นเพลง MIDI ในเครื่องของห้องนี้ => to search this room’s MIDI songs
+ยังไม่มีเพลงในคลัง ลองแท็บ YouTube => No songs here. Try the YouTube tab
+ไม่พบเพลงในคลัง ลองแท็บ YouTube => Not found. Try the YouTube tab
+ไม่พบเพลง MIDI => No MIDI songs found
+กำลังค้นเพลง MIDI… => Searching MIDI songs…
+เครื่องที่เปิดเพลงยังไม่ตอบ ลองแตะช่องค้นหาแล้วพิมพ์ใหม่อีกครั้ง => The main screen hasn’t answered. Try typing your search again
+เอาออกจากเพลงโปรดแล้ว => Removed from favourites
+เพิ่มในเพลงโปรดแล้ว (ดูได้ที่แท็บ ฮิต) => Added to favourites (see the Top tab)
+เริ่มเล่น “*” ที่ (นาที:วินาที เช่น 0:20 · ใส่ 0 = เริ่มจากต้น) => Start “*” at (minutes:seconds, e.g. 0:20 · 0 = from the beginning)
+เริ่มเล่นทุกเพลงในคิวที่ (นาที:วินาที เช่น 0:20 · ใส่ 0 = เริ่มจากต้น) => Start every queued song at (minutes:seconds, e.g. 0:20 · 0 = from the beginning)
+บันทึก “*” แล้ว (20 เพลง) => Saved “*” (20 songs)
+ลบแล้ว => Deleted
+จองแล้ว: * (ลำดับที่ 3) => Booked: * (number 3)
+* ส่งไปที่จอแล้ว => * sent to the screen
+ส่งขึ้นจอแล้ว => Sent to the screen
+สั่งข้ามเพลงแล้ว => Skipped
+สั่งเล่น/หยุดแล้ว => Play/pause sent
+สั่งสลับเสียงร้อง / เมโลดี้แล้ว => Vocals / melody switched
+สั่งเปิด/ปิดเต็มจอแล้ว => Full screen switched
+สั่งเริ่มเพลงนี้ใหม่แล้ว => Restarting the song
+เริ่มเพลงนี้ใหม่แล้ว => Restarting the song
+สลับเสียงร้อง / เมโลดี้แล้ว => Vocals / melody switched
+วงล้อกำลังหมุนที่จอใหญ่ ได้เพลงแล้วเข้าคิวให้เอง => The wheel is spinning on the big screen. The song joins the queue by itself
+สั่ง Auto-DJ แล้ว => Auto-DJ switched
+สั่งเพิ่มคีย์ครึ่งเสียง => Key up a semitone
+สั่งลดคีย์ครึ่งเสียง => Key down a semitone
+ผู้ควบคุม => Controller
+จัดคิวได้ => can manage the queue
+เชื่อมต่อไม่ได้ => Can’t connect
+ค่าบริการเป็นค่าระบบจัดคิว ไม่ใช่ค่าเพลง => You pay for the queue system, not for songs
+ทักร้าน => Message the shop
+ติดต่อร้าน: * => Contact the shop: *
+มีคำถาม? ติดต่อร้าน: * => Questions? Contact the shop: *
+ทักแชตร้านที่ส่งลิงก์นี้ให้คุณ => Message the shop that sent you this link
+โหลด QR ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่ => Couldn’t load the QR. Check your internet and try again
+เปิดรูปนี้ไม่ได้ ลองใช้ภาพหน้าจอของสลิป => Can’t open this image. Try a screenshot of the slip
+รูปสลิปใช้ตรวจการโอนเท่านั้น และลบหลังตรวจแล้วประมาณ 30 วัน => The slip is only used to check your transfer and is deleted about 30 days after the check
+แนบสลิปแล้ว เปลี่ยนรูปได้ => Slip attached. You can change it
+แนบรูปสลิป => Attach the slip
+แนบสลิป => Attach slip
+กำลังส่งรูป… => Sending the image…
+ส่งสลิปแล้ว => Slip sent
+กลับไปที่จอคาราโอเกะได้เลย ห้องจะเปิดเองเมื่อร้านอนุมัติ => Go back to the karaoke screen. The room opens when the shop approves
+ใช้คาราOK ต่อ => Keep using KaraOK
+ร้องต่อได้ด้วยลิงก์เดิม ไม่ต้องตั้งค่าใหม่ => Same link, nothing to set up again
+ห้องคาราโอเกะของคุณ เปิดด้วย Chrome บนแท็บเล็ตหรือคอมพิวเตอร์ => Your own karaoke room, in Chrome on a tablet or computer
+เพื่อนสแกน QR จองเพลงจากมือถือ ไม่ต้องลงแอป => Friends scan a QR to book from their phones, no app needed
+คิวเดียวกันทุกเครื่อง เพลงจบแล้วขึ้นเพลงถัดไปให้ => One queue for every device; the next song starts by itself
+ต่อขึ้นจอทีวี เต็มจอไม่มีเมนูบัง => Full screen on a TV with no menus in the way
+เลือกแพ็กเกจ => Choose a package
+มีคำถาม? => Questions?
+สั่งซื้อ: => To order:
+สอบถามราคา: => Ask for prices:
+กำลังสร้าง QR… => Making the QR…
+เปลี่ยนแพ็กเกจ => Change package
+QR พร้อมเพย์ 39 บาท => PromptPay QR, 39 baht
+39 บาท => 39 baht
+30 วัน => 30 days
+ชื่อบัญชี: * => Account name: *
+ชื่อในแอปธนาคารต้องตรงกันก่อนกดโอน => The name in your bank app must match before you pay
+ใช้มือถือเครื่องนี้โอน: => Paying with this phone:
+บันทึกรูป QR => save the QR image
+แล้วเปิดรูปในแอปธนาคาร => and open it in your bank app
+ชื่อห้องหรือชื่อเล่นของคุณ => Room name or your nickname
+ชื่อบัญชีที่ใช้โอน => Name on the account you paid from
+เวลาที่โอน => Time of transfer
+รูปสลิป => Slip image
+รูปสลิป (สลิปอยู่ในมือถือ? แนบทีหลังได้) => Slip image (on your phone? You can attach it later)
+แจ้งโอนแล้ว => I have paid
+รอร้านตรวจสอบ => Waiting for the shop to check
+แจ้งโอน * 39 บาทแล้ว ร้านอนุมัติเมื่อไร ห้องจะเปิดให้เอง => Payment reported: *, 39 baht. The room opens when the shop approves
+แจ้งโอน * 39 บาทแล้ว ร้านอนุมัติเมื่อไร ลิงก์ห้องจะขึ้นที่หน้านี้ => Payment reported: *, 39 baht. Your room link shows here when the shop approves
+ปิดหน้านี้ได้ เปิดลิงก์เดิมด้วยเครื่องนี้อีกครั้งเพื่อดูผล => You can close this page. Open the same link on this device to check again
+รอนานเกินไป? => Waiting too long?
+หรือสแกนด้วยมือถือที่มีสลิป => Or scan with the phone that has the slip
+QR แนบสลิป => QR to attach the slip
+อนุมัติแล้ว 🎤 => Approved 🎤
+นี่คือลิงก์ห้องของคุณ คัดลอกเก็บไว้ อย่าส่งต่อให้คนอื่น => This is your room link. Keep a copy and don’t share it
+คัดลอกลิงก์ => Copy link
+เปิดห้อง => Open the room
+ซื้ออีกห้อง => Buy another room
+กดค้างที่ลิงก์เพื่อคัดลอก => Press and hold the link to copy
+ร้านยังไม่พบยอดโอน => The shop hasn’t found your transfer
+ไม่พบรายการแจ้งโอนแล้ว => This payment report no longer exists
+ถ้าโอนแล้ว ไม่ต้องโอนซ้ำ ส่งสลิปให้ร้านตรวจสอบ => If you have paid, don’t pay again. Send the slip to the shop
+กลับไปหน้าแพ็กเกจ => Back to packages
+โหลดแพ็กเกจไม่ได้ ทักแชตร้านที่ส่งลิงก์นี้ให้คุณ => Couldn’t load packages. Message the shop that sent you this link
+ข้อกำหนดเพิ่งเปลี่ยน โหลดหน้าใหม่แล้วอ่านอีกครั้ง => The terms just changed. Reload and read them again
+คำสั่งไม่ถูกต้อง => Invalid command
+ค้นหา YouTube ไม่ได้: * => YouTube search failed: *
+ตอนนี้มีคนทดลองจองจากมือถือเต็มแล้ว ลองใหม่อีกสักครู่ ระหว่างนี้เพิ่มเพลงจากเครื่องนี้ได้ตามปกติ => Phone booking is full right now. Try again soon; you can still add songs on this device
+ตอนนี้เป็นเวลาเงียบ งดรับจองเพลงเพิ่มครับ => Quiet hours: no new bookings
+พิมพ์ข้อความก่อน => Type a message first
+มีคนแจ้งโอนพร้อมกันมาก ถ้าโอนแล้วไม่ต้องโอนซ้ำ ทักร้านพร้อมสลิปได้เลย => Too many payment reports at once. If you have paid, don’t pay again; message the shop with your slip
+รหัสต้องเป็นตัวเลข 4–6 หลัก => The PIN must be 4–6 digits
+รหัสห้องไม่ถูกต้องหรือถูกเปลี่ยนแล้ว ให้สแกน QR ใหม่ => The room code is wrong or has changed. Scan the QR again
+รหัสเดิมไม่ถูกต้อง => The old PIN is wrong
+รหัสไม่ถูกต้อง => Wrong PIN
+รอสักครู่แล้วค่อยส่งใหม่นะ => Wait a moment before sending again
+รูปสลิปใช้ไม่ได้ ลองใช้ภาพหน้าจอของสลิป => This slip image doesn’t work. Try a screenshot of the slip
+รูปใหญ่เกินไป => The image is too large
+ร้านยังไม่ได้เปิดรับโอนในหน้านี้ => The shop doesn’t take payments on this page yet
+ลิงก์ YouTube ไม่ถูกต้อง => Invalid YouTube link
+ลิงก์ทดลองใช้ส่วนนี้ไม่ได้ => Not available with a trial link
+ลิงก์นี้จองได้เฉพาะเพลงจาก YouTube => This link can only book YouTube songs
+ลิงก์นี้ใช้ไม่ได้แล้ว (หมดอายุ หรือเจ้าของปิดลิงก์) ขอลิงก์ใหม่จากเจ้าของ => This link no longer works (expired or turned off). Ask the owner for a new one
+หมดเวลาทดลองแล้ว ลิงก์นี้ใช้ไม่ได้แล้ว => Your trial has ended. This link no longer works
+ห้องทดลองนี้ปิดแล้ว เพราะไม่มีการใช้งานสักพัก กดปุ่ม QR ที่จอหลักแล้วสแกนใหม่ => This trial room closed after a while without use. Press the QR button on the main screen and scan again
+ห้องนี้ปิดรับข้อความขึ้นจอ => This room doesn’t accept messages
+ห้องนี้หมดเวลาแล้ว จองเพลงเพิ่มไม่ได้ ถามเจ้าของห้องได้เลย => This room has expired. Please ask the room owner
+ห้องนี้ใช้วิธีวางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แทนการค้นหา => In this room, paste YouTube links (clip or playlist) instead of searching
+เฉพาะผู้ควบคุม => Controllers only
+เฉพาะผู้ควบคุมที่จัดลำดับคิวได้ => Only controllers can reorder the queue
+เปิดคลิปนี้ไม่ได้ (อาจเป็นคลิปส่วนตัวหรือถูกลบ) => Can’t open this clip (it may be private or deleted)
+เปิดจอหลักก่อน แล้วลองใหม่ => Open the main screen first, then try again
+เปิดเพลย์ลิสต์นี้ไม่ได้ ตรวจว่าตั้งค่าเป็น "สาธารณะ" หรือ "ไม่เป็นสาธารณะ" => Can’t open this playlist. Check that it is Public or Unlisted
+เปิดเพลย์ลิสต์นี้ไม่ได้ ตรวจว่าตั้งค่าเป็น "สาธารณะ" หรือ "ไม่เป็นสาธารณะ" (แบบ "ส่วนตัว" ดึงไม่ได้) => Can’t open this playlist. Check that it is Public or Unlisted
+เพลย์ลิสต์แบบ "มิกซ์" ที่ YouTube สร้างให้อัตโนมัติ ดึงรายการไม่ได้ => YouTube Mix playlists can’t be read
+เพลย์ลิสต์แบบ "มิกซ์" ที่ YouTube สร้างให้อัตโนมัติ ดึงรายการไม่ได้ ให้กดบันทึกคลิปลงเพลย์ลิสต์ของตัวเองก่อน => YouTube Mix playlists can’t be read. Save the clips to your own playlist first
+แนบรูปสลิปก่อน => Attach the slip first
+แนบสลิปหลายครั้งเกินไป ทักร้านได้เลย => Too many slips. Message the shop
+แพ็กเกจหรือราคาเพิ่งเปลี่ยน โหลดหน้าใหม่แล้วเลือกอีกครั้ง => Packages or prices just changed. Reload and choose again
+โควตา YouTube ของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) => Today’s YouTube quota is used up (resets around 15:00)
+โควตาค้นหา YouTube ของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) ใช้วิธีวางลิงก์แทนได้ => Today’s YouTube searches are used up (resets around 15:00). You can still paste links
+ใส่ชื่อบัญชีที่ใช้โอน => Enter the name on the account you paid from
+ใส่ชื่อห้อง => Enter a room name
+ใส่รหัสผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่ => Too many wrong tries. Wait 15 minutes
+ใส่เวลาที่โอน => Enter the time of transfer
+ไม่พบรหัสวิดีโอในลิงก์นี้ => No video found in this link
+คุณจ่ายค่าอะไร => What you pay for
+ค่าบริการเป็นค่าใช้ระบบจัดคิวเพลงตามจำนวนวันที่ตกลงกัน ไม่ใช่การซื้อเพลง วิดีโอ หรือสิทธิ์ในเพลง => You pay to use the queue system for the agreed number of days. You are not buying songs, videos or any rights to them
+ถ้าโอนเงินในหน้าสั่งซื้อ ห้องจะเปิดหลังผู้ขายตรวจพบยอดโอนแล้ว => If you pay on the order page, the room opens after the seller finds your transfer
+ลิงก์ไม่ต่ออายุอัตโนมัติ เมื่อลิงก์หมดอายุ คิวและเพลย์ลิสต์ของห้องจะถูกลบ => Links don’t renew automatically. When a link expires, the room’s queue and playlists are deleted
+เพลงจาก YouTube => Songs from YouTube
+วิดีโอเล่นผ่านตัวเล่นของ YouTube การใช้แอปนี้ถือว่าคุณตกลงตามข้อกำหนดในการให้บริการของ YouTube ด้วย => Videos play in YouTube’s player. By using this app you also agree to YouTube’s Terms of Service
+อาจมีโฆษณา และบางคลิปอาจถูกเจ้าของลบหรือปิดได้ทุกเมื่อ จึงรับประกันไม่ได้ว่าจะมีทุกเพลง => There may be ads, and owners can remove or block clips at any time, so not every song is guaranteed
+ห้ามดาวน์โหลดหรือบันทึกคลิป และห้ามปิดกั้นโฆษณาหรือส่วนใดของตัวเล่น => Don’t download or record clips, and don’t block ads or any part of the player
+แอปนี้ไม่ใช่บริการของ YouTube, Google หรือค่ายเพลงใด => This app is not a service of YouTube, Google or any record label
+ลิขสิทธิ์เพลง => Song copyright
+เพลง เนื้อร้อง และวิดีโอเป็นของเจ้าของลิขสิทธิ์ การใช้แอปไม่ได้ให้สิทธิ์ใด ๆ ในงานเหล่านั้น => Songs, lyrics and videos belong to their copyright owners. Using the app gives you no rights to them
+ใช้ร้องส่วนตัวกับครอบครัวและเพื่อน ไม่ใช่เพื่อการค้า => For private singing with family and friends, not for business
+ร้านค้า งานที่เก็บเงิน หรือที่สาธารณะ => Shops, paid events and public places
+ข้อกำหนดของ YouTube ไม่อนุญาตให้ฉายวิดีโอต่อสาธารณะหรือใช้เชิงพาณิชย์ => YouTube’s terms don’t allow public showings or commercial use of videos
+การเปิดเพลงในร้านหรือที่สาธารณะต้องได้รับอนุญาตจากเจ้าของลิขสิทธิ์ก่อน สอบถามกรมทรัพย์สินทางปัญญา สายด่วน 1368 => Playing songs in a shop or in public needs the copyright owner’s permission first. Ask Thailand’s Department of Intellectual Property, hotline 1368
+ร้านที่ให้บริการคาราโอเกะอาจต้องมีใบอนุญาตประกอบกิจการ สอบถามหน่วยงานในพื้นที่ => Karaoke businesses may need a licence. Ask your local authority
+ค่าบริการของแอปไม่รวมค่าลิขสิทธิ์หรือใบอนุญาตเหล่านี้ ผู้ใช้ต้องขอเอง => The app’s price does not include copyright fees or these licences. You must get them yourself
+ไฟล์เพลงของคุณเอง => Your own song files
+ถ้าเพิ่มไฟล์ MIDI เอง ใช้เฉพาะไฟล์ที่คุณมีสิทธิ์ใช้ ไฟล์อยู่ในเครื่องของคุณ ไม่ได้ส่งมาที่ระบบ => If you add your own MIDI files, use only files you have the right to use. They stay on your device and are not sent to us
+การใช้ลิงก์ => Using your link
+ลิงก์จอหลักคุมห้องของคุณได้ อย่าส่งต่อหรือขายต่อ ให้แขกใช้ QR จองเพลงแทน => The main screen link controls your room. Don’t share or resell it; guests use the song QR
+ถ้าใช้ผิดกฎหมายหรือละเมิดสิทธิ์ผู้อื่น ผู้ขายอาจปิดลิงก์ได้ => The seller may close a link used illegally or against others’ rights
+ข้อมูลส่วนบุคคล => Personal data
+ระบบเก็บชื่อห้อง ชื่อที่แขกพิมพ์ รหัสสุ่มประจำเครื่อง คิว เพลย์ลิสต์ และประวัติการร้อง เพื่อจัดคิวและแสดงเพลงที่ร้องบ่อย เก็บในบัญชี Google ของผู้ขาย => We keep the room name, names guests type, a random device code, the queue, playlists and singing history to run the queue and show popular songs. It is stored in the seller’s Google account
+เมื่อแจ้งโอน ระบบเก็บชื่อบัญชีที่โอน เวลาโอน แพ็กเกจ ยอด และรูปสลิปที่แนบ เพื่อให้ผู้ขายตรวจสอบเท่านั้น และลบหลังตรวจแล้วประมาณ 30 วัน => When you report a payment, we keep the account name, time, package, amount and slip only so the seller can check it, and delete them about 30 days after the check
+ประวัติการร้องเก็บไว้จนกว่าผู้ขายจะลบ ขอดูหรือขอลบได้โดยติดต่อผู้ขาย แขกใช้ชื่อเล่นแทนชื่อจริงได้ => Singing history is kept until the seller deletes it. Contact the seller to see or delete it. Guests may use a nickname
+แอปใช้บริการ YouTube API และตัวเล่นของ YouTube ซึ่ง Google อาจเก็บข้อมูลตามนโยบายความเป็นส่วนตัวของ Google => The app uses YouTube API services and YouTube’s player. Google may collect data under Google’s Privacy Policy
+ติดต่อและแจ้งละเมิดลิขสิทธิ์ => Contact and copyright complaints
+ติดต่อผู้ขาย: * => Contact the seller: *
+ช่องทางแชตที่ส่งลิงก์นี้ให้คุณ => the chat that sent you this link
+ถ้าข้อกำหนดเปลี่ยน แอปจะขอให้กดรับทราบใหม่ => If the terms change, the app asks you to accept them again
+ข้อกำหนดของ YouTube => YouTube Terms
+นโยบายความเป็นส่วนตัวของ Google => Google Privacy Policy
+ทีวีนี้หลุดจากห้องแล้ว => This TV is disconnected
+ห้องยกเลิกทีวีนี้หรือหมดอายุ ต่ออายุแล้วจอนี้กลับมาเอง หรือขอเลขใหม่เพื่อต่ออีกครั้ง => The room removed this TV or has expired. After renewal this screen comes back by itself, or get a new code to connect again
+ห้องนี้ไม่ได้เปิดใช้เพลง MIDI => MIDI songs are not turned on in this room
+ลิงก์นี้ไม่ได้เปิดคลัง MIDI => MIDI songs are not included with this link
+ลิงก์นี้เล่นได้เฉพาะเพลงจาก YouTube => This link plays YouTube songs only
+เฉพาะผู้ควบคุมที่ตั้งเวลาเริ่มได้ => Only controllers can set the start time
+เฉพาะผู้ควบคุมที่สร้าง/แก้เพลย์ลิสต์ได้ => Only controllers can create or edit playlists
+เฉพาะผู้ควบคุมที่ลบเพลย์ลิสต์ได้ => Only controllers can delete playlists
+เพลย์ลิสต์ยาวเกินไป (เก็บได้ประมาณ 250 เพลง) => This playlist is too long (about 250 songs at most)
+ใส่อีโมจิ ข้อความ หรือรูปอย่างใดอย่างหนึ่ง => Add an emoji, text or picture
+เพิ่มสติกเกอร์ได้ไม่เกิน 40 อัน => You can add up to 40 stickers
+ข้อมูลไม่ถูกต้อง => Invalid data
+ลิงก์ทดลองไม่ถูกต้อง => Invalid trial link
+มีคำถาม? ทักแชตร้านที่ส่งลิงก์นี้ให้คุณ => Questions? Message the shop that sent you this link
+</script>
+
 
 <script>// ===== Karaoke core: ZIP reader, DBF reader, MIDI tempo map, NCN lyrics/cursor =====
 const TH = new TextDecoder('windows-874');
@@ -1339,6 +2329,8 @@ if (typeof module !== 'undefined') module.exports = KaraokeCore; else globalThis
 const K = globalThis.KaraokeCore;
 const LIB = 'https://cdn.jsdelivr.net/npm/spessasynth_lib@4.4.13/dist/';
 const JSMPEG = 'https://cdn.jsdelivr.net/npm/@cycjimmy/jsmpeg-player@7.0.0/dist/jsmpeg-player.esm.js';
+window.KK_OK = 1;
+const L10N = window.KKLang || { set() {}, t: (x) => x, src: (el) => el.textContent, on: () => '' };
 const GAS = typeof google !== 'undefined' && google.script && google.script.run;
 let VIEW = ''; // '' = จอเดียว | 'tv' = จอร้องเพลง | 'ctl' = จอควบคุม
 const $ = (id) => document.getElementById(id);
@@ -1352,10 +2344,11 @@ const S = { libs:new Map(), songs:[], byCode:new Map(), midi:new Map(), packs:[]
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
 const RS_HEAD = 0; // อินโทรของคลิป RS Karaoke (วินาที) ต้องตรงกับ RS_HEAD ใน Code.gs
 let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false, perGuest:0, mel:true, lySize:1, lyCol:0, lyOut:false,
-  dj:false, djSrc:'', yHead:0, gHead:18, rHead:RS_HEAD, yTail:0, skVcd:false, shout:true, theme:'', vox:0 };
+  dj:false, djSrc:'', yHead:0, gHead:18, rHead:RS_HEAD, yTail:0, skVcd:false, shout:true, clap:true, lang:'', theme:'', vox:0 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
+L10N.set(cfg.lang);
 
 function toast(msg, ms = 3000) { const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hide'), ms); }
 
@@ -1770,7 +2763,7 @@ async function ensureAudio() {
   await S.synth.isReady;
   S.seq = new S.Lib.Sequencer(S.synth, { skipToFirstNoteOn: false });
   S.seq.loopCount = 0;
-  S.seq.eventHandler.addEvent('songEnded', 'kk', () => { if (S.playing && !S.vcd && !S.frame) next(); });
+  S.seq.eventHandler.addEvent('songEnded', 'kk', () => { if (S.playing && !S.vcd && !S.frame) songDone(); });
   await S.ctx.resume();
 }
 async function loadFont() {
@@ -1856,6 +2849,7 @@ function runCmd(c) {
   else if (c === 'volup' || c === 'voldown') volBy(c === 'volup' ? 0.1 : -0.1);
   else if (c === 'voxup' || c === 'voxdown') voxBy(c === 'voxup' ? 0.1 : -0.1);
   else if (c === 'wheel') { if (!S.held) openWheel(true); }
+  else if (c === 'tv') tvTook();
 }
 // ---------- ⟲ เริ่มเพลงที่กำลังร้องใหม่ / เลื่อน / ความดัง ----------
 function restartSong() {
@@ -2100,9 +3094,11 @@ function showEnd() {
   hideNag(); if (isTheater()) setTheater(false);
   endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide'); $('dlgPrem').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
-  $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
+  $('endP').textContent = VIEW === 'tv' ? 'ต่ออายุได้ที่จอหลักหรือจอควบคุม ต่อแล้วจอนี้กลับมาใช้ได้เอง' : 'กำลังพาไปหน้าสั่งซื้อ'; $('endShop').classList.toggle('hide', VIEW === 'tv');
+  const paired = VIEW === 'tv' && /^V:/.test(S.adminKey); $('endTv').classList.toggle('hide', !paired); if (paired) { $('endT').textContent = 'ทีวีนี้หลุดจากห้องแล้ว'; $('endP').textContent = 'ห้องยกเลิกทีวีนี้หรือหมดอายุ ต่ออายุแล้วจอนี้กลับมาเอง หรือขอเลขใหม่เพื่อต่ออีกครั้ง'; setTimeout(() => $('endTv').focus(), 50); }
   $('endMsg').classList.remove('hide'); $('endSale').classList.add('hide'); $('dlgEnd').classList.remove('hide');
-  clearTimeout(showEnd.h); showEnd.h = setTimeout(showSale, 6000); // แจ้งหมดเวลาก่อน แล้วเข้าหน้าขายเอง
+  clearTimeout(showEnd.h); if (VIEW === 'tv') { S.tvEnd = true; return; }
+  showEnd.h = setTimeout(showSale, 6000); // แจ้งหมดเวลาก่อน แล้วเข้าหน้าขายเอง
 }
 function showSale() {
   clearTimeout(showEnd.h); $('endMsg').classList.add('hide'); $('endSale').classList.remove('hide');
@@ -2337,6 +3333,21 @@ $('tmGo').addEventListener('click', async () => {
 });
 $('bTerms').addEventListener('click', () => showTerms(false));
 $('bTerms').classList.toggle('hide', !GAS);
+// ---------- 💬 ส่งความเห็น / ขอเพลง ----------
+$('bFb').classList.toggle('hide', !GAS);
+$('bFb').addEventListener('click', () => { $('dlgFb').classList.remove('hide'); setTimeout(() => $('fbText').focus(), 50); });
+$('fbX').addEventListener('click', () => $('dlgFb').classList.add('hide'));
+$('fbKind').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) for (const x of $('fbKind').children) x.setAttribute('aria-pressed', x === b); });
+$('fbForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('fbGo').disabled = true;
+  try {
+    await gs('fbSend', { key: S.adminKey }, { k: $('fbKind').querySelector('[aria-pressed=true]').dataset.k, t: $('fbText').value, c: $('fbTel').value, by: '', dev: 'main' });
+    $('fbText').value = ''; $('dlgFb').classList.add('hide'); toast('ส่งแล้ว ขอบคุณครับ', 3500);
+  } catch (err) { toast(err.message || String(err), 4000); }
+  $('fbGo').disabled = false;
+});
+// ---------- ภาษา: จอหลักเป็นค่าของห้อง มือถือที่ไม่ได้เลือกเองจะตามห้อง ----------
+$('btnLang').addEventListener('click', () => { cfg.lang = cfg.lang === 'en' ? '' : 'en'; saveCfg(); L10N.set(cfg.lang); pushCfg(); });
 // เปิดห้องครั้งแรกในเครื่องนี้: ชวนดูวิธีใช้ (ไม่ขึ้นที่จอเจ้าของและโหมด 2 จอ)
 function welcome() {
   if (S.terms && VIEW !== 'tv') { showTerms(true); return; }
@@ -2357,7 +3368,7 @@ async function poll() {
   if (!GAS || !S.adminKey) return;
   if (S.polling && Date.now() - S.polling < 15000) return; S.polling = Date.now();
   const ask = VIEW !== 'ctl' && S.midi.size > 0;
-  try { const st = await gs('getState', { key: S.adminKey, ask }); if (st.ver !== S.ver) applyState(st); if (ask && st.asks && st.asks.length) answerAsks(st.asks); } catch (e) { console.warn(e); }
+  try { const st = await gs('getState', { key: S.adminKey, ask }); if (st.ver !== S.ver || S.tvEnd) { applyState(st); if (S.tvEnd && S.expAt > Date.now()) { S.tvEnd = false; hideEnd(); } } if (ask && st.asks && st.asks.length) answerAsks(st.asks); } catch (e) { console.warn(e); }
   S.polling = 0;
 }
 // ---------- มือถือค้นเพลง MIDI ในเครื่องนี้: มือถือฝากคำค้นไว้ที่เซิร์ฟเวอร์ เครื่องนี้ค้นแล้วส่งกลับเฉพาะผลที่เจอ ----------
@@ -2388,6 +3399,11 @@ function stopCurrent() {
   if (S.yton) { try { S.yt.stopVideo(); } catch {} S.yton = false; $('ytwrap').classList.add('hide'); }
   $('vid').classList.add('hide'); $('vid').innerHTML = ''; $('lyr').classList.remove('hide'); $('bCh').classList.add('hide'); $('gAv').classList.add('hide'); $('gVox').classList.add('hide');
   $('gKey').classList.remove('hide'); $('gSpd').classList.remove('hide');
+}
+/** เพลงจบเอง (ไม่ใช่กดข้าม): ปรบมือแล้วไปเพลงถัดไป */
+function songDone() {
+  if (cfg.clap !== false && S.cur && !S.djNow && !S.busy && !S.held) cheer('clap', '');
+  next();
 }
 async function next() {
   if (VIEW === 'ctl') return;
@@ -2693,7 +3709,7 @@ setInterval(() => {
   if (S.yton && S.yt && S.yt.getDuration) { if (S.yt.getPlayerState?.() !== 1) return; t = S.yt.getCurrentTime() || 0; d = S.yt.getDuration() || 0; }
   else if (S.vcd && cfg.skVcd && S.vcdExact) { t = S.vcd.currentTime || 0; d = S.vcdDur || 0; }
   if (d < 90 || t < d - cut) return;
-  S.cutDone = true; next();
+  S.cutDone = true; songDone();
 }, 400);
 // ---------- 🎡 วงล้อสุ่มเพลง ----------
 const WHEEL_COL = ['#ffd23f', '#5b3fd6', '#5ee0ff', '#c2367a', '#7dffb0', '#2f5fd0', '#ff9a3d', '#6a2f8f'];
@@ -2782,7 +3798,7 @@ function pad(k) { ctxNow(); if (VIEW === 'ctl') gs('qCheer', { key: S.adminKey }
 function applyTheme() { document.body.dataset.th = cfg.theme || ''; for (const b of $('thPick').children) b.setAttribute('aria-pressed', b.dataset.v === (cfg.theme || '')); }
 $('thPick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cfg.theme = b.dataset.v; saveCfg(); applyTheme(); pushCfg(); });
 applyTheme();
-for (const [id, k, chk] of [['yHead', 'yHead'], ['gHead', 'gHead'], ['rHead', 'rHead'], ['yTail', 'yTail'], ['skVcd', 'skVcd', 1], ['optShout', 'shout', 1], ['djSrc', 'djSrc']]) {
+for (const [id, k, chk] of [['yHead', 'yHead'], ['gHead', 'gHead'], ['rHead', 'rHead'], ['yTail', 'yTail'], ['skVcd', 'skVcd', 1], ['optShout', 'shout', 1], ['optClap', 'clap', 1], ['djSrc', 'djSrc']]) {
   const el = $(id); if (chk) el.checked = !!cfg[k]; else el.value = String(cfg[k] ?? '');
   el.addEventListener('change', () => { cfg[k] = chk ? el.checked : k === 'djSrc' ? el.value : Math.max(0, Math.min(60, Math.round(+el.value || 0))); if (el.type === 'number') el.value = cfg[k]; if (k === 'djSrc') S.djBag = null; saveCfg(); pushCfg(); });
 }
@@ -2916,7 +3932,7 @@ async function playYt(it) {
             onReady: () => res(),
             onStateChange: (e) => {
               if (!S.yton) return;
-              if (e.data === YT.PlayerState.ENDED) next();
+              if (e.data === YT.PlayerState.ENDED) songDone();
               if (e.data === YT.PlayerState.PLAYING) { $('bPlay').textContent = '⏸'; S.playing = true; clearTimeout(S.ytNudge); }
               if (e.data === YT.PlayerState.PAUSED) { $('bPlay').textContent = '▶'; }
             },
@@ -3038,7 +4054,7 @@ async function playVcd(v) {
     $('vid').classList.remove('hide'); $('lyr').classList.add('hide'); $('bCh').classList.remove('hide'); $('gAv').classList.remove('hide');
     $('gKey').classList.remove('hide'); $('gSpd').classList.add('hide');
     S.kar = null; S.lyrLines = null;
-    S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) next(); } });
+    S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) songDone(); } });
     S.vcd.volume = effVol();
     const memo = S.cur && S.vocals && S.vocals[S.cur.code];
     S.ch = S.djNow ? 'st' : memo || cfg.ch || 'st'; // Auto-DJ: เปิดฟังพร้อมเสียงร้อง
@@ -3124,7 +4140,7 @@ function pumpHidden() {
     const v = p.video; // ถอดรหัสภาพตามไปด้วย (ไม่ต้องแสดง) เปิดจอกลับมาภาพจะตรงกับเสียงทันที
     if (v) for (let i = 0; i < 30 && v.currentTime < a.currentTime - avDelay(); i++) if (!v.decode()) break;
     p.source.resume(p.demuxer.currentTime - a.currentTime);
-    if (end && p.source.completed && a.decodedTime - a.currentTime < 0.05 && S.playing && !S.busy) next();
+    if (end && p.source.completed && a.decodedTime - a.currentTime < 0.05 && S.playing && !S.busy) songDone();
   } catch (e) { console.warn('bg pump', e); }
 }
 setInterval(pumpHidden, 200);
@@ -3221,7 +4237,7 @@ function openReport() {
 }
 $('repOpts').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  repPick = b.textContent; $('repSend').disabled = false;
+  repPick = L10N.src(b); $('repSend').disabled = false;
   for (const x of $('repOpts').children) x.setAttribute('aria-pressed', String(x === b));
 });
 $('repCancel').addEventListener('click', () => $('dlgRep').classList.add('hide'));
@@ -3440,7 +4456,7 @@ setInterval(() => {
   if (!p || !S.playing || !p.source || !p.source.completed) { S.stuck = null; return; }
   const t = p.currentTime || 0;
   if (!S.stuck || Math.abs(S.stuck.t - t) > 0.05) { S.stuck = { t, at: Date.now() }; return; }
-  if (Date.now() - S.stuck.at > 6000) { S.stuck = null; next(); }
+  if (Date.now() - S.stuck.at > 6000) { S.stuck = null; songDone(); }
 }, 1000);
 
 // ---------- song book ----------
@@ -3664,7 +4680,7 @@ $('list').addEventListener('click', async (e) => {
     }
     else if (b.dataset.plback) { S.plOpen = null; render(); plLoadList(); }
     else if (b.dataset.plren) {
-      const n = (prompt('ชื่อใหม่ของเพลย์ลิสต์', S.plOpen.name) || '').trim();
+      const n = (prompt(L10N.t('ชื่อใหม่ของเพลย์ลิสต์'), S.plOpen.name) || '').trim();
       if (n) { S.plOpen.name = n; render(); plSaveSoon(); }
     }
     else if (b.dataset.plq || b.dataset.plqs) await plToQueue(S.plOpen.items, !!b.dataset.plqs);
@@ -3792,7 +4808,7 @@ $('lockOff').addEventListener('click', async () => {
 $('unlockGo').addEventListener('click', () => { S.lastPin = $('unlockPin').value; }, true);
 $('btnSetup').addEventListener('click', () => { S.unlocked = false; showSec('play'); });
 // ---------- ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอ) ----------
-const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut', 'dj', 'djSrc', 'yHead', 'gHead', 'rHead', 'yTail', 'skVcd', 'shout', 'theme'];
+const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut', 'dj', 'djSrc', 'yHead', 'gHead', 'rHead', 'yTail', 'skVcd', 'shout', 'clap', 'lang', 'theme'];
 function cfgOf() { const o = {}; for (const k of ROOM_CFG) o[k] = cfg[k]; return o; }
 function pushCfg() { if (GAS && S.adminKey && VIEW !== 'tv') gs('qCfg', S.adminKey, cfgOf()).then(r => { S.cfgSent = JSON.stringify(r.cfg); }).catch(() => {}); }
 function pullCfg(c) {
@@ -3802,7 +4818,7 @@ function pullCfg(c) {
   saveCfg();
   $('optAnn').checked = cfg.ann !== false; $('optQuiet').checked = !!cfg.quiet; $('qFrom').value = cfg.qFrom; $('qTo').value = cfg.qTo;
   $('qVol').value = String(cfg.qVol); $('qNoAdd').checked = !!cfg.qNoAdd; $('optPer').value = String(cfg.perGuest || 0);
-  $('yHead').value = String(cfg.yHead || 0); $('gHead').value = cfg.gHead; $('rHead').value = cfg.rHead; $('yTail').value = String(cfg.yTail || 0); $('skVcd').checked = !!cfg.skVcd; $('optShout').checked = cfg.shout !== false;
+  $('yHead').value = String(cfg.yHead || 0); $('gHead').value = cfg.gHead; $('rHead').value = cfg.rHead; $('yTail').value = String(cfg.yTail || 0); $('skVcd').checked = !!cfg.skVcd; $('optShout').checked = cfg.shout !== false; $('optClap').checked = cfg.clap !== false; L10N.set(cfg.lang);
   if ((S.djKey ?? '') !== (cfg.djSrc || '')) { S.djBag = null; if (S.pls) fillPl(); }
   applyTheme(); showDj();
   applyLyr();
@@ -3839,13 +4855,74 @@ async function ctlPlayNow(song) {
     await sendCmd('next'); toast('สั่งเล่น: ' + (it.title || it.code), 2500);
   } catch (e) { toast(e.message || String(e), 4000); }
 }
+// ---------- 📺 ต่อทีวีด้วยรหัส ----------
+/** ทีวีรับหน้าที่เล่นเพลงแล้ว: จอหลักหยุด คืนเพลงที่ค้างเข้าคิว แล้วเป็นจอควบคุม */
+async function tvTook() {
+  if (VIEW) return;
+  const it = S.cur && S.playing && !S.djNow ? S.now : null;
+  if (S.annSkip) S.annSkip(); if (isTheater()) setTheater(false);
+  S.started = false; stopCurrent(); idle(); startView('ctl'); setTab(); render();
+  toast('ต่อทีวีแล้ว เครื่องนี้เป็นจอควบคุม กด OK ที่รีโมททีวีเพื่อเริ่ม', 7000);
+  if (it) try { await Q.add({ ...it }, it.by); const q = S.queue[S.queue.length - 1]; if (q && q.code === it.code) await Q.op(q.qid, 'top'); } catch (e) { console.warn(e); }
+}
+async function tvInfo() { try { const u = S.urls = await gs('getUrls', S.adminKey); $('tvUrl').textContent = u.tv.replace(/^https:\/\//, ''); $('tvOff').classList.toggle('hide', !u.tvs); } catch (e) { console.warn(e); } }
+document.querySelector('#setNav [data-sec=screen]').addEventListener('click', () => { if (GAS && !S.demo) tvInfo(); });
+$('tvGo').addEventListener('click', async () => {
+  const m = $('tvMsg'); $('tvGo').disabled = true; m.className = 'st'; m.textContent = 'กำลังต่อ…';
+  try { const r = await gs('tvPair', S.adminKey, $('tvCode').value); $('tvCode').value = ''; m.className = 'st ok'; m.textContent = 'ต่อทีวีแล้ว กด OK ที่รีโมททีวีเพื่อเริ่ม'; $('tvOff').classList.remove('hide'); applyState(r.state); if (!VIEW) tvTook(); if (VIEW === 'ctl') $('dlg').classList.add('hide'); }
+  catch (e) { m.className = 'st er'; m.textContent = e.message || String(e); }
+  $('tvGo').disabled = false;
+});
+$('tvCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tvGo').click(); });
+$('tvOff').addEventListener('click', async () => {
+  if (!S.tvArm) { S.tvArm = setTimeout(() => { S.tvArm = 0; $('tvOff').textContent = 'ยกเลิกทีวีที่ต่อด้วยรหัสทั้งหมด'; }, 4000); $('tvOff').textContent = 'กดอีกครั้งเพื่อยืนยัน'; return; }
+  clearTimeout(S.tvArm); S.tvArm = 0; $('tvOff').textContent = 'ยกเลิกทีวีที่ต่อด้วยรหัสทั้งหมด';
+  try { await gs('tvOff', S.adminKey); $('tvOff').classList.add('hide'); toast('ยกเลิกแล้ว ทีวีต้องใส่รหัสใหม่', 3000); } catch (e) { toast(e.message || String(e), 4000); }
+});
+const nap = (ms) => new Promise(r => setTimeout(r, ms));
+/** หน้า ?tv: ใช้ห้องเดิมถ้ายังต่ออยู่ ไม่อย่างนั้นขึ้นเลข 6 หลักรอผู้ควบคุมยืนยัน → รหัสของทีวี */
+async function tvStart() {
+  document.body.classList.add('tvmode'); $('dlg').classList.add('hide');
+  let old = ''; try { old = localStorage.getItem('kk.tvkey') || ''; } catch {}
+  while (old) {
+    try { await gs('getState', { key: old }); return old; }
+    catch (e) { if (/ไม่ถูกต้อง|ใช้ไม่ได้แล้ว|หมดเวลา/.test(e.message || '')) { old = ''; try { localStorage.removeItem('kk.tvkey'); } catch {} } else { $('tvPair').classList.remove('hide'); $('tvEr').textContent = 'เชื่อมต่อไม่ได้ กำลังลองใหม่…'; await nap(5000); } }
+  }
+  $('tvPair').classList.remove('hide');
+  for (let n = 1; ; n++) {
+    let c = null;
+    try { c = await gs('tvNew'); $('tvEr').textContent = ''; } catch (e) { $('tvEr').textContent = e.message || String(e); await nap(10000); continue; }
+    $('tvC').textContent = c.code.slice(0, 3) + ' ' + c.code.slice(3);
+    try { const q = qrcode(0, 'M'); q.addData(c.pair); q.make(); $('tvQr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch { $('tvQr').innerHTML = ''; }
+    for (;;) {
+      await nap(3000);
+      let w; try { w = await gs('tvWait', c.id); } catch { continue; }
+      if (w.st === 'ok') { try { localStorage.setItem('kk.tvkey', w.key); } catch {} $('tvPair').classList.add('hide'); return w.key; }
+      if (w.st === 'gone') break;
+    }
+    if (n % 6 === 0) { // เปิดทิ้งไว้ 1 ชั่วโมง: หยุดถามเซิร์ฟเวอร์จนกว่าจะกด
+      $('tvC').textContent = '······'; $('tvQr').innerHTML = ''; $('tvNew').classList.remove('hide'); $('tvNew').focus();
+      await new Promise(r => $('tvNew').addEventListener('click', r, { once: true })); $('tvNew').classList.add('hide');
+    }
+  }
+}
+$('tapOther').addEventListener('click', (e) => { e.stopPropagation(); tvReset(); });
+$('endTv').addEventListener('click', tvReset);
+async function tvReset() { // ทีวีเลิกใช้ห้องเดิม แล้วขอเลขใหม่
+  S.tvEnd = false; hideEnd(); try { localStorage.removeItem('kk.tvkey'); } catch {}
+  $('tapStart').classList.add('hide'); S.adminKey = ''; S.cmdSeen = S.cheerSeen = null; S.ver = -1;
+  S.adminKey = await tvStart(); $('tapStart').classList.remove('hide'); await loadSheetLib(); await poll();
+}
 function startView(v) {
   VIEW = v === 'tv' || v === 'ctl' ? v : '';
   document.body.classList.toggle('tvmode', VIEW === 'tv'); document.body.classList.toggle('ctlmode', VIEW === 'ctl');
   if (VIEW === 'tv') {
     $('dlg').classList.add('hide'); $('tapStart').classList.remove('hide');
+    $('tapOther').classList.toggle('hide', !/^V:/.test(S.adminKey)); $('tapStart').focus();
+    const tapKey = (e) => { if ($('tapStart').classList.contains('hide') || e.target.id === 'tapOther' || !['Enter', ' ', 'MediaPlayPause'].includes(e.key)) return; e.preventDefault(); $('tapStart').click(); };
+    document.addEventListener('keydown', tapKey);
     $('tapStart').addEventListener('click', () => {
-      ctxNow(); $('tapStart').classList.add('hide');
+      document.removeEventListener('keydown', tapKey); ctxNow(); $('tapStart').classList.add('hide');
       try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch {}
       S.started = true; wakeOn(); maybeAutoStart();
     }, { once: true });
@@ -3866,10 +4943,11 @@ function startView(v) {
     $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
     const loc = await new Promise(r => google.script.url.getLocation(r)).catch(() => ({ parameter: {} }));
     if (loc.parameter && loc.parameter.try !== undefined) await demoStart();
-    let key = S.demo ? S.adminKey : loc.parameter && loc.parameter.key;
-    if (!S.demo) try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
+    const tv = !S.demo && loc.parameter && loc.parameter.tv !== undefined;
+    let key = S.demo ? S.adminKey : tv ? await tvStart() : loc.parameter && loc.parameter.key;
+    if (!S.demo && !tv) try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
     S.adminKey = key || '';
-    startView(S.demo ? '' : loc.parameter && loc.parameter.view);
+    startView(S.demo ? '' : tv ? 'tv' : loc.parameter && loc.parameter.view);
     if (!S.adminKey) { $('sSheet').innerHTML = '<span class="er">ไม่มีรหัสผู้ดูแล เปิดด้วยลิงก์ที่มี ?key=… จากฟังก์ชัน showLinks ในตัวแก้ไขสคริปต์</span>'; return; }
     await loadSheetLib();
     await poll(); if (S.libs.has('sheet')) welcome();
