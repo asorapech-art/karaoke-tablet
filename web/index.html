@@ -43,6 +43,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .row .acts button{min-width:44px;padding:0 8px}
 .row.off{opacity:.45}
 .row.yt{grid-template-columns:96px 1fr auto}
+.row.yt .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 .row.yt img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
 .badge.m{background:var(--line,#2c2c4a)!important;color:var(--dim)!important}
 .packrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
@@ -58,8 +59,23 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .foot .btns{display:flex;gap:6px}
 .foot .btns{flex:none}.foot .btns button{white-space:nowrap;padding:0 10px}
 #trialTag{display:block;min-height:0;padding:0;background:none;color:var(--hot);font-size:13px;text-align:left}
-#dlgHi,#dlgEnd{z-index:12}
+#dlgHi,#dlgEnd,#dlgTerms,#dlgPrem{z-index:12}
+.plink{background:none;min-height:44px;padding:0 6px;color:var(--cool);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#dlgEnd{cursor:default}
+.nag{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:11;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--hot);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #0008}
+.nag button{white-space:nowrap}.nag .x{background:none;min-width:44px;padding:0}
+.nag.tv{top:12px;bottom:auto}
+.theater .nag:not(.tv),.tvmode .nag:not(.tv){display:none}
+.terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul,.terms ol{margin:0;padding-left:22px}.terms a{color:var(--cool)}
+.tmck{display:flex;gap:10px;align-items:center;margin-top:12px}.tmck input{width:22px;height:22px;min-height:22px;flex:none}
 .coach{position:fixed;inset:0;z-index:12}
+#dlgBuy{z-index:20;background:#07061af2;cursor:default}
+#dlgBuy .card{width:min(820px,100%);padding:clamp(20px,5vmin,48px);text-align:center;border:2px solid var(--hot)}
+#dlgBuy h2{font-size:clamp(26px,6vmin,52px);line-height:1.3;margin:0 0 .3em}
+#dlgBuy p{font-size:clamp(16px,2.8vmin,24px);margin:0 0 .6em}
+#dlgBuy .price{color:var(--hot);font-weight:700;font-size:clamp(20px,4.4vmin,38px)}
+#dlgBuy .bf{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(14px,3vmin,28px)}
+#dlgBuy .bf button{flex:1 1 220px;min-height:clamp(52px,9vmin,76px);font-size:clamp(17px,2.8vmin,24px)}
 .coach .ring{position:absolute;border:2px solid var(--hot);border-radius:12px;box-shadow:0 0 0 200vmax #05040ecc;transition:all .2s}
 .coach .tip{position:absolute;width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .coach h3{font:600 20px/1.25 Mitr,sans-serif;margin:0 0 6px;color:var(--hot)}
@@ -119,7 +135,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .stage{background:#000}
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:calc(clamp(34px,5.6vw,84px)*var(--lyk,1)*var(--fit,1))}
-#dlgQr,#dlgRep,#dlgPl,#dlgSt,#dlgKeys{z-index:11}
+#dlgQr,#dlgRep,#dlgPl,#dlgSt,#dlgKeys,#dlgWheel{z-index:11}
 .bar button.mini{min-width:40px;padding:0 8px;background:transparent;border:1px solid var(--line);color:var(--dim)}
 #kVal{cursor:pointer}
 .card.wide{width:min(980px,100%)}
@@ -152,6 +168,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 .frow .fa{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .frow .fa button{min-height:36px;font-size:13px;padding:0 10px}
 .frow.off{opacity:.5}
+.fedit{grid-column:1/-1;background:rgba(255,255,255,.04);border-radius:10px;padding:10px}
 .cheers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
 .cheer{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:center;animation:rise 3.2s ease-out forwards}
 .cheer b{font-size:clamp(48px,7vw,96px);line-height:1;display:flex;flex-direction:column;align-items:center}
@@ -165,6 +182,38 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 .cheer span{font-size:clamp(14px,1.6vw,20px);color:#fff;background:#0008;border-radius:10px;padding:0 8px;margin-top:4px}
 @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20vh) scale(1.1)}100%{transform:translateY(-95vh) scale(1);opacity:0}}
 .quiet{color:var(--cool)}
+.shout{position:absolute;left:50%;top:50%;z-index:8;transform:translate(-50%,-50%);width:max-content;max-width:86%;padding:.35em .7em;border-radius:.4em;background:#0c0b1de0;border:3px solid var(--hot);text-align:center;pointer-events:none;font-size:clamp(28px,5vw,76px);animation:shin .35s cubic-bezier(.2,1.6,.4,1)}
+.shout b{display:block;font:600 1em/1.3 Mitr,sans-serif;color:#fff;overflow-wrap:anywhere}
+.shout span{display:block;font-size:.42em;color:var(--cool)}.shout span:empty{display:none}
+@keyframes shin{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}}
+.whbox{display:grid;grid-template-columns:min(66vh,50vw) minmax(0,420px);gap:clamp(16px,4vw,56px);align-items:center}
+#dlgWheel{background:#07061af2}
+.whl{position:relative;aspect-ratio:1}.whl canvas{width:100%;height:100%;display:block}
+.whl i{position:absolute;left:50%;top:-10px;transform:translateX(-50%);border:18px solid transparent;border-top:34px solid #fff;filter:drop-shadow(0 3px 2px #0009)}
+.whr{display:grid;gap:12px}.whk{color:var(--cool);font-weight:600}
+.wht{font:600 clamp(24px,3.4vw,48px)/1.25 Mitr,sans-serif;color:var(--hot);overflow-wrap:anywhere;min-height:2.5em}.wha{color:var(--dim);min-height:1.5em}
+.whact{display:flex;flex-wrap:wrap;gap:8px}.whs{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:14px}.whs select{flex:1}
+.theater .whs,.tvmode .whs,.theater #whX,.tvmode #whX{display:none}
+.qtools button[aria-pressed=true]{color:var(--hot)}
+.thpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.thpick button[aria-pressed=true]{outline:2px solid var(--hot);outline-offset:2px}
+/* ---------- สไตล์ปุ่ม 3 แบบ (ขนาดปุ่มเท่าเดิม) ---------- */
+body[data-th=velvet]{--b1:#7a2140;--b2:#4d1027;--bl:#a63a5c;--bd:#2a0614;--bi:#ffe9ef}
+body[data-th=pad]{--b1:#33363f;--b2:#1d1f26;--bl:#50545f;--bd:#08090c;--bi:#dfe6f2}
+body[data-th=glass]{--b1:#ffffff3d;--b2:#ffffff14;--bl:#ffffff70;--bd:#00000059;--bi:#fff}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.bar button:not(.grp button),.tabs button,.foot button,.kg button,.qtools button,.bookhead button,.whact button,button.pri),.thpick button[data-v]:not([data-v=""]){background:linear-gradient(var(--b1),var(--b2));color:var(--bi);border:0;box-shadow:inset 0 1px 0 var(--bl),0 3px 0 var(--bd),0 5px 10px #0006;transition:transform .06s,box-shadow .06s}
+.thpick button[data-v=velvet]{--b1:#7a2140;--b2:#4d1027;--bl:#a63a5c;--bd:#2a0614;--bi:#ffe9ef;border-radius:16px}
+.thpick button[data-v=pad]{--b1:#33363f;--b2:#1d1f26;--bl:#50545f;--bd:#08090c;--bi:#dfe6f2;border-radius:5px}
+.thpick button[data-v=glass]{--b1:#ffffff3d;--b2:#ffffff14;--bl:#ffffff70;--bd:#00000059;--bi:#fff;border-radius:22px}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.bar button:not(.grp button),.tabs button,.foot button,.kg button,.qtools button,.bookhead button,.whact button,button.pri):active{transform:translateY(3px);box-shadow:inset 0 2px 4px #0008,0 0 0 var(--bd)}
+body[data-th=velvet] :is(.bar button,.tabs button,.foot button,.kg button,.qtools button,.bookhead button,button.pri){border-radius:16px}
+body[data-th=pad] :is(.bar button,.tabs button,.foot button,.kg button,.qtools button,.bookhead button,button.pri){border-radius:5px}
+body[data-th=glass] :is(.bar button,.tabs button,.foot button,.kg button,.qtools button,.bookhead button,button.pri){border-radius:22px}
+body[data-th=velvet] button.pri{--b1:#ffdf7a;--b2:#d99a1e;--bl:#fff3c4;--bd:#7a4d05;--bi:#2a1400}
+body[data-th=pad] button.pri{--b1:#5ff0c0;--b2:#17a878;--bl:#c4ffe9;--bd:#06402c;--bi:#00251a}
+body[data-th=glass] button.pri{--b1:#ffd23fe6;--b2:#ff9a3dcc;--bl:#fff;--bd:#6b3a0099;--bi:#2a1400}
+body[data-th=velvet] :is(.tabs,.qtools) button[aria-pressed=true]{color:#ffd98a;box-shadow:inset 0 2px 5px #0009}
+body[data-th=pad] :is(.tabs,.qtools) button[aria-pressed=true]{color:#5ff0c0;box-shadow:inset 0 2px 5px #000,inset 0 -2px 0 #5ff0c0}
+body[data-th=glass] :is(.tabs,.qtools) button[aria-pressed=true]{color:#ffe28a;box-shadow:inset 0 2px 5px #0007}
 .reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
 .reps button[aria-pressed=true]{background:var(--hot);color:#1a1400;font-weight:600}
 #dlgRep input{width:100%}
@@ -191,13 +240,17 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
     <div class="grp" id="gKey" aria-label="คีย์"><button id="kDn">♭</button><b id="kVal" title="แตะเพื่อกลับคีย์ 0" role="button" tabindex="0">คีย์ 0</b><button id="kUp">♯</button></div>
     <div class="grp" id="gSpd" aria-label="ความเร็ว"><button id="sDn">−</button><b id="sVal">100%</b><button id="sUp">+</button></div>
     <button id="bCh" class="hide" aria-label="เสียงร้องนำ">เสียงร้อง: เปิด</button>
+    <div class="grp hide" id="gVox" aria-label="ระดับเสียงร้องที่เหลือ"><button id="voxDn" aria-label="ลดเสียงร้อง">−</button><b id="voxVal">ร้อง 0%</b><button id="voxUp" aria-label="เพิ่มเสียงร้อง">+</button></div>
     <div class="grp hide" id="gAv" aria-label="หน่วงภาพให้ตรงกับเสียง (ลำโพงบลูทูธ)"><button id="avDn">−</button><b id="avVal">ภาพ 0</b><button id="avUp">+</button></div>
     <input class="vol" id="vol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="ระดับเสียง">
     <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
     <button id="bKeys" aria-label="แผงควบคุมและคีย์ลัด" title="แผงควบคุม / คีย์ลัด (?)">⌨</button>
+    <button id="bMore" aria-label="เสียง คีย์ และปุ่มอื่น" aria-expanded="false">🎚 เสียง</button>
     <button id="bFull" aria-label="เต็มจอ / โหมดทีวี">⛶</button>
   </div>
+  <button id="bOut" aria-label="ออกจากเต็มจอ">✕</button>
   <div class="cheers" id="cheers"></div>
+  <div class="shout hide" id="shout" role="status"><b id="shT"></b><span id="shB"></span></div>
   <div class="announce hide" id="announce"><div class="ak">เพลงต่อไป</div><div class="at" id="anT"></div><div class="aa" id="anA"></div><div class="ab" id="anB"></div><div class="ac"><span id="anN">5</span> · แตะเพื่อเริ่มเลย</div></div>
   <div class="toast hide" id="toast"></div>
 </main>
@@ -222,7 +275,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 .tvmode .app{grid-template-columns:1fr!important;grid-template-rows:100dvh!important}
 .tvmode .book,.tvmode .bar,.tvmode .now{display:none!important}
 .tvmode .stage{background:#000}.tvmode{cursor:none}
-.ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #bKeys{display:none!important}
+.ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #gVox,.ctlmode #bKeys{display:none!important}
 .ctlmode .lyr .intro small{display:none}
 .dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:min(660px,100%);max-height:92dvh;overflow-y:auto;padding:22px}
@@ -247,7 +300,82 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
 .pin{font:600 44px/1 Mitr,sans-serif;letter-spacing:.12em;color:var(--hot)}
 .url{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 @media(max-width:600px){.qrbox{grid-template-columns:1fr}}
+/* ---------- โทรศัพท์: แนวตั้ง (กว้างไม่เกิน 600) และแนวนอน (เตี้ยไม่เกิน 500) · แท็บเล็ตและทีวีไม่เข้าเงื่อนไขนี้ ---------- */
+#bMore,#bOut{display:none}
+@media (max-width:600px),(max-width:1000px) and (max-height:500px){
+.now{padding:8px 14px 6px;align-items:center}
+.now .tt{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .ar{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .meta{font-size:13px}
+.upnext{display:none}
+.bar{gap:6px;padding:6px 10px 8px}
+.bar .prog{order:-1;flex:1 0 100%;font-size:12px}.bar .prog input{min-height:28px}
+#bFull,#bMore{min-width:48px}#bMore{display:block;margin-left:auto}#bMore[aria-expanded=true]{color:var(--hot)}
+.bar:not(.more)>:is(#gKey,#gSpd,#bCh,#gVox,#gAv,#vol,#bRep,#bKeys){display:none}
+.bar.more>:is(#gKey,#gSpd,#bCh,#gVox,#gAv,#vol,#bRep,#bKeys){order:2}.bar.more .vol{flex:1 1 120px;min-height:44px}
+.idle .bar .prog{display:none}
+.idle:not(.theater):not(.tvmode) .lyr{display:none}
+.ctlmode .bar>:is(#gKey,#bCh):not(.hide){display:flex;align-items:center}.ctlmode #bMore{display:none}
+.bookhead{padding:8px 10px}.tabs{padding:0 10px 8px}.tabs button{min-height:40px}
+.list{overscroll-behavior:contain}
+.foot{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.row{padding:8px 4px;border-bottom:1px solid #1c1a3c;border-radius:0}
+.row .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.row.yt{grid-template-columns:1fr auto}.row.yt>:first-child{display:none}
+.qrow{grid-template-columns:24px minmax(0,1fr)}.qa button{min-width:40px;min-height:40px}.qtools button{min-height:40px}
+.toast{position:fixed;top:auto;bottom:76px;width:max-content;max-width:calc(100vw - 24px);z-index:14;pointer-events:none}
+.nag{bottom:130px}
+.announce{position:fixed;z-index:9}.announce .at{font-size:clamp(28px,8vmin,44px)}.announce .ac{margin-top:4px}
+.theater .vid,.tvmode .vid{flex:1!important;aspect-ratio:auto!important}
+.theater.nofs #bOut{display:block;position:fixed;top:8px;right:8px;z-index:8;min-width:44px;padding:0;background:#0006;color:#fff9}
+.dlg:not(.setdlg){padding:10px}.card{padding:16px}.card h2{font-size:22px}
+.sethead{padding:10px 14px 8px}.sethead h2{font-size:20px}.sethead p{font-size:13px;line-height:1.4}
+.setnav button{flex:none}.setbody{padding:4px 14px 20px}
+.setfoot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}.setfoot button:not(.pri){font-size:13px;padding:0 10px}
+.skitem button{min-width:44px;min-height:44px}.frow .fa button{min-height:40px}
+.nowbox.cur{display:none}
+textarea{font-size:16px}
+.kg kbd,#dlgKeys p{display:none}
+.shout{position:fixed;font-size:clamp(24px,7vmin,40px)}
+}
+@media (max-width:600px){
+.whbox{grid-template-columns:1fr;gap:10px;width:100%}.whl{width:min(78vw,46dvh);margin:12px auto 0}.wht{min-height:0;text-align:center}.wha{text-align:center}.whact{justify-content:center}
+.app{grid-template-rows:auto minmax(0,1fr)}
+.lyr{flex:none;aspect-ratio:16/9;gap:12px}.vid{flex:none;aspect-ratio:16/9}
+.ln{font-size:calc(7vw*var(--lyk,1)*var(--fit,1))}.theater .lyr{flex:1;aspect-ratio:auto}
+.foot .btns{flex:1 1 auto}.foot .btns button{flex:1}
+.setnav{padding:8px 14px}
+.setfoot{flex-wrap:wrap}.setfoot button{flex:1 1 0;line-height:1.25}.setfoot .pri{order:-1;flex:1 0 100%}
+.inl{flex-wrap:wrap}.inl input{flex:1 1 180px}
+.scrrow{flex-wrap:wrap}.frow{grid-template-columns:1fr}.frow .fa{justify-content:flex-start}
+.kgroups .kb{grid-template-columns:1fr 1fr}.kg button{font-size:15px}
+.qrbox{gap:12px}.qrbox .qr{width:min(260px,100%);margin:0 auto}
+.nag{flex-wrap:wrap;width:calc(100vw - 24px);padding:12px}.nag span{flex:1 0 100%}.nag .pri{flex:1}
+}
+@media (min-width:601px) and (max-width:1000px) and (max-height:500px){
+.app{grid-template-columns:minmax(0,44%) minmax(0,1fr);grid-template-rows:100dvh}
+.book{order:0;border-top:0;border-right:1px solid var(--line)}
+.theater .app,.tvmode .app{grid-template-columns:1fr}
+.lyr{gap:10px}.ln{font-size:calc(4vw*var(--lyk,1)*var(--fit,1))}
+.idle .bar{margin-top:auto}body:not(.idle) .now .ar{display:none}
+.bookhead button,.bookhead input{min-height:40px}.foot{padding:4px 10px}.foot button{min-height:40px}
+.sethead p{display:none}
+.setpage{grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "nav body" "foot foot"}
+.setnav{flex-direction:column;overflow-x:hidden;overflow-y:auto;border-right:1px solid var(--line);border-bottom:0;padding:8px}
+.setnav button{white-space:normal;font-size:14px}
+.qrbox{grid-template-columns:min(220px,46dvh) minmax(0,1fr)}
+.terms{max-height:38dvh}
+}
 </style>
+<div class="dlg hide" id="dlgWheel">
+ <div class="whbox" role="dialog" aria-label="วงล้อสุ่มเพลง">
+  <div class="whl"><canvas id="whCv" width="720" height="720"></canvas><i></i></div>
+  <div class="whr"><div class="whk">🎡 วงล้อสุ่มเพลง</div><div class="wht" id="whT" aria-live="polite"></div><div class="wha" id="whA"></div>
+   <div class="whact hide" id="whAct"><button class="pri" id="whNow">▶ ร้องเลย</button><button id="whAdd">＋ เข้าคิว</button><button id="whAgain">หมุนใหม่</button></div>
+   <label class="whs">สุ่มจาก<select id="whSrc"><option value="">ทุกเพลงของห้อง</option><option value="hit">เพลงที่ร้องบ่อย</option><option value="queue">เพลงในคิวตอนนี้</option></select></label>
+   <button id="whX">ปิด</button></div>
+ </div>
+</div>
 <div class="dlg hide" id="dlgKeys">
  <div class="card wide">
   <h2>แผงควบคุม</h2>
@@ -321,6 +449,33 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="st" id="sHits"></div>
   </div>
   <div class="step">
+    <h3>🎧 Auto-DJ</h3>
+    <label class="chk"><input type="checkbox" id="optDj"> คิวหมดแล้วเปิดเพลงฟังต่อให้เอง</label>
+    <label class="tune1">เปิดเพลงจาก<select id="djSrc"><option value="">สุ่มจากทุกเพลงของห้อง</option><option value="hit">เพลงที่ร้องบ่อย</option></select></label>
+    <div class="st">อยากฟังแบบมีเสียงร้อง ให้ทำเพลย์ลิสต์จากคลิปต้นฉบับแล้วเลือกตรงนี้ · เพลง VCD จะเปิดเสียงร้องให้เอง · มีคนจองเพลงเมื่อไร เพลงที่จองขึ้นทันที</div>
+  </div>
+  <div class="step">
+    <h3>ข้ามโลโก้ต้น-ท้ายเพลง</h3>
+    <div class="tune">
+      <label>GMM Karaoke ข้ามต้น (วินาที)<input id="gHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>RS Karaoke ข้ามต้น (วินาที)<input id="rHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>เพลงอื่น ข้ามต้น<select id="yHead"><option value="0">ไม่ข้าม</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
+      <label>ตัดท้ายเพลง<select id="yTail"><option value="0">ไม่ตัด</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option><option value="20">20 วินาที</option></select></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="skVcd"> ใช้กับวิดีโอ VCD ด้วย (ปกติใช้เฉพาะ YouTube)</label>
+    <div class="st">GMM / RS ใช้กับคลิปคาราโอเกะของค่ายเท่านั้น ใส่ 0 คือไม่ข้าม · เพลงที่ตั้ง ⏱ ไว้เองจะใช้เวลาของเพลงนั้น</div>
+  </div>
+  <div class="step">
+    <h3>สไตล์ปุ่ม</h3>
+    <div class="thpick" id="thPick"><button data-v="">เรียบ (เดิม)</button><button data-v="velvet">กำมะหยี่</button><button data-v="pad">แป้นดีเจ</button><button data-v="glass">แก้วใส</button></div>
+    <div class="st">เปลี่ยนทั้งจอหลักและมือถือของแขก จอทีวีตอนเต็มจอเหมือนเดิม</div>
+  </div>
+  <div class="step">
+    <h3>โฆษณาในเพลง YouTube</h3>
+    <div class="st">ถ้าสมัคร YouTube Premium อยู่แล้ว ใช้สิทธิ์นั้นกับแอปนี้ได้</div>
+    <div class="inl"><button data-prem="1">ดูวิธีใช้กับ YouTube Premium</button></div>
+  </div>
+  <div class="step">
     <h3>เนื้อร้องเพลง MIDI บนจอ</h3>
     <div class="tune">
       <label>ขนาดตัวอักษร<select id="lySize"><option value="0.8">เล็ก</option><option value="1">ปกติ</option><option value="1.2">ใหญ่</option><option value="1.45">ใหญ่มาก</option></select></label>
@@ -347,6 +502,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <label class="tune1" style="margin-top:0">แขก 1 คนจองเพลงรอในคิวได้ไม่เกิน
       <select id="optPer"><option value="0">ไม่จำกัด</option><option value="1">1 เพลง</option><option value="2">2 เพลง</option><option value="3">3 เพลง</option><option value="4">4 เพลง</option><option value="5">5 เพลง</option></select></label>
     <div class="st">เกินแล้วมือถือแขกจะขึ้น “รอหน่อยนะ” ร้องเสร็จแล้วจองเพิ่มได้ (คนคุมคิวและจอหลักไม่ถูกจำกัด)</div>
+    <label class="chk"><input type="checkbox" id="optShout" checked> 💬 ให้แขกพิมพ์ข้อความแซวขึ้นกลางจอได้ (ขึ้น 5 วินาทีแล้วหายเอง)</label>
   </div>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optQuiet"> 🌙 เวลาเงียบ (เกรงใจเพื่อนบ้าน)</label>
@@ -367,7 +523,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="skadd" id="skAddBox">
       <input id="skLabel" maxlength="16" placeholder="อีโมจิหรือคำสั้น ๆ เช่น 🍺 หรือ สุดยอด!">
       <input type="file" id="skImg" accept="image/*">
-      <label>เสียง <select id="skSound"><option value="pop">ป๊อป</option><option value="clap">ปรบมือ</option><option value="party">แตรปาร์ตี้</option><option value="laugh">หัวเราะ</option><option value="love">กริ๊ง</option><option value="whoosh">ฟู่ว</option><option value="wow">โอ้โห</option><option value="sad">เศร้า</option><option value="clink">ชนแก้ว</option><option value="drum">กลองรัว</option><option value="ding">ติ๊ง ๆ</option><option value="none">ไม่มีเสียง</option></select></label>
+      <label>เสียง <select id="skSound"><option value="pop">ป๊อป</option><option value="clap">ปรบมือ</option><option value="party">แตรปาร์ตี้</option><option value="laugh">หัวเราะ</option><option value="love">กริ๊ง</option><option value="whoosh">ฟู่ว</option><option value="wow">โอ้โห</option><option value="sad">เศร้า</option><option value="clink">ชนแก้ว</option><option value="drum">กลองรัว</option><option value="ding">ติ๊ง ๆ</option><option value="whistle">เป่าปาก</option><option value="none">ไม่มีเสียง</option></select></label>
       <button id="skAdd" class="pri">เพิ่มสติกเกอร์</button>
     </div>
   </div>
@@ -406,7 +562,20 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="st">ปิดแล้วเพลง MIDI จะไม่ขึ้นในการค้นหา และแอปไม่อ่านไฟล์ตอนเปิด (เปิดเร็วขึ้น) ไฟล์ที่เก็บไว้ไม่หาย เปิดกลับเมื่อไหร่ก็ได้</div>
   </div>
   <div id="midiBox">
-  <div class="step">
+  <div class="step hide" id="dmStep">
+    <h3>เพลง MIDI จาก Google Drive</h3>
+    <div id="dmOwn" class="hide">
+      <div class="st">วางลิงก์ไฟล์ใน Drive ของคุณแล้วกดนำเข้าครั้งเดียว ทุกเครื่องของคุณค้นและเล่นได้เลยโดยไม่ต้องเลือกไฟล์ ดึงทีละเพลงตอนเล่น · ห้องลูกค้าใช้ได้เมื่อติ๊ก “คลัง MIDI” ในลิงก์ของเขา</div>
+      <div class="st">ไฟล์เพลง (.zip)</div><input id="dmZip" type="text" style="width:100%" placeholder="ลิงก์ไฟล์ .zip ใน Drive">
+      <div class="st">ไฟล์เสียงดนตรี SoundFont (.sf2)</div><input id="dmSf" type="text" style="width:100%" placeholder="ลิงก์ไฟล์ .sf2 ใน Drive">
+      <div class="inl"><button id="dmGo" class="pri">นำเข้าจาก Drive</button></div>
+    </div>
+    <div class="pbar"><i id="dmBar"></i></div>
+    <div class="st" id="dmMsg"></div>
+    <div class="inl"><button id="dmFont" class="hide">โหลดเสียงดนตรีจาก Drive</button></div>
+    <div class="st" id="dmFontMsg"></div>
+  </div>
+  <div class="step" id="ownMidi">
     <h3>เพิ่มไฟล์เพลง MIDI</h3>
     <div class="st">เลือก .zip ทั้งชุด หรือเลือกไฟล์แยก .emk / .mid + .lyr + .cur ได้หลายไฟล์พร้อมกัน ชุดเดิมไม่หาย ไฟล์อยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเน็ต</div>
     <input type="file" id="fZip" multiple accept=".zip,.emk,.mid,.kar,.lyr,.cur,application/zip">
@@ -428,10 +597,10 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
    <section class="sec hide" data-sec="links">
   <div class="step" id="friendStep">
     <h3>ลิงก์สมาชิก / ลิงก์เพื่อน</h3>
-    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่
+    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้แล้ว 7 วันจึงถูกลบพร้อมคิว · กด “แก้ไข” เพื่อต่ออายุ เปลี่ยนชื่อ หรือเปลี่ยนสิทธิ์ได้ โดยลูกค้าใช้ลิงก์เดิม
       · ลิงก์ที่มีวันหมดอายุค้น YouTube ได้วันละ 10 ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
-      · ติ๊ก “เปิดคลังเพลง” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 24 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
+      · ติ๊ก “คลัง VCD” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ · “คลัง MIDI” = เล่นเพลง MIDI ที่นำเข้าจาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 1 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> คลัง VCD</label><label style="white-space:nowrap"><input type="checkbox" id="fMlib"> คลัง MIDI</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
     <div id="fList"></div>
     <h3 style="margin-top:14px">หน้าแอดมิน (สร้างลิงก์จากโทรศัพท์)</h3>
     <div class="st">ตั้งรหัสผ่านแล้วเปิดหน้าแอดมินจากโทรศัพท์ได้เลย ไม่ต้องเข้า Apps Script · <span id="admInfo"></span></div>
@@ -446,7 +615,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
    </section>
   </div>
-  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
+  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bTerms">ข้อกำหนดการใช้งาน</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
  </div>
 </div>
 <div class="dlg hide" id="dlgLock"><div class="card" style="width:min(360px,100%)"><h2>🔒 ใส่รหัสตั้งค่า</h2><p>หมวดนี้ล็อกไว้</p>
@@ -454,11 +623,36 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
   <div class="cardfoot"><button id="unlockCancel">ยกเลิก</button><button class="pri" id="unlockGo">ปลดล็อก</button></div></div></div>
 <div class="dlg hide" id="dlgHi"><div class="card" style="width:min(440px,100%)"><h2>ยินดีต้อนรับสู่ คาราOK 🎤</h2><p id="hiText"></p>
   <div class="cardfoot"><button id="hiSkip">ข้าม</button><button class="pri" id="hiGo">เริ่มดูวิธีใช้ (ไม่ถึง 1 นาที)</button></div></div></div>
+<div class="dlg hide" id="dlgTerms"><div class="card" style="width:min(560px,100%)" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2>
+  <div class="terms" id="tmBody" tabindex="0"></div><label class="tmck" id="tmCk"><input type="checkbox" id="tmYes"> ฉันอ่านและรับทราบข้อกำหนดการใช้งานแล้ว</label>
+  <div class="cardfoot"><button class="pri" id="tmGo">ยอมรับและเริ่มใช้งาน</button></div></div></div>
+<div class="dlg hide" id="dlgPrem"><div class="card" style="width:min(560px,100%)" role="dialog" aria-label="ใช้กับ YouTube Premium"><h2>ใช้กับ YouTube Premium</h2>
+  <div class="terms" tabindex="0">
+    <h3>วิธีตั้งค่า</h3>
+    <ol><li>ทำบนเครื่องที่เปิดเพลงขึ้นทีวี โทรศัพท์ของคนจองเพลงไม่ต้องทำ</li>
+    <li>เปิด <a href="https://www.youtube.com/" target="_blank" rel="noopener">youtube.com</a> ในเบราว์เซอร์เดียวกับแอปนี้ (ไม่ใช่แอป YouTube) แล้วเข้าสู่ระบบด้วยบัญชีที่มี Premium</li>
+    <li>กลับมาโหลดหน้านี้ใหม่ แล้วเล่นเพลง YouTube</li></ol>
+    <h3>ถ้ายังมีโฆษณา</h3>
+    <ul><li>อย่าใช้โหมดไม่ระบุตัวตน</li>
+    <li>มีหลายบัญชี ให้กดรูปโปรไฟล์ใน youtube.com แล้วสลับไปบัญชีที่มี Premium</li>
+    <li>ใน Chrome เปิดการตั้งค่าเว็บไซต์ › คุกกี้ของบุคคลที่สาม แล้วอนุญาต youtube.com</li>
+    <li>คำโปรโมตที่เจ้าของคลิปใส่ไว้ในคลิปเองจะยังอยู่</li></ul>
+    <h3>ก่อนสมัคร</h3>
+    <ul><li>ไม่มี Premium ก็ใช้แอปนี้ได้ครบ แต่เพลง YouTube อาจมีโฆษณา</li>
+    <li>เลือก Premium แบบเต็ม เพราะ Premium Lite ยังอาจมีโฆษณาในเพลง</li>
+    <li>Premium เป็นบริการของ YouTube สมัครและจ่ายกับ YouTube โดยตรง ไม่รวมในค่าใช้แอปนี้ และแอปรับประกันแทน YouTube ไม่ได้ว่าจะไม่มีโฆษณาทุกคลิป</li>
+    <li>Premium ไม่ใช่สิทธิ์เปิดเพลงในร้านหรือที่สาธารณะ</li></ul>
+    <p><a href="https://www.youtube.com/premium" target="_blank" rel="noopener">ดูแพ็กเกจและราคาที่ YouTube</a> · <a href="https://support.google.com/youtube/answer/7437519?hl=th" target="_blank" rel="noopener">วิธีแก้ของ YouTube เมื่อยังเห็นโฆษณา</a></p>
+  </div>
+  <div class="cardfoot"><button class="pri" id="premOk">ปิด</button></div></div></div>
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
-<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endGo">ลองเชื่อมต่ออีกครั้ง</button></div></div></div>
+<div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
+<div class="dlg hide" id="dlgBuy" role="alertdialog" aria-modal="true" aria-labelledby="buyT"><div class="card"><h2 id="buyT">คุณกำลังทดลองใช้ <span style="white-space:nowrap">คาราOK ฟรี</span></h2><p>สั่งซื้อแล้วร้องได้ต่อเนื่อง ไม่มีหน้านี้มาคั่น</p><p class="price" id="buyP"></p><div class="bf"><button class="pri" id="buyGo">สั่งซื้อ</button><button id="buyX">ปิดแล้วร้องต่อ</button></div></div></div>
+<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
 <div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+
 <script>// ===== Karaoke core: ZIP reader, DBF reader, MIDI tempo map, NCN lyrics/cursor =====
 const TH = new TextDecoder('windows-874');
 const U8 = new TextDecoder('utf-8');
@@ -1099,7 +1293,45 @@ function pickEntry(list, hint) {
   return list.find(e => e.name.toLowerCase().replace(/\.[^.\/]+$/, '').endsWith(h)) || list[0];
 }
 
-const KaraokeCore = { packFiles, prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
+// ---------- สารบัญย่อของคลัง MIDI ใน Drive ----------
+// บีบสารบัญ .zip กับชื่อเพลงไว้ในไฟล์เล็กไฟล์เดียว จอหลักจึงไม่ต้องอ่านสารบัญเต็ม (20+ MB) และไม่ต้องไล่อ่านชื่อเพลงเอง
+// 1 บรรทัด = 1 เพลง: รหัส, ชื่อ, นักร้อง, คีย์, ตำแหน่งไฟล์ (m/l/c/e + ตำแหน่ง.ขนาด.ความยาวหัว เป็นเลขฐาน 36, s = ไม่บีบอัด)
+const MIDX_HEAD = 'KKMIDI1', MIDX_KIND = { m: 'mid', l: 'lyr', c: 'cur', e: 'emk' };
+async function packMidiIndex(idx, songs) {
+  const out = [MIDX_HEAD], cell = x => String(x || '').replace(/[\t\r\n]+/g, ' ');
+  for (const s of songs) {
+    const g = idx.byStem.get(s.stem); if (!g) continue;
+    const mid = pickEntry(g.mid || g.kar, s.pathHint), pos = [];
+    for (const [k, e] of mid ? [['m', mid], ['l', pickEntry(g.lyr, s.pathHint)], ['c', pickEntry(g.cur, s.pathHint)]] : [['e', pickEntry(g.emk, s.pathHint)]])
+      if (e && !e.enc) pos.push(k + e.off.toString(36) + '.' + e.comp.toString(36) + '.' + (e.nl + e.el).toString(36) + (e.method ? '' : 's'));
+    if (!pos.length || !/^[me]/.test(pos[0])) continue;
+    out.push([cell(s.stem), s.title === s.stem ? '' : cell(s.title), cell(s.artist), cell(s.key), pos.join(' ')].join('\t'));
+  }
+  const z = new Blob([out.join('\n')]).stream().pipeThrough(new CompressionStream('gzip'));
+  return { u8: new Uint8Array(await new Response(z).arrayBuffer()), n: out.length - 1 };
+}
+async function openMidiIndex(u8, src) {
+  const text = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const lines = text.split('\n'); if (lines[0] !== MIDX_HEAD) throw new Error('สารบัญเพลง MIDI เสีย');
+  const pos = new Map(), songs = [], EMK = ['emk'], NCN = ['mid', 'lyr', 'cur'], MID = ['mid'];
+  for (let i = 1; i < lines.length; i++) {
+    const [stem, title, artist, key, p] = lines[i].split('\t'); if (!p) continue;
+    pos.set(stem, p);
+    songs.push({ code: stem, title: title || stem, artist, key, type: '', tempo: '', lyric: '', stem, pathHint: '', has: p[0] === 'e' ? EMK : p.includes(' l') ? NCN : MID });
+  }
+  const get = stem => {
+    const p = pos.get(stem); if (!p) return undefined;
+    const g = {};
+    for (const x of p.split(' ')) {
+      const [o, c, h] = x.slice(1).split('.'), raw = h.endsWith('s'), k = MIDX_KIND[x[0]];
+      g[k] = [{ name: stem + '.' + k, off: parseInt(o, 36), comp: parseInt(c, 36), nl: parseInt(raw ? h.slice(0, -1) : h, 36), el: 0, method: raw ? 0 : 8, enc: false }];
+    }
+    return g;
+  };
+  return { zip: { src, entries: [] }, idx: { byStem: { get, size: pos.size }, dbf: null, sf2: [], videos: [] }, songs };
+}
+
+const KaraokeCore = { b64ToU8, packMidiIndex, openMidiIndex, packFiles, prefetch, PREFETCH, videoSongs, videoTitle, VIDEO_EXT, VcdToTs, BlobSource, DriveSource, gsRun, openZip, readEntry, entryChunks, parseDBF, guessFieldMap, parseMidiTiming, parseLyr, buildKaraoke, indexZip, buildSongList, readLyrNames, loadMidiSong, pickEntry, stemOf, extOf };
 if (typeof module !== 'undefined') module.exports = KaraokeCore; else globalThis.KaraokeCore = KaraokeCore;
 </script>
 <script type="module">
@@ -1113,12 +1345,14 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SELF = 'จอหลัก', isSelf = (by) => by === SELF || by === 'แท็บเล็ต'; // ชื่อเดิมยังอยู่ในคิวและประวัติเก่า
 const fmt = (s) => { s = Math.max(0, s|0); return (s/60|0) + ':' + String(s%60).padStart(2,'0'); };
-const gs = (fn, ...a) => K.gsRun(fn, ...a);
+const gs = (fn, ...a) => S.demo ? demoGs(fn, a) : K.gsRun(fn, ...a);
 const ytIdOf = (s) => { s = String(s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(s) && /[-_]|\d/.test(s) && /[a-z]/i.test(s) ? s : ''); };
 
 const S = { libs:new Map(), songs:[], byCode:new Map(), midi:new Map(), packs:[], sfBuf:null, sfName:'', sfOpts:[], queue:[], now:null, view:'songs',
   vcd:null, frame:false, yton:false, ytRes:[], metaCache:new Map(), lastCmd:null, ch:'st', key:0, speed:1, vol:1, playing:false, started:false, busy:false, adminKey:'', pin:'', ver:-1 };
-let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false, perGuest:0, mel:true, lySize:1, lyCol:0, lyOut:false };
+const RS_HEAD = 0; // อินโทรของคลิป RS Karaoke (วินาที) ต้องตรงกับ RS_HEAD ใน Code.gs
+let cfg = { off:0, head:'', nl:'', sc:'', ch:'st', av:0, ann:true, hits:30, quiet:false, qFrom:'22:00', qTo:'06:00', qVol:0.5, qNoAdd:false, perGuest:0, mel:true, lySize:1, lyCol:0, lyOut:false,
+  dj:false, djSrc:'', yHead:0, gHead:18, rHead:RS_HEAD, yTail:0, skVcd:false, shout:true, theme:'', vox:0 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('kk.cfg') || '{}')); } catch {}
 const saveCfg = () => { try { localStorage.setItem('kk.cfg', JSON.stringify(cfg)); } catch {} };
 S.ch = cfg.ch || 'st';
@@ -1218,12 +1452,15 @@ function rebuildLibrary() {
 // ห้องที่ไม่ได้เปิดคลัง Drive และไม่มีเพลงในเครื่อง ไม่ต้องมีแท็บคลังเพลง
 const noSongs = () => !!S.noLib && !S.songs.length;
 // เจ้าของปิดสิทธิ์ MIDI ของลิงก์นี้ได้จากหน้าแอดมิน: ไม่อ่านไฟล์ ไม่แสดง แต่ไม่ลบไฟล์ในเครื่อง
-async function setMidiAllowed(ok) {
-  if (ok === !S.noMidi) return;
-  S.noMidi = !ok;
+// ok = ใช้ MIDI ได้ (ไฟล์ของเขาเอง หรือคลังใน Drive), own = เพิ่มไฟล์ของตัวเองได้
+async function setMidiAllowed(ok, own = ok) {
+  if (ok === !S.noMidi && own === !S.noOwn) return;
+  const had = !S.noOwn;
+  S.noMidi = !ok; S.noOwn = !own;
   $('navMidi').classList.toggle('hide', !ok); if (!ok && $('navMidi').getAttribute('aria-pressed') === 'true') showSec('play');
-  if (!ok) { for (const p of S.packs) dropLib(p); S.packs = S.packs.filter(p => !p.temp); packView(); rebuildLibrary(); }
-  else if (cfg.midi !== false) await loadPacks();
+  $('ownMidi').classList.toggle('hide', !own);
+  if (!own) { for (const p of S.packs) dropLib(p); S.packs = S.packs.filter(p => !p.temp); packView(); rebuildLibrary(); }
+  else if (!had && cfg.midi !== false) await loadPacks();
 }
 const findSong = it => (it.src === 'midi' ? S.midi.get(it.code) : S.byCode.get(it.code)) || S.midi.get(it.code) || null;
 const songItem = s => ({ src: playable(s) ? 'midi' : 'drive', code: s.code, title: s.title, artist: s.artist || '' });
@@ -1247,7 +1484,8 @@ async function loadSheetLib() {
     S.vocals = r.vocals || {};
     S.owner = r.role !== 'friend'; S.roomName = r.name || '';
     S.paid = !!r.paid; S.lib = !!r.lib;
-    await setMidiAllowed(r.midi !== false);
+    await setMidiAllowed(r.midi !== false, r.own !== false);
+    S.dm = r.mlib || null;
     if (!S.owner) {
       S.noFast = true; // เพื่อนอ่านไฟล์ผ่าน Apps Script เท่านั้น
       $('sheetOn').classList.add('hide'); $('bLog').classList.add('hide');
@@ -1256,16 +1494,18 @@ async function loadSheetLib() {
         + (S.lib ? ' · เพลงจากคลังและ YouTube' : r.paid ? ' · เพลงจาก YouTube (วางลิงก์คลิปหรือเพลย์ลิสต์)' : ' · เพลงจาก YouTube (ค้นหาหรือวางลิงก์)') + ' กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
       if (!S.lib) $('sheetStep').classList.add('hide');
     } else { $('navLinks').classList.remove('hide'); loadFriends(); loadAdmInfo(); }
-    S.lockOn = !!r.lockOn; showLockInfo();
+    S.terms = !!r.terms; S.lockOn = !!r.lockOn; showLockInfo();
     S.libs.set('sheet', lib); rebuildLibrary();
+    if (S.owner) dmInfo();
+    loadDriveMidi();
     loadHitsForCache(); loadStickers();
     $('skAddBox').classList.toggle('hide', !S.owner);
     $('sSheet').innerHTML = `<span class="ok">โหลดแล้ว ${songs.length.toLocaleString()} เพลง (ทุกเพลงมีไฟล์)</span>` + (noFile.length && S.owner
       ? `<br><span style="color:var(--dim)">ซ่อน ${noFile.length.toLocaleString()} เพลงในชีตที่ยังไม่มีไฟล์วิดีโอ: ${noFile.slice(0, 20).map(s => esc(s.code + ' ' + (s.title || ''))).join(', ')}${noFile.length > 20 ? ' …' : ''}</span>` : '');
     if (r.folder && !$('fldUrl').value) $('fldUrl').value = r.folder;
     if (!r.mapped) $('sLink').innerHTML = '<span class="er">ยังไม่ได้จับคู่ไฟล์วิดีโอ กด “จับคู่ไฟล์” หนึ่งครั้ง</span>';
-    $('dlgEnd').classList.add('hide');
-  } catch (e) { $('sSheet').innerHTML = `<span class="er">${esc(e.message || e)}</span>`; if (/ลิงก์นี้ใช้ไม่ได้แล้ว/.test(e.message || '')) showEnd(); }
+    hideEnd();
+  } catch (e) { $('sSheet').innerHTML = `<span class="er">${esc(e.message || e)}</span>`; if (/หมดเวลาทดลอง/.test(e.message || '')) S.trial = true; if (/ลิงก์นี้ใช้ไม่ได้แล้ว/.test(e.message || '')) showEnd(); }
 }
 $('bLink').addEventListener('click', async () => {
   const v = $('fldUrl').value.trim(); if (!v) { $('sLink').textContent = 'วางลิงก์โฟลเดอร์ก่อน'; return; }
@@ -1288,13 +1528,13 @@ function packView() {
 }
 function sfNote() {
   if (cfg.midi === false || !S.midi.size || S.sfBuf || $('sfIn').value !== '') { if (/ยังไม่มีไฟล์เสียง/.test($('sSf').textContent)) $('sSf').textContent = ''; return; }
-  $('sSf').innerHTML = '<span class="er">ยังไม่มีไฟล์เสียง เพลง MIDI จะยังเล่นไม่ได้ เลือกไฟล์ .sf2 ก่อน</span>';
+  $('sSf').innerHTML = driveFontOk() ? 'ยังไม่มีไฟล์เสียงในเครื่องนี้ แอปจะโหลดให้เองตอนเล่นเพลง MIDI เพลงแรก' : '<span class="er">ยังไม่มีไฟล์เสียง เพลง MIDI จะยังเล่นไม่ได้ เลือกไฟล์ .sf2 ก่อน</span>';
 }
 async function loadPacks() {
   try { S.packs = JSON.parse(localStorage.getItem('kk.packs') || '[]'); } catch { S.packs = []; }
   if (!S.packs.some(p => p.f === 'library.zip')) { const z = await loadStored('library.zip'); if (z) S.packs.unshift({ f: 'library.zip', name: 'ชุดที่เก็บไว้เดิม', size: z.size }); }
   for (const p of [...S.packs]) {
-    if (S.noMidi) break;
+    if (S.noOwn) break;
     const z = await loadStored(p.f);
     if (!z) { S.packs = S.packs.filter(x => x !== p); continue; }
     try { p.info = await addZipLib(p.f, p.name, z); } catch (e) { p.info = 'อ่านไม่ได้: ' + (e.message || e); }
@@ -1303,7 +1543,7 @@ async function loadPacks() {
   savePacks(); packView();
   const f = S.sfBuf ? null : await loadStored('font.sf2');
   if (f) { S.sfBuf = await f.arrayBuffer(); S.sfName = 'font.sf2'; $('sSf').innerHTML = '<span class="ok">ใช้ SoundFont ที่เก็บไว้</span>'; }
-  sfNote();
+  sfNote(); dmView();
 }
 function dropLib(p) { S.libs.delete(p.f); S.sfOpts = S.sfOpts.filter(o => !o.label.startsWith(p.name + ': ')); }
 async function addPack(file, name) {
@@ -1317,7 +1557,7 @@ async function addPack(file, name) {
     try { f = await storeFile(p.f, file, x => { $('pZip').style.width = (x * 100).toFixed(1) + '%'; $('sZip').textContent = `กำลังเก็บ ${name} ${(x * 100).toFixed(0)}%`; }); }
     catch (e) { await removeStored(p.f); toast('เก็บสำเนาไม่ได้ (' + e.message + ') ใช้ได้เฉพาะครั้งนี้', 5000); f = file; p.temp = true; }
   } else p.temp = true;
-  S.packs.push(p); savePacks();
+  S.packs.push(p); savePacks(); if (S.dm && S.dm.z && S.dm.z.s === p.size) { S.libs.delete(DM); S.dmV = 0; dmView(); } // ชุดเดียวกับใน Drive: ใช้ในเครื่อง เร็วกว่า
   p.info = f === file ? await addZipLib(p.f, name, f, zip, idx) : await addZipLib(p.f, name, f);
   if (S.view === 'yt' && !S.ytRes.length) { S.view = 'songs'; setTab(); render(); } // เพิ่มเพลงแล้วพาไปแท็บคลังเพลง
   packView();
@@ -1342,14 +1582,14 @@ $('packList').addEventListener('click', async (e) => {
   const p = S.packs[+b.dataset.pack];
   if (S.packArm !== p) { S.packArm = p; b.textContent = 'กดอีกครั้งเพื่อลบ'; setTimeout(() => { if (S.packArm === p) { S.packArm = null; packView(); } }, 4000); return; }
   S.packArm = null; S.packs = S.packs.filter(x => x !== p); dropLib(p); savePacks(); packView(); rebuildLibrary();
-  await removeStored(p.f); await removeStored(namesOf(p.f)); $('sName').textContent = ''; toast('ลบ “' + p.name + '” แล้ว');
+  await removeStored(p.f); await removeStored(namesOf(p.f)); $('sName').textContent = ''; loadDriveMidi(); toast('ลบ “' + p.name + '” แล้ว');
 });
 $('optMidi').checked = cfg.midi !== false; packView();
 $('optMidi').addEventListener('change', async () => {
   cfg.midi = $('optMidi').checked; saveCfg(); $('optMidi').disabled = true;
   try {
-    if (cfg.midi) await loadPacks();
-    else { for (const p of S.packs) dropLib(p); S.packs = S.packs.filter(p => !p.temp); $('sName').textContent = ''; packView(); rebuildLibrary(); }
+    if (cfg.midi) { await loadPacks(); await loadDriveMidi(); }
+    else { for (const p of S.packs) dropLib(p); S.packs = S.packs.filter(p => !p.temp); $('sName').textContent = ''; packView(); await loadDriveMidi(); rebuildLibrary(); }
     toast(cfg.midi ? 'เปิดเพลง MIDI แล้ว' : 'ปิดเพลง MIDI แล้ว ไฟล์ยังเก็บไว้ในเครื่อง');
   } finally { $('optMidi').disabled = false; }
 });
@@ -1361,18 +1601,143 @@ $('fDat').addEventListener('change', (ev) => {
   if (!files.length) return;
   addVideoLib('localdat', 'ไฟล์ VCD', files.map(f => ({ src: new K.BlobSource(f), path: f.name, size: f.size })));
   $('sDat').innerHTML = `<span class="ok">เพิ่ม ${files.length} ไฟล์แล้ว</span> (รหัส L001…)`;
+  if (S.view === 'yt' && !S.ytRes.length) { S.view = 'songs'; setTab(); render(); }
 });
 $('fSf').addEventListener('change', (ev) => { if (ev.target.files[0]) useSoundFont(ev.target.files[0]); });
 async function useSoundFont(file) {
   $('sSf').textContent = 'กำลังเก็บ…';
   let f = file;
   try { f = await storeFile('font.sf2', file); } catch {}
+  try { localStorage.removeItem('kk.sfd'); } catch {}
   S.sfBuf = await f.arrayBuffer(); S.sfName = file.name; $('sfIn').value = '';
   $('sSf').innerHTML = `<span class="ok">${esc(file.name)}</span> ${(file.size/1048576).toFixed(1)} MB`;
   if (S.synth) await loadFont();
 }
+// ---------- คลัง MIDI และ SoundFont ใน Drive ----------
+// ในเครื่องเก็บแค่สารบัญ (ราว 5 MB) กับ SoundFont · ตัวเพลงดึงจาก .zip ใน Drive ทีละเพลงตอนเล่น
+const DM = 'drivemidi', DM_IDX = 'drive-midi.idx';
+const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+const driveFontOk = () => !!(S.dm && S.dm.f && S.adminKey);
+const dmSrc = (k, x) => x.u ? urlSrc(x) : x.i ? new FastDrive(x.i, x.s, x.n) : new K.DriveSource('@midi:' + k, x.s, '', S.adminKey);
+// อ่านเรียงลำดับทีละ 4 MB ล่วงหน้า 3 ก้อน เน็ตสะดุดลองใหม่เอง
+async function pull(src, start, len, sink, onProg) {
+  const C = 4194304, q = []; let o = 0, done = 0;
+  const get = async (at) => {
+    const n = Math.min(C, len - at);
+    for (let t = 0; ; t++) try { const u = await src.read(start + at, n); if (u.length !== n) throw new Error('อ่านไฟล์ได้ไม่ครบ'); return u; }
+    catch (e) { if (t >= 4) throw e; await new Promise(r => setTimeout(r, 1000 * 2 ** t)); }
+  };
+  while (done < len) {
+    while (q.length < 3 && o < len) { const p = get(o); p.catch(() => {}); q.push(p); o += C; }
+    const u = await q.shift(); await sink(u); done += u.length; onProg?.(done / len);
+  }
+}
+const steady = (src) => ({ size: src.size, name: src.name, kind: 'drive', read: async (start, len) => { // อ่านแบบทนเน็ตสะดุด
+  len = Math.max(0, Math.min(len, src.size - start)); const out = new Uint8Array(len); let p = 0;
+  await pull(src, start, len, (u) => { out.set(u, p); p += u.length; }); return out;
+} });
+function dmBar(x) { $('dmBar').style.width = (x * 100).toFixed(1) + '%'; }
+function dmView() {
+  $('dmStep').classList.toggle('hide', !(S.owner && GAS) && !(S.dm && S.dm.x));
+  $('dmOwn').classList.toggle('hide', !S.owner);
+  const lib = S.libs.get(DM);
+  if (!S.dmJob) $('dmMsg').innerHTML = lib ? `<span class="ok">พร้อมใช้ ${lib.songs.length.toLocaleString()} เพลงจาก Drive</span>` : S.dm && S.dm.x && S.packs.some(p => p.size === S.dm.z.s) ? '<span class="ok">เครื่องนี้มีเพลงชุดเดียวกันอยู่แล้ว ใช้ไฟล์ในเครื่อง (เปิดเพลงเร็วกว่า)</span>' : S.dm && S.dm.x ? '' : 'ยังไม่ได้นำเข้า';
+  $('dmFont').classList.toggle('hide', !driveFontOk() || !!S.fontJob);
+  if (!S.fontJob && !/<span class="er"/.test($('dmFontMsg').innerHTML)) {
+    let own = ''; try { own = localStorage.getItem('kk.sfd') || ''; } catch {}
+    const same = S.sfBuf && driveFontOk() && own === String(S.dm.f.s);
+    $('dmFontMsg').innerHTML = !driveFontOk() ? '' : same ? '<span class="ok">เสียงดนตรีจาก Drive อยู่ในเครื่องนี้แล้ว</span>' : `ขนาด ${mb(S.dm.f.s)} โหลดครั้งเดียวต่อเครื่อง ใช้ Wi-Fi จะดีที่สุด`;
+    if (same) $('dmFont').classList.add('hide');
+  }
+}
+async function dmInfo() {
+  try { const r = await gs('midiInfo', S.adminKey); $('dmZip').value ||= r.zip; $('dmSf').value ||= r.sf; dmView(); } catch (e) { console.warn(e); }
+}
+// ทำทีละงาน: เปิด/ปิดสิทธิ์ซ้อนกันได้
+function loadDriveMidi() { return S.dmQ = (S.dmQ || Promise.resolve()).then(loadDriveMidi_).catch(e => { console.warn(e); $('dmMsg').innerHTML = `<span class="er">โหลดคลัง MIDI จาก Drive ไม่สำเร็จ: ${esc(e.message || e)}</span>`; }); }
+async function loadDriveMidi_() {
+  if (S.demo) return demoPackLoad();
+  if (S.packsReady) await S.packsReady; // ต้องรู้ก่อนว่าเครื่องนี้มีชุดเดียวกันอยู่แล้วหรือไม่
+  const m = S.dm, on = m && m.x && m.z && cfg.midi !== false && !S.packs.some(p => p.size === m.z.s);
+  if (m && m.f) { let had = ''; try { had = localStorage.getItem('kk.sfd') || ''; } catch {} if (had && had !== String(m.f.s)) { S.sfBuf = null; try { localStorage.removeItem('kk.sfd'); } catch {} await removeStored('font.sf2'); } } // เจ้าของเปลี่ยน SoundFont
+  if (!on) { if (S.libs.delete(DM)) { S.dmV = 0; rebuildLibrary(); } dmView(); return; }
+  if (S.dmV === m.v && S.libs.has(DM)) { dmView(); return; }
+  let u8 = null, at = ''; try { at = localStorage.getItem('kk.dmv') || ''; } catch {}
+  if (at === String(m.v)) { const f = await loadStored(DM_IDX); if (f && f.size === m.x.s) u8 = new Uint8Array(await f.arrayBuffer()); }
+  if (!u8) {
+    $('dmMsg').textContent = `กำลังโหลดรายชื่อเพลง MIDI (${mb(m.x.s)})…`;
+    u8 = await steady(dmSrc('x', m.x)).read(0, m.x.s);
+    try { await storeFile(DM_IDX, new Blob([u8])); localStorage.setItem('kk.dmv', m.v); } catch (e) { console.warn(e); }
+  }
+  const lib = { id: DM, label: 'MIDI ใน Drive', dbf: null, ...await K.openMidiIndex(u8, steady(dmSrc('z', m.z))) };
+  for (const s of lib.songs) s.lib = lib;
+  S.libs.set(DM, lib); S.dmV = m.v; rebuildLibrary(); dmView();
+}
+// โหลด SoundFont จาก Drive เก็บในเครื่อง ครั้งเดียวต่อเครื่อง
+function driveFont() {
+  return S.fontJob ||= (async () => {
+    const x = S.dm.f; let w = null, parts = null, buf;
+    const dir = await opfs();
+    try {
+      const est = await navigator.storage.estimate?.().catch(() => null);
+      if (est && est.quota && est.quota - est.usage < x.s * 1.05) throw new Error('พื้นที่เก็บข้อมูลไม่พอ');
+      try { await navigator.storage.persist?.(); } catch {}
+      w = await (await dir.getFileHandle('font.sf2', { create: true })).createWritable();
+    } catch (e) { console.warn(e); parts = []; } // เก็บลงเครื่องไม่ได้: ใช้เฉพาะครั้งนี้
+    try {
+      await pull(dmSrc('f', x), 0, x.s, u => w ? w.write(u) : parts.push(u), p => {
+        S.fontP = p; const t = `กำลังโหลดเสียงดนตรีครั้งแรก ${(p * 100).toFixed(0)}%`; dmBar(p); $('dmFontMsg').textContent = t + ' (อย่าปิดหน้านี้)';
+        const el = $('lyr').querySelector('[data-font]'); if (el) el.textContent = t;
+      });
+      if (w) { await w.close(); buf = await (await loadStored('font.sf2')).arrayBuffer(); try { localStorage.setItem('kk.sfd', x.s); } catch {} }
+      else buf = await new Blob(parts).arrayBuffer();
+    } catch (e) { if (w) await w.abort?.().catch(() => {}); throw new Error('โหลดเสียงดนตรีไม่สำเร็จ: ' + (e.message || e)); }
+    S.sfBuf = buf; S.sfName = S.demo ? 'GeneralUser GS' : 'เสียงดนตรีจาก Drive'; $('sfIn').value = '';
+    $('sSf').innerHTML = '<span class="ok">ใช้ ' + (S.demo ? 'เสียงดนตรี GeneralUser GS' : 'SoundFont จาก Drive') + '</span> ' + mb(x.s);
+    if (S.synth) await loadFont();
+  })().then(() => { $('dmFontMsg').innerHTML = ''; }, e => { $('dmFontMsg').innerHTML = `<span class="er">${esc(e.message || e)}</span>`; throw e; }).finally(() => { S.fontJob = null; dmBar(0); dmView(); });
+}
+const needFont = () => !S.sfBuf && !S.seq && $('sfIn').value === '' && driveFontOk();
+$('dmFont').addEventListener('click', () => { $('dmFontMsg').textContent = 'กำลังเริ่มโหลด…'; driveFont().catch(e => toast(e.message, 5000)); dmView(); });
+// เจ้าของ: อ่านชื่อเพลงทั้ง .zip ใน Drive ทำสารบัญ แล้วเก็บกลับไว้ใน Drive ให้ทุกเครื่องใช้ (ทำครั้งเดียว)
+$('dmGo').addEventListener('click', async () => {
+  const say = h => { $('dmMsg').innerHTML = h; }, zu = $('dmZip').value.trim(), su = $('dmSf').value.trim();
+  if (S.dmJob) return; if (!zu && !su) { say('วางลิงก์ก่อน'); return; }
+  S.dmJob = true; $('dmGo').disabled = true; wakeOn();
+  try {
+    say('กำลังตรวจไฟล์ใน Drive…');
+    const [z, f] = await Promise.all([zu ? gs('midiCheck', S.adminKey, zu, 'zip') : null, su ? gs('midiCheck', S.adminKey, su, 'sf') : null]);
+    if (f) await gs('midiSave', S.adminKey, { kind: 'sf', url: su });
+    let n = 0;
+    if (z) {
+      say(`กำลังอ่านสารบัญของ ${esc(z.name)} (${mb(z.size)})…`);
+      const zip = await K.openZip(steady(new FastDrive(z.id, z.size, z.name))), idx = K.indexZip(zip);
+      const songs = K.buildSongList(idx, idx.dbf ? K.parseDBF(await K.readEntry(zip, idx.dbf)) : null).filter(playable);
+      if (!songs.length) throw new Error('ไม่พบเพลง MIDI (.mid หรือ .emk) ในไฟล์นี้');
+      if (!idx.dbf) {
+        const set = (s, [t, a, k]) => { if (t) { s.title = t; s.artist = a; s.key = k; } };
+        const same = S.packs.find(p => p.size === z.size), j = same && await loadStored(namesOf(same.f)).then(x => x && x.text()).then(t => t && JSON.parse(t)).catch(() => null);
+        if (j && j.id === z.size + ':' + zip.entries.length) { for (const s of songs) if (j.names[s.stem]) set(s, j.names[s.stem]); }
+        else await K.readLyrNames(zip, idx, songs, (done, all, out) => {
+          for (const [s, h] of out) set(s, h);
+          dmBar(done / all); say(`กำลังอ่านชื่อเพลง ${done.toLocaleString()} / ${all.toLocaleString()} (ทำครั้งเดียว อย่าปิดหน้านี้)`);
+        });
+      }
+      say('กำลังบันทึกสารบัญลง Drive…');
+      const p = await K.packMidiIndex(idx, songs); n = p.n;
+      const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(r.error); r.readAsDataURL(new Blob([p.u8])); });
+      await gs('midiSave', S.adminKey, { kind: 'zip', url: zu, n, b64 });
+    }
+    S.dm = await gs('midiMeta', S.adminKey); S.dmJob = false; dmBar(0);
+    await loadDriveMidi();
+    toast(n ? `นำเข้า ${n.toLocaleString()} เพลงจาก Drive แล้ว` : 'บันทึกแล้ว', 4000);
+    let had = ''; try { had = localStorage.getItem('kk.sfd') || ''; } catch {}
+    if (f && had !== String(f.size)) await driveFont();
+  } catch (e) { console.error(e); S.dmJob = false; dmBar(0); say(`<span class="er">นำเข้าไม่สำเร็จ: ${esc(e.message || e)}</span> กด “นำเข้าจาก Drive” อีกครั้งได้`); }
+  $('dmGo').disabled = false;
+});
 $('sfIn').addEventListener('change', () => { if ($('sfIn').value !== '') { S.sfBuf = null; $('sSf').textContent = 'จะโหลดตอนเล่นเพลง MIDI ครั้งแรก'; } });
-$('bForget').addEventListener('click', async () => { for (const p of S.packs) { dropLib(p); await removeStored(p.f); await removeStored(namesOf(p.f)); } S.packs = []; savePacks(); packView(); rebuildLibrary(); await removeStored('font.sf2'); toast('ลบสำเนาในเครื่องแล้ว'); });
+$('bForget').addEventListener('click', async () => { for (const p of S.packs) { dropLib(p); await removeStored(p.f); await removeStored(namesOf(p.f)); } S.packs = []; savePacks(); packView(); rebuildLibrary(); await removeStored('font.sf2'); S.sfBuf = null; try { localStorage.removeItem('kk.sfd'); } catch {} sfNote(); dmView(); toast('ลบสำเนาในเครื่องแล้ว'); });
 $('btnSetup').addEventListener('click', () => $('dlg').classList.remove('hide'));
 $('bDone').addEventListener('click', () => {
   ctxNow();
@@ -1453,7 +1818,12 @@ function applyState(st) {
     if (noSongs() && S.view === 'songs') S.view = 'yt';
     setTab(); render();
   }
-  if (!!st.noMidi !== !!S.noMidi) setMidiAllowed(!st.noMidi).catch(e => console.warn(e));
+  if (st.catV !== undefined && st.catV !== S.catV) { S.catN = st.cat; S.catV = st.catV; if (!st.cat) S.cat = null; setTab(); if (S.view === 'yt' && !S.ytRes.length) render(); }
+  if (!!st.noMidi !== !!S.noMidi || !!st.noOwn !== !!S.noOwn) setMidiAllowed(!st.noMidi, !st.noOwn).catch(e => console.warn(e));
+  if (S.dm !== undefined && st.mlib !== undefined && (st.mlib || 0) !== ((S.dm && S.dm.v) || 0) && S.dmAsk !== st.mlib) { // เจ้าของเพิ่งเปิด/ปิดคลัง MIDI หรือนำเข้าใหม่
+    S.dmAsk = st.mlib;
+    gs('midiMeta', S.adminKey).then(m => { S.dm = m; return loadDriveMidi(); }).catch(e => console.warn(e)).finally(() => { S.dmAsk = undefined; });
+  }
   if (st.yt) $('ytLeft').textContent = `· ค้นหาได้อีก ~${st.yt.left} ครั้งวันนี้ (รีเซ็ต 15:00 น.)`;
   // remote-control commands from controller phones (ignore ones older than 30 s or seen before)
   const cl = st.cmds && st.cmds.length ? st.cmds : (st.cmd ? [st.cmd] : []);
@@ -1470,7 +1840,7 @@ function applyState(st) {
   // เสียงเชียร์จากโทรศัพท์
   const ch = st.cheers || [];
   if (!S.cheerSeen) S.cheerSeen = new Set(ch.map(x => x.id));
-  else for (const x of ch) if (!S.cheerSeen.has(x.id)) { S.cheerSeen.add(x.id); if (Date.now() - x.t < 15000) cheer(x.k, x.by); }
+  else for (const x of ch) if (!S.cheerSeen.has(x.id)) { S.cheerSeen.add(x.id); if (Date.now() - x.t < 15000) { if (x.k === 'msg') shout(x.m, x.by); else cheer(x.k, x.by); } }
   afterQueue();
 }
 function runCmd(c) {
@@ -1484,9 +1854,12 @@ function runCmd(c) {
   else if (c === 'back10') seekBy(-10);
   else if (c === 'fwd10') seekBy(10);
   else if (c === 'volup' || c === 'voldown') volBy(c === 'volup' ? 0.1 : -0.1);
+  else if (c === 'voxup' || c === 'voxdown') voxBy(c === 'voxup' ? 0.1 : -0.1);
+  else if (c === 'wheel') { if (!S.held) openWheel(true); }
 }
 // ---------- ⟲ เริ่มเพลงที่กำลังร้องใหม่ / เลื่อน / ความดัง ----------
 function restartSong() {
+  if (S.held) return;
   const t = S.curStart || 0;
   if (S.annSkip) return;
   if (S.yton && S.yt) { try { S.yt.seekTo(t, true); S.yt.playVideo(); } catch {} }
@@ -1512,17 +1885,22 @@ const KEYS = [
   ['เสียง', [['🎤 ตัดเสียงร้อง / เมโลดี้', 'V', () => { vocalBtn(); }], ['♯ เพิ่มคีย์', '=', () => runCmd('keyup')], ['♭ ลดคีย์', '-', () => runCmd('keydown')], ['คีย์ 0', '0', () => runCmd('keyreset')], ['🔊 ดังขึ้น', '↑', () => volBy(0.1)], ['🔉 เบาลง', '↓', () => volBy(-0.1)]]],
   ['จอ', [['⛶ เต็มจอ / โหมดทีวี', 'F', () => setTheater(!isTheater(), true)], ['QR จองเพลง (แขก)', 'G', () => { if (GAS) { qrMode = 'guest'; showQr(); } }], ['ประกาศเพลงต่อไป เปิด/ปิด', 'A', () => { cfg.ann = !(cfg.ann !== false); $('optAnn').checked = cfg.ann; saveCfg(); toast('ประกาศเพลงต่อไป: ' + (cfg.ann ? 'เปิด' : 'ปิด')); }]]],
   ['คิวและคลังเพลง', [['เปิดคิว', 'C', () => { S.view = 'queue'; setTab(); render(); }], ['ค้นหาเพลง', '/', () => { S.view = 'songs'; setTab(); render(); $('q').focus(); }], ['ค้นใน YouTube', 'Y', () => { S.view = 'yt'; setTab(); render(); $('q').focus(); }], ['เพลย์ลิสต์', 'L', () => { S.view = 'pl'; setTab(); render(); plLoadList(); }], ['🔀 สุ่มลำดับคิว', 'S', async () => { if (S.queue.length > 1) { await Q.op('', 'shuffle'); toast('สุ่มลำดับคิวแล้ว'); } }]]],
+  ['แป้นเสียง', [['👏 ปรบมือ', '1', () => pad('clap')], ['🎉 แตรปาร์ตี้', '2', () => pad('party')], ['😂 เสียงหัวเราะ', '3', () => pad('laugh')], ['😙 เป่าปาก', '4', () => pad('whistle')], ['🥁 กลองรัว', '5', () => pad('mic')], ['😮 โอ้โห', '6', () => pad('wow')]]],
+  ['ปาร์ตี้', [['🎡 วงล้อสุ่มเพลง', 'W', () => { $('dlgKeys').classList.add('hide'); openWheel(); }], ['🎧 Auto-DJ เปิด/ปิด', 'D', () => setDj(!cfg.dj)]]],
   ['อื่น ๆ', [['ตั้งค่า', ',', () => $('dlg').classList.remove('hide')], ['แผงนี้', '?', () => toggleKeys()], ['ปิดหน้าต่าง / ออกเต็มจอ', 'Esc', () => closeTop()]]],
 ];
-const KEYMAP = { ' ': 'Space', 'k': 'Space', 'n': 'N', 'r': 'R', 'arrowleft': '←', 'arrowright': '→', 'v': 'V', '=': '=', '+': '=', '-': '-', '_': '-', '0': '0', 'arrowup': '↑', 'arrowdown': '↓', 'f': 'F', 't': 'F', 'g': 'G', 'a': 'A', 'c': 'C', '/': '/', 'y': 'Y', 'l': 'L', 's': 'S', ',': ',', '?': '?', 'h': '?', 'escape': 'Esc',
+const KEYMAP = { ' ': 'Space', 'k': 'Space', 'n': 'N', 'r': 'R', 'arrowleft': '←', 'arrowright': '→', 'v': 'V', '=': '=', '+': '=', '-': '-', '_': '-', '0': '0', 'arrowup': '↑', 'arrowdown': '↓', 'f': 'F', 't': 'F', 'g': 'G', 'a': 'A', 'c': 'C', '/': '/', 'y': 'Y', 'l': 'L', 's': 'S', 'w': 'W', 'd': 'D', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', ',': ',', '?': '?', 'h': '?', 'escape': 'Esc',
   'mediaplaypause': 'Space', 'mediatracknext': 'N', 'mediatrackprevious': 'R', 'audiovolumeup': null, 'audiovolumedown': null };
 const KEYFN = {}; KEYS.forEach(([, items]) => items.forEach(([, k, fn]) => { KEYFN[k] = fn; }));
 $('kGroups').innerHTML = KEYS.map(([g, items], gi) => `<div class="kg"><h3>${esc(g)}</h3><div class="kb">${items.map(([label, k], i) => `<button data-kk="${gi}:${i}"><span>${esc(label)}</span><kbd>${esc(k)}</kbd></button>`).join('')}</div></div>`).join('');
 $('kGroups').addEventListener('click', (e) => { const b = e.target.closest('button[data-kk]'); if (!b) return; ctxNow(); const [g, i] = b.dataset.kk.split(':'); KEYS[+g][1][+i][2](); });
 function toggleKeys() { $('dlgKeys').classList.toggle('hide'); }
 function closeTop() {
+  if (S.held) { demoNagClose(); return; }
   if (tourAt >= 0) { endTour(); return; }
   const open = [...document.querySelectorAll('.dlg:not(.hide)')];
+  if (S.expAt && Date.now() > S.expAt && !$('dlgEnd').classList.contains('hide')) return; // หมดเวลาแล้ว อยู่หน้าสั่งซื้อจนกว่าร้านจะเปิดห้อง
+  if (wh) { closeWheel(); return; }
   if (open.length) { open[open.length - 1].classList.add('hide'); return; }
   if (isTheater()) setTheater(false);
 }
@@ -1536,13 +1914,13 @@ document.addEventListener('keydown', (e) => {
   if (typing) { if (k === 'Esc') { e.target.blur(); } return; }
   if (!k || !KEYFN[k]) return;
   // ระหว่างเปิดหน้าต่างอื่น (ตั้งค่า ฯลฯ) ใช้ได้เฉพาะ Esc และ ?
-  if (document.querySelector('.dlg:not(.hide):not(#dlgKeys)') && k !== 'Esc' && k !== '?') return;
+  if (S.held ? k !== 'Esc' : document.querySelector('.dlg:not(.hide):not(#dlgKeys)') && k !== 'Esc' && k !== '?') return;
   e.preventDefault(); ctxNow(); KEYFN[k]();
 });
 // let controller phones see the vocal setting and play/pause state
 setInterval(() => {
   if (!GAS || !S.adminKey || VIEW === 'ctl') return;
-  const st = { ch: S.ch, vocal: !!S.vcd || melOn(), mel: melOn() ? (cfg.mel === false ? 'off' : 'on') : '', midi: S.midi.size, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk(), quiet: !!S.quietNow, noAdd: !!(S.quietNow && cfg.qNoAdd), perGuest: +cfg.perGuest || 0 };
+  const st = { ch: S.ch, vox: Math.round(cfg.vox * 100), vocal: !!S.vcd || melOn(), mel: melOn() ? (cfg.mel === false ? 'off' : 'on') : '', midi: S.midi.size, paused: !S.playing, full: isTheater(), key: S.key, keyOk: keyOk(), quiet: !!S.quietNow, noAdd: !!(S.quietNow && cfg.qNoAdd), perGuest: +cfg.perGuest || 0 };
   const k = JSON.stringify(st);
   if (k === S.lastStatus || S.statusBusy) return;
   S.statusBusy = true;
@@ -1555,6 +1933,7 @@ function afterQueue() {
   $('upnext').classList.toggle('hide', !n || !S.cur);
   if (n) $('upnext').innerHTML = `ถัดไป: <b>${esc(n.title)}</b>${n.by ? ' · ' + esc(n.by) : ''}`;
   syncDownloads();
+  if (S.started && VIEW !== 'ctl' && cfg.midi !== false && !S.fontJob && !S.fontTried && needFont() && S.queue.some(x => x.src === 'midi')) { S.fontTried = true; driveFont().catch(e => console.warn(e)); } // มีเพลง MIDI รออยู่: โหลดเสียงล่วงหน้า
   maybeAutoStart();
 }
 // ---------- download queued Drive songs to the tablet, delete after they are sung ----------
@@ -1702,37 +2081,218 @@ async function driveMeta(id) {
   if (!S.metaCache.has(id)) { const p = gs('getFileMeta', S.adminKey, id); p.catch(() => S.metaCache.delete(id)); S.metaCache.set(id, p); }
   return S.metaCache.get(id);
 }
-function maybeAutoStart() { if (S.started && !S.playing && !S.busy && S.queue.length) next(); }
+// เพลงที่หยุดไว้ (S.cur ยังอยู่) ไม่นับว่าว่าง · เพลงของ Auto-DJ หลีกให้เพลงที่มีคนจองทันที
+function maybeAutoStart() {
+  if (S.held || !S.started || S.busy || VIEW === 'ctl') return;
+  if (S.queue.length ? !S.cur || S.djNow : !S.cur && djReady()) next();
+}
 // ---------- เวลาที่เหลือของลิงก์ / หมดเวลา ----------
+function leftTxt(ms) { const m = Math.max(1, Math.ceil(ms / 60000)); return m > 120 ? Math.ceil(m / 60) + ' ชม.' : m + ' นาที'; }
 function showLeft() {
   const ms = S.expAt - Date.now(), t = $('trialTag');
+  if (S.demo) { t.classList.remove('hide'); t.textContent = 'ทดลองใช้ฟรี · สั่งซื้อ'; return; }
   t.classList.toggle('hide', !S.trial || ms <= 0);
-  if (S.trial) { const m = Math.max(1, Math.ceil(ms / 60000)); t.textContent = 'ทดลอง เหลือ ' + (m > 90 ? Math.round(m / 60) + ' ชม.' : m + ' นาที'); }
+  if (S.trial) { t.textContent = 'ทดลอง เหลือ ' + leftTxt(ms); }
 }
 function showEnd() {
+  $('endClose').classList.add('hide'); $('endGo').classList.remove('hide');
   if (!$('dlgEnd').classList.contains('hide')) return;
-  endTour(); $('dlgHi').classList.add('hide');
+  hideNag(); if (isTheater()) setTheater(false);
+  endTour(); $('dlgHi').classList.add('hide'); $('dlgTerms').classList.add('hide'); $('dlgPrem').classList.add('hide');
   $('endT').textContent = S.trial ? 'หมดเวลาทดลองแล้ว ขอบคุณที่ลองใช้ 🎤' : 'ลิงก์นี้ใช้ไม่ได้แล้ว';
-  $('endP').textContent = 'อยากใช้ต่อ ทักแชตร้านที่ส่งลิงก์นี้ให้คุณได้เลย';
-  $('dlgEnd').classList.remove('hide');
+  $('endP').textContent = 'กำลังพาไปหน้าสั่งซื้อ';
+  $('endMsg').classList.remove('hide'); $('endSale').classList.add('hide'); $('dlgEnd').classList.remove('hide');
+  clearTimeout(showEnd.h); showEnd.h = setTimeout(showSale, 6000); // แจ้งหมดเวลาก่อน แล้วเข้าหน้าขายเอง
 }
+function showSale() {
+  clearTimeout(showEnd.h); $('endMsg').classList.add('hide'); $('endSale').classList.remove('hide');
+  if (window.KKShop) KKShop.open($('shopBody'), S.demo ? { key: demoBuyKey(), fresh: true } : { key: S.adminKey, done: () => $('endGo').click() });
+}
+function hideEnd() { if (S.demo && !$('dlgEnd').classList.contains('hide')) demoNagDone(); clearTimeout(showEnd.h); $('dlgEnd').classList.add('hide'); if (window.KKShop) KKShop.close(); }
+$('endShop').addEventListener('click', showSale);
+$('endClose').addEventListener('click', hideEnd);
 $('endGo').addEventListener('click', async () => {
   $('endGo').disabled = true;
-  try { applyState(await gs('getState', { key: S.adminKey })); if (S.libs.has('sheet')) $('dlgEnd').classList.add('hide'); else await loadSheetLib(); }
+  try { applyState(await gs('getState', { key: S.adminKey })); if (S.libs.has('sheet')) hideEnd(); else await loadSheetLib(); }
   catch { toast('ลิงก์ยังใช้ไม่ได้', 3000); }
   $('endGo').disabled = false;
 });
-$('trialTag').addEventListener('click', () => toast('ชอบแล้วทักแชตร้านที่ส่งลิงก์ให้ ใช้ลิงก์เดิมต่อได้เลย คิวไม่หาย', 5000));
-setInterval(() => { if (!S.expAt) return; showLeft(); if (Date.now() > S.expAt && !S.playing) showEnd(); }, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
+// ลิงก์ทดลอง: เตือนให้สั่งซื้อทุก 15 นาที (เหลือ 45 / 30 / 15) · กำลังร้องเต็มจออยู่ ไม่ขึ้นบังเพลง รอช่วงเปลี่ยนเพลง
+const NAG = [45, 30, 15], bigScreen = () => VIEW === 'tv' || isTheater();
+function nagTick() {
+  const ms = S.expAt - Date.now(); if (!S.trial || ms <= 0) { hideNag(); return; }
+  const at = NAG.filter(m => ms <= m * 60000).pop(); if (!at) return;
+  const id = S.adminKey.slice(0, 8) + ':' + at;
+  if (S.nagged === undefined) try { S.nagged = localStorage.getItem('kk.nag') || ''; } catch { S.nagged = ''; }
+  if (S.nagged === id) return;
+  if (bigScreen() && S.playing) return;
+  S.nagged = id; try { localStorage.setItem('kk.nag', id); } catch {}
+  showNag();
+}
+function showNag() {
+  clearTimeout(showNag.h);
+  if (!$('dlgEnd').classList.contains('hide')) return; // เปิดหน้าสั่งซื้ออยู่แล้ว
+  const tv = bigScreen();
+  $('nagT').textContent = 'ทดลองใช้เหลือ ' + leftTxt(S.expAt - Date.now()) + ' สั่งซื้อแล้วร้องต่อได้ด้วยลิงก์เดิม';
+  $('buyNag').classList.toggle('tv', tv); $('buyNag').classList.remove('hide');
+  if (tv) showNag.h = setTimeout(hideNag, 10000);
+}
+function hideNag() { clearTimeout(showNag.h); $('buyNag').classList.add('hide'); }
+const hideTvNag = () => { if (cfg.ann !== false && $('buyNag').classList.contains('tv')) hideNag(); };
+function openSale() { hideNag(); if (isTheater()) setTheater(false); $('endGo').classList.add('hide'); $('endClose').classList.remove('hide'); $('dlgEnd').classList.remove('hide'); showSale(); }
+$('nagX').addEventListener('click', hideNag);
+$('nagBuy').addEventListener('click', openSale);
+$('trialTag').addEventListener('click', openSale); // ซื้อก่อนหมดเวลาได้
+setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
+  if (Date.now() <= S.expAt) return;
+  if (S.playing && S.trial && Date.now() > S.expAt + 300000) { stopCurrent(); idle(); } // ทดลอง: ให้ร้องเพลงที่ค้างจนจบ แต่ไม่เกิน 5 นาที
+  if (!S.playing && !S.busy) showEnd(); // busy = กำลังขึ้นเพลงถัดไป
+}, 3000); // เพลงที่กำลังร้องอยู่ให้ร้องจนจบ
+
+// ---------- ลิงก์ทดลองสาธารณะ (?try=1) ----------
+// คิว เพลย์ลิสต์ และประวัติอยู่ในเครื่องนี้ ไม่เรียกเซิร์ฟเวอร์ · กดปุ่ม QR แล้วจึงเปิดห้องชั่วคราวให้มือถือจองได้ (demoOpen)
+const DEMO_LIVE = ['getState', 'qAdd', 'qAddMany', 'qOp', 'qPlayNext', 'qSetNow', 'qSetStart', 'qStatus', 'qCfg'], DEMO_NAG = 180000;
+const hexId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const demoGet = (k, d) => { try { return JSON.parse(localStorage.getItem('kk.try.' + k)) ?? d; } catch { return d; } };
+const demoPut = (k, v) => { try { localStorage.setItem('kk.try.' + k, JSON.stringify(v)); } catch {} };
+const demoId = (k, pre) => { let v = demoGet(k, ''); if (!v) { v = pre + hexId(); demoPut(k, v); } return v; };
+const demoBuyKey = () => demoId('buy', ''); // รหัสของใบสั่งซื้อจากเครื่องนี้ กลายเป็นลิงก์ห้องเมื่อร้านอนุมัติ
+const D = { ver: 0, queue: [], now: null, cfg: null, hello: {} };
+const demoMidi = () => !!(D.hello.midi || D.hello.pack);
+// เสียงดนตรีของหน้าทดลอง: GeneralUser GS (แจกฟรี) แบบบีบอัด 8 MB จากคลังโค้ดสาธารณะ ไม่ใช้ Drive ของเจ้าของ
+const DEMO_FONT = { s: 8423728, u: ['https://raw.githubusercontent.com/spessasus/SpessaSynth/', 'https://cdn.jsdelivr.net/gh/spessasus/SpessaSynth@'].map(x => x + '6a6b126199013814b6eab43246e46b16295193f3/soundfonts/GeneralUserGS.sf3') };
+const urlSrc = (x) => { let buf = null; return { size: x.s, name: '', read: async (start, len) => { buf ||= (async () => { for (const u of x.u) try { const r = await fetch(u); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch (e) { console.warn(e); } buf = null; throw new Error('เช็กอินเทอร์เน็ตแล้วลองใหม่'); })(); return (await buf).slice(start, start + len); } }; };
+// ชุดเพลง MIDI ตัวอย่างที่ร้านเตรียมไว้: โหลดครั้งเดียวเก็บในเครื่อง
+const DPK = 'demopack.zip';
+async function demoPackLoad() {
+  const p = D.hello.pack;
+  if (!p) { if (S.libs.delete(DPK)) rebuildLibrary(); return; }
+  if (S.libs.has(DPK)) return;
+  let f = demoGet('pack', 0) === p.v ? await loadStored(DPK) : null;
+  if (!f || f.size !== p.s) {
+    f = new Blob([K.b64ToU8(await K.gsRun('demoPack'))]);
+    try { f = await storeFile(DPK, f); demoPut('pack', p.v); } catch (e) { console.warn(e); }
+  }
+  await addZipLib(DPK, 'เพลงตัวอย่าง', f); render();
+}
+/** แถบบอกว่ามีเพลงตัวอย่าง และเพิ่มไฟล์เองได้ */
+function demoTip() {
+  if (!S.demo || $('q').value.trim()) return '';
+  const h = D.hello, n = S.libs.has(DPK) ? S.libs.get(DPK).songs.filter(playable).length : 0, own = [h.midi && 'เพลง MIDI', h.vcd && 'วิดีโอ VCD'].filter(Boolean).join(' หรือ');
+  if (!n && !own) return '';
+  return `<div class="nowbox">${n ? `มีเพลง MIDI ตัวอย่าง ${n.toLocaleString()} เพลงให้ลองร้อง<br>` : ''}${own ? `เพิ่ม${own} ของคุณเองได้ ไฟล์อยู่ในเครื่องนี้เท่านั้น` : ''}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${n && S.view !== 'songs' ? '<button data-demo="songs">ดูเพลงตัวอย่าง</button>' : ''}${h.midi ? '<button data-demo="midi">เพิ่ม MIDI</button>' : ''}${h.vcd ? '<button data-demo="lib">เพิ่ม VCD</button>' : ''}</div></div>`;
+}
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-demo]'); if (!b) return;
+  if (b.dataset.demo === 'songs') { S.view = 'songs'; setTab(); render(); } else { showSec(b.dataset.demo); $('dlg').classList.remove('hide'); }
+});
+function demoState(change) {
+  if (change) { D.ver++; demoPut('queue', D.queue); }
+  return { ver: 'd' + D.ver, queue: D.queue.slice(), now: D.now, cmds: [], cheers: [], status: null, role: 'admin', cfg: D.cfg, noSearch: true, noLib: true, noMidi: !demoMidi(), noOwn: !D.hello.midi, mlib: 0, cat: D.hello.cat || 0, catV: D.hello.catV || 0, trial: false, left: 0 };
+}
+const DEMO_FN = {
+  getLibrary: () => ({ songs: [], folder: '', mapped: true, vocals: {}, role: 'friend', name: 'ทดลองใช้', paid: true, lib: false, midi: demoMidi(), own: !!D.hello.midi, mlib: demoMidi() ? { v: 0, n: 0, f: DEMO_FONT } : null, exp: 0, lockOn: false, terms: demoGet('terms', '') !== D.hello.terms }),
+  termsOk: (key, ver) => { demoPut('terms', ver); return true; },
+  getState: () => demoState(), qStatus: () => demoState(),
+  qCfg: (key, c) => { D.cfg = c; return demoState(); },
+  qAdd: (cred, it) => {
+    const i = D.queue.findIndex(x => x.code === it.code);
+    if (i >= 0) throw new Error('เพลงนี้อยู่ในคิวแล้ว (ลำดับที่ ' + (i + 1) + ')');
+    if (D.queue.length >= 300) throw new Error('คิวเต็มแล้ว');
+    D.queue.push({ ...it, qid: hexId().slice(0, 8) }); return demoState(true);
+  },
+  qAddMany: (cred, items, by) => {
+    let added = 0;
+    for (const it of items) if (D.queue.length < 300 && !D.queue.some(x => plKey(x) === plKey(it))) { D.queue.push({ ...plItem(it), code: plKey(it), by, qid: hexId().slice(0, 8) }); added++; }
+    return { added, skipped: items.length - added, state: demoState(true) };
+  },
+  qOp: (cred, qid, op) => {
+    const q = D.queue;
+    if (op === 'shuffle') { for (let k = q.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [q[k], q[j]] = [q[j], q[k]]; } }
+    else if (op === 'clear') q.length = 0;
+    else {
+      const i = q.findIndex(x => x.qid === qid);
+      if (i >= 0) { const [x] = q.splice(i, 1); if (op !== 'del') q.splice(op === 'up' ? Math.max(0, i - 1) : op === 'down' ? i + 1 : 0, 0, x); }
+    }
+    return demoState(true);
+  },
+  qPlayNext: () => { const item = D.now = D.queue.shift() || null; return { item, state: demoState(true) }; },
+  qSetNow: (key, it) => { D.now = it || null; return demoState(true); },
+  qSetStart: (cred, qid, sec) => { for (const x of D.queue) if (qid === '*' || x.qid === qid) { if (sec) x.start = sec; else delete x.start; } return demoState(true); },
+  logPlay: (key, it) => { demoPut('hist', [{ ...it, n: 1 + (demoGet('hist', []).find(x => x.code === it.code)?.n || 0) }, ...demoGet('hist', []).filter(x => x.code !== it.code)].slice(0, 30)); return true; },
+  topSongs: () => { const h = demoGet('hist', []); return { top: h.slice().sort((a, b) => b.n - a.n), recent: h }; },
+  plList: () => demoGet('pl', []).map(p => ({ id: p.id, name: p.name, n: p.items.length, updated: p.t })),
+  plGet: (cred, id) => { const p = demoGet('pl', []).find(x => x.id === id); if (!p) throw new Error('ไม่พบเพลย์ลิสต์นี้'); return p; },
+  plSave: (cred, pl) => { const p = { id: pl.id || hexId().slice(0, 8), name: String(pl.name || '').trim() || 'เพลย์ลิสต์ใหม่', items: pl.items.map(plItem), t: Date.now() }; demoPut('pl', [p, ...demoGet('pl', []).filter(x => x.id !== p.id)]); return { ...p, list: DEMO_FN.plList() }; },
+  plDel: (cred, id) => { demoPut('pl', demoGet('pl', []).filter(x => x.id !== id)); return DEMO_FN.plList(); },
+  reportSong: () => ({ ok: true }), setVocal: () => true,
+};
+async function demoGs(fn, a) {
+  if (S.demoOn && DEMO_LIVE.includes(fn)) {
+    try { const r = await K.gsRun(fn, ...a), st = r.state || r; if (st.queue) { D.queue = st.queue; D.now = st.now; demoPut('queue', D.queue); } return r; } // จำคิวล่าสุดไว้ในเครื่องด้วย
+    catch (e) { // ห้องชั่วคราวปิดไปแล้ว: เล่นต่อจากคิวในเครื่อง
+      if (!/ห้องทดลองนี้ปิดแล้ว/.test(e.message || '')) throw e;
+      if (S.demoOn) { S.demoOn = false; demoPut('on', false); if (S.started) toast('ปิดการจองจากมือถือแล้ว เพราะไม่มีการใช้งานสักพัก กด “QR จองเพลง” เพื่อเปิดใหม่', 6000); }
+    }
+  }
+  return DEMO_FN[fn] ? DEMO_FN[fn](...a) : K.gsRun(fn, ...a);
+}
+/** เปิดห้องชั่วคราวให้มือถือสแกนจองได้ (ย้ายคิวในเครื่องขึ้นไป) */
+async function demoLive() {
+  if (S.demoOn) return;
+  const st = await K.gsRun('demoOpen', S.adminKey, { queue: D.queue, now: D.now, cfg: D.cfg });
+  S.demoOn = true; S.lastStatus = ''; demoPut('on', true); applyState(st);
+}
+async function demoStart() {
+  S.demo = true; S.adminKey = demoId('key', 'T');
+  cfg.midi = true; $('optMidi').closest('.step').classList.add('hide'); if (!S.packsReady) S.packsReady = loadPacks();
+  for (const x of ['screen', 'lock']) document.querySelector(`#setNav [data-sec="${x}"]`).classList.add('hide');
+  $('bForget').classList.add('hide'); $('dlg').classList.add('hide');
+  D.queue = demoGet('queue', []).filter(x => x.src !== 'drive'); // ไฟล์ VCD ต้องเลือกใหม่ทุกครั้งที่เปิด
+  try { D.hello = await K.gsRun('demoHello'); } catch (e) { console.warn(e); }
+  await S.packsReady;
+  for (const [sec, on] of [['lib', D.hello.vcd], ['midi', demoMidi()]]) document.querySelector(`#setNav [data-sec="${sec}"]`).classList.toggle('hide', !on);
+  $('buyP').textContent = (D.hello.packs || []).slice(0, 3).map(p => p.price ? p.name + ' ' + p.price : p.name).join(' · ');
+  if (demoGet('on', false)) { S.demoOn = true; try { applyState(await gs('getState', { key: S.adminKey })); } catch { S.demoOn = false; } } // โหลดหน้าใหม่: ห้องที่มือถือจองอยู่ยังเปิด
+  const due = demoGet('nag', 0), now = Date.now(); // โหลดหน้าใหม่ไม่ได้เริ่มนับ 3 นาทีใหม่
+  S.nagDue = due > now - 600000 && due < now + DEMO_NAG ? due : now + DEMO_NAG; demoPut('nag', S.nagDue);
+  S.started = !D.queue.length; // มีคิวค้างจากครั้งก่อน: รอให้กด ▶ (เบราว์เซอร์ไม่ให้เล่นเองก่อนแตะจอ)
+  showLeft(); setInterval(demoTick, 1000);
+}
+// ป็อปอัปชวนสั่งซื้อทุก 3 นาที นับจากกดปิดครั้งก่อน: เพลงหยุดจนกว่าจะกดปิด · ไม่ขึ้นซ้อนหน้าข้อกำหนด วิธีใช้ หน้าสั่งซื้อ หรือตอนกำลังขึ้นเพลงถัดไป
+const ytPlays = () => { try { return !!S.yton && [1, 3].includes(S.yt.getPlayerState()); } catch { return false; } };
+function demoTick() {
+  if (S.held) { if (ytPlays()) { S.yt.pauseVideo(); S.playing = false; } return; } // เผื่อคลิปเริ่มเล่นเองทีหลัง
+  if (Date.now() < S.nagDue || S.busy || tourAt >= 0 || ['dlgTerms', 'dlgHi', 'dlgEnd'].some(x => !$(x).classList.contains('hide'))) return;
+  if (S.playing && !S.yton && !S.vcd && !(S.seq && S.cur && !S.seq.paused)) return; // กำลังเปิดไฟล์ รอให้เริ่มเล่นก่อน
+  S.heldPlay = S.playing;
+  if (S.yton && S.yt) { try { S.yt.pauseVideo(); } catch {} } else if (S.playing) togglePlay();
+  S.held = true;
+  S.playing = false; $('bPlay').textContent = '▶';
+  $('dlgBuy').classList.remove('hide'); $('buyX').focus();
+}
+function demoNagDone() { S.nagDue = Date.now() + DEMO_NAG; demoPut('nag', S.nagDue); demoResume(); }
+function demoResume() {
+  const go = S.heldPlay, skip = S.heldNext; S.heldPlay = S.heldNext = S.held = false;
+  if (skip) next();
+  else if (go && S.yton && S.yt) { S.yt.playVideo(); S.playing = true; $('bPlay').textContent = '⏸'; } else if (go && S.cur) togglePlay();
+  else if (!S.cur) maybeAutoStart();
+}
+function demoNagClose() { $('dlgBuy').classList.add('hide'); if ($('dlgEnd').classList.contains('hide')) demoNagDone(); else hideEnd(); }
+$('buyX').addEventListener('click', demoNagClose);
+$('buyGo').addEventListener('click', () => { $('dlgBuy').classList.add('hide'); openSale(); }); // เพลงหยุดต่อจนปิดหน้าสั่งซื้อ
 
 // ---------- แนะนำการใช้ทีละขั้น ----------
+const PREM_LINK = '<button class="plink" data-prem="1">วิธีใช้กับ YouTube Premium</button>';
+document.addEventListener('click', (e) => { if (e.target.closest('[data-prem]')) { endTour(); $('dlgPrem').classList.remove('hide'); $('dlgPrem').querySelector('.terms').scrollTop = 0; } });
+$('premOk').addEventListener('click', () => $('dlgPrem').classList.add('hide'));
 const TOUR = [
-  ['#q', '1. ใส่เพลงแรก', () => (S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
+  ['#q', '1. ใส่เพลงแรก', () => (S.catN ? 'พิมพ์ชื่อเพลงหรือนักร้องในช่องนี้ ไม่เจอก็วางลิงก์จาก YouTube ได้' : S.noSearch ? 'หาเพลงคาราโอเกะใน <a href="https://www.youtube.com/results?search_query=%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B9%82%E0%B8%AD%E0%B9%80%E0%B8%81%E0%B8%B0" target="_blank" rel="noopener">YouTube</a> กด แชร์ › คัดลอกลิงก์ แล้ววางในช่องนี้ กด “เพิ่ม”' : 'พิมพ์ชื่อเพลง หรือวางลิงก์จาก YouTube ในช่องนี้') + '<br>เพลงขึ้นแล้วกด ▶ ร้องทันที หรือ + ต่อคิว'],
   ['#btnQr', '2. ให้เพื่อนจองจากมือถือ', () => 'กดปุ่มนี้แล้วให้เพื่อนสแกน QR ใส่ชื่อ แล้วจองเพลงได้เลย ไม่ต้องลงแอป'],
   ['#tabQueue', '3. ดูว่าใครร้องต่อ', () => 'เพลงที่ทุกคนจองมารวมกันที่นี่ เลื่อนลำดับหรือลบได้ เพลงจบแล้วขึ้นเพลงถัดไปให้เอง'],
-  ['.bar', '4. ระหว่างร้อง', () => 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
+  ['.bar', '4. ระหว่างร้อง', () => PHONE.matches ? 'หยุด เริ่มใหม่ ข้ามเพลงได้ที่แถบนี้ แตะ “🎚 เสียง” เพื่อปรับความดังและคีย์' : 'หยุด เริ่มใหม่ ข้ามเพลง และปรับความดังได้ที่แถบนี้'],
   ['#bFull', '5. ขึ้นจอทีวี', () => 'ต่อทีวีด้วย Smart View, Chromecast หรือสาย HDMI แล้วกดปุ่มนี้ จอจะเหลือแค่เพลง กด Esc หรือปัดกลับเพื่อออก'],
-  ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
+  ['#btnSetup', '6. ปรับให้เข้ากับงาน', () => 'จำกัดจำนวนเพลงต่อคน ลดเสียงตอนดึก หรือแยก 2 จอ ได้ในตั้งค่า<br>มี YouTube Premium อยู่แล้ว? ' + PREM_LINK + '<br>ดูวิธีใช้นี้ซ้ำได้ที่ปุ่ม ❓ ข้าง ๆ'],
 ];
 let tourAt = -1;
 function endTour() { tourAt = -1; $('coach').classList.add('hide'); }
@@ -1750,18 +2310,39 @@ function placeTour() {
   g.left = r.left - 6 + 'px'; g.top = r.top - 6 + 'px'; g.width = r.width + 12 + 'px'; g.height = r.height + 12 + 'px';
   const th = c.offsetHeight, below = r.bottom + 18 + th < h;
   c.style.left = Math.max(12, Math.min(w - c.offsetWidth - 12, r.left)) + 'px';
-  c.style.top = Math.max(12, below ? r.bottom + 18 : r.top - th - 18) + 'px';
+  c.style.top = Math.max(12, Math.min(h - th - 12, below ? r.bottom + 18 : r.top - th - 18)) + 'px';
 }
 function startTour() {
   $('dlgHi').classList.add('hide'); if (isTheater()) setTheater(false);
   if (S.noSearch && S.view !== 'yt') { S.view = 'yt'; setTab(); render(); }
   tourStep(0);
 }
+const termsHTML = (t) => t.items.map(x => `<h3>${esc(x[0])}</h3><ul>${x[1].map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('') + '<p>' + t.links.map(l => `<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(' · ') + '</p>';
+// ผู้ซื้อต้องกดรับทราบข้อกำหนดก่อนใช้ครั้งแรก (จำกับลิงก์ ไม่ถามซ้ำทุกเครื่อง) แล้วค่อยขึ้นหน้าต้อนรับ · จอร้องเพลง (view=tv) ไม่ถาม
+let tmVer = '', tmMust = false;
+async function showTerms(must) {
+  tmMust = must; $('tmCk').classList.toggle('hide', !must); $('tmYes').checked = false;
+  $('tmGo').textContent = must ? 'ยอมรับและเริ่มใช้งาน' : 'ปิด'; $('tmGo').disabled = must;
+  $('tmBody').textContent = 'กำลังโหลด…'; $('dlgTerms').classList.remove('hide');
+  try { const t = await gs('termsText'); tmVer = t.ver; $('tmBody').innerHTML = termsHTML(t); $('tmBody').scrollTop = 0; }
+  catch (e) { tmVer = ''; $('tmBody').textContent = 'โหลดข้อกำหนดไม่ได้ โหลดหน้าใหม่อีกครั้ง'; }
+}
+$('tmYes').addEventListener('change', () => { $('tmGo').disabled = !($('tmYes').checked && tmVer); });
+$('tmGo').addEventListener('click', async () => {
+  if (tmMust) {
+    $('tmGo').disabled = true;
+    try { await gs('termsOk', S.adminKey, tmVer); S.terms = false; } catch (e) { toast(e.message || String(e), 5000); $('tmGo').disabled = false; return; }
+  }
+  $('dlgTerms').classList.add('hide'); if (tmMust) welcome();
+});
+$('bTerms').addEventListener('click', () => showTerms(false));
+$('bTerms').classList.toggle('hide', !GAS);
 // เปิดห้องครั้งแรกในเครื่องนี้: ชวนดูวิธีใช้ (ไม่ขึ้นที่จอเจ้าของและโหมด 2 จอ)
 function welcome() {
+  if (S.terms && VIEW !== 'tv') { showTerms(true); return; }
   let seen = ''; try { seen = localStorage.getItem('kk.tour'); } catch {}
   if (S.owner || VIEW || seen) return;
-  $('hiText').textContent = (S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 24 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
+  $('hiText').textContent = (S.demo ? 'ลองร้องฟรีได้เลย ไม่ต้องสมัคร ทุก 3 นาทีจะมีหน้าชวนสั่งซื้อขึ้นมา กดปิดแล้วร้องต่อได้ ' : S.trial ? 'ห้องนี้ลองใช้ฟรีได้ 1 ชั่วโมง ใช้ได้ทุกอย่างเหมือนของจริง ' : '') + 'มาดู 6 ปุ่มหลักก่อนเริ่มร้องกัน';
   $('dlgHi').classList.remove('hide');
 }
 const hiDone = () => { try { localStorage.setItem('kk.tour', '1'); } catch {} $('dlgHi').classList.add('hide'); if (!$('dlg').classList.contains('hide')) $('bDone').click(); };
@@ -1803,23 +2384,31 @@ setInterval(() => { if (Date.now() < (S.askUntil || 0)) poll(); }, 1000); // ม
 function stopCurrent() {
   try { S.seq?.pause(); S.synth?.stopAll(true); } catch {}
   if (S.vcd) { try { S.vcd.destroy(); } catch {} S.vcd = null; }
-  S.frame = false; S.playingId = null;
+  S.frame = false; S.playingId = null; S.djNow = false; S.cutDone = false;
   if (S.yton) { try { S.yt.stopVideo(); } catch {} S.yton = false; $('ytwrap').classList.add('hide'); }
-  $('vid').classList.add('hide'); $('vid').innerHTML = ''; $('lyr').classList.remove('hide'); $('bCh').classList.add('hide'); $('gAv').classList.add('hide');
+  $('vid').classList.add('hide'); $('vid').innerHTML = ''; $('lyr').classList.remove('hide'); $('bCh').classList.add('hide'); $('gAv').classList.add('hide'); $('gVox').classList.add('hide');
   $('gKey').classList.remove('hide'); $('gSpd').classList.remove('hide');
 }
 async function next() {
   if (VIEW === 'ctl') return;
+  if (S.held) { S.heldNext = true; return; } // ไปเพลงถัดไปหลังกดปิดหน้าชวนสั่งซื้อ
   if (S.busy) return; S.busy = true;
   try {
     stopCurrent();
     for (;;) {
-      const it = await Q.pop();
-      if (!it) { idle(); return; }
-      if (it.src === 'yt') { await announce(it); await playYt(it); return; }
+      let it;
+      try { it = await Q.pop(); }
+      catch (e) { // หมดเวลาระหว่างเพลง: เพลงจบแล้วเข้าหน้าแจ้งหมดเวลา ไม่ค้างที่จอว่าง
+        const t = e.message || String(e); idle();
+        if ((S.expAt && Date.now() > S.expAt) || /ลิงก์นี้ใช้ไม่ได้แล้ว/.test(t)) showEnd(); else toast(t, 5000);
+        return;
+      }
+      if (!it) { if (djReady() && await djPlay()) return; idle(); return; }
+      S.playing = false; nagTick(); // เปลี่ยนเพลง: ถ้าถึงรอบเตือน ขึ้นตอนนี้
+      if (it.src === 'yt') { await announce(it); hideTvNag(); await playYt(it); return; }
       const song = findSong(it);
       if (!song || !song.ok) { toast((it.src === 'midi' && (cfg.midi === false || S.noMidi) ? 'ปิดเพลง MIDI อยู่ ข้ามเพลง ' + it.title : 'ไม่พบไฟล์ของเพลง ' + it.title + ' ข้ามไปเพลงถัดไป'), 4000); continue; }
-      await announce(it);
+      await announce(it); hideTvNag();
       await playSong(song, it); return;
     }
   } finally { S.busy = false; }
@@ -1833,7 +2422,7 @@ function announce(it) {
   $('anB').textContent = it.by && !isSelf(it.by) ? '🎤 ' + it.by : '';
   el.classList.remove('hide');
   return new Promise((res) => {
-    let n = 5; $('anN').textContent = n;
+    let n = $('buyNag').classList.contains('hide') ? 5 : 10; $('anN').textContent = n; // มีแจ้งเตือนสั่งซื้อ: ให้เวลาอ่านเพิ่ม
     const done = () => { clearInterval(t); el.classList.add('hide'); el.onclick = null; S.annSkip = null; res(); };
     const t = setInterval(() => { n--; $('anN').textContent = n; if (n <= 0) done(); }, 1000);
     el.onclick = done; S.annSkip = done;
@@ -1876,9 +2465,9 @@ function inQuiet() {
 function checkQuiet() {
   const q = inQuiet();
   if (q !== S.quietNow) {
-    S.quietNow = q; applyVol();
+    const was = S.quietNow; S.quietNow = q; applyVol();
     if (q) toast('🌙 เริ่มเวลาเงียบ: ลดความดัง' + (cfg.qNoAdd ? ' และงดรับจองเพลงเพิ่ม' : ''), 5000);
-    else if (S.started) toast('หมดเวลาเงียบแล้ว', 3000);
+    else if (was && S.started) toast('หมดเวลาเงียบแล้ว', 3000);
   }
   $('libInfo').classList.toggle('quiet', q);
 }
@@ -1886,7 +2475,7 @@ setInterval(checkQuiet, 30000); setTimeout(checkQuiet, 500);
 // ---------- เสียงเชียร์ ----------
 // สติกเกอร์ในตัว: [อีโมจิ, เสียง]
 const CHEER = { clap: ['👏', 'clap'], party: ['🎉', 'party'], laugh: ['😂', 'laugh'], love: ['❤️', 'love'], fire: ['🔥', 'whoosh'], like: ['👍', 'pop'],
-  wow: ['😮', 'wow'], cry: ['😭', 'sad'], beer: ['🍻', 'clink'], mic: ['🎤', 'drum'], hundred: ['💯', 'ding'], pray: ['🙏', 'love'] };
+  wow: ['😮', 'wow'], cry: ['😭', 'sad'], beer: ['🍻', 'clink'], mic: ['🎤', 'drum'], hundred: ['💯', 'ding'], pray: ['🙏', 'love'], whistle: ['😙', 'whistle'] };
 S.stickers = [];
 async function loadStickers() { if (!GAS || !S.adminKey) return; try { S.stickers = await gs('stickerList', { key: S.adminKey }); renderStickers(); } catch (e) { console.warn(e); } }
 async function cheer(k, by) {
@@ -1937,6 +2526,10 @@ function cheerSound(k) {
   } else if (k === 'drum') { // กลองรัว + ฉาบ
     for (let i = 0; i < 16; i++) { const t = t0 + i * 0.055, s = noise(0.05), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; s.connect(f); env(f, t, 0.001, 0.045, 0.25 + i * 0.03); s.start(t); s.stop(t + 0.06); }
     const t = t0 + 0.9, s = noise(1), f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 5000; s.connect(f); env(f, t, 0.002, 0.9, 0.6); s.start(t); s.stop(t + 1);
+  } else if (k === 'whistle') { // เป่าปาก วี้ดวิ้ว
+    [[1300, 2700, 0, 0.32], [2500, 1250, 0.42, 0.5]].forEach(([a, b, d, len], i) => { const t = t0 + d, o = c.createOscillator(), n = noise(len), f = c.createBiquadFilter(); o.type = 'sine';
+      o.frequency.setValueAtTime(i ? 1500 : a, t); if (i) o.frequency.exponentialRampToValueAtTime(a, t + 0.14); o.frequency.exponentialRampToValueAtTime(b, t + len);
+      f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 4; n.connect(f); env(f, t, 0.03, len - 0.04, 0.12); env(o, t, 0.03, len - 0.04, 0.5); o.start(t); o.stop(t + len); n.start(t); n.stop(t + len); });
   } else if (k === 'ding') { // ติ๊ง ๆ
     [1568, 2093].forEach((fr, i) => { const t = t0 + i * 0.16, o = c.createOscillator(); o.type = 'sine'; o.frequency.value = fr; env(o, t, 0.003, 0.6, 0.4); o.start(t); o.stop(t + 0.65); });
   }
@@ -1982,15 +2575,23 @@ async function loadFriends(list) {
 function renderFriends(list) {
   S.friends = list;
   const dt = (t) => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
-  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.trial === 1 ? ' · ทดลอง ยังไม่เปิดใช้' : f.trial && f.exp < Date.now() ? ' · ทดลอง หมดเวลาแล้ว' : f.trial ? ` · ทดลอง เหลือ ${Math.max(1, Math.ceil((f.exp - Date.now()) / 3600000))} ชม.` : f.exp ? ` · เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · ไม่หมดอายุ'}${f.lib ? ' · เปิดคลังเพลง' : ' · YouTube'}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
-    <div class="fa">${f.trial ? `<button class="pri" data-fb="${i}">เปลี่ยนเป็น 30 วัน</button>` : ''}<button data-fc="${i}">คัดลอก</button><button data-fq="${i}">QR</button><button data-ft="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-fm="${i}">MIDI: ${f.midi ? 'เปิด' : 'ปิด'}</button><button data-fd="${i}">ลบ</button></div></div>`).join('')
+  $('fList').innerHTML = list.length ? list.map((f, i) => `<div class="frow${f.on ? '' : ' off'}"><div><b>${esc(f.name)}</b>${f.trial === 1 ? ' · ทดลอง ยังไม่เปิดใช้' : f.trial && f.exp < Date.now() ? ' · ทดลอง หมดเวลาแล้ว' : f.trial ? ` · ทดลอง เหลือ ${leftTxt(f.exp - Date.now())}` : f.exp ? ` · เหลือ ${f.days} วัน (ถึง ${dt(f.exp)})` : ' · ไม่หมดอายุ'}${f.lib ? ' · คลัง VCD' : ' · YouTube'}${f.mlib ? ' + คลัง MIDI' : ''}${f.midi ? ' + MIDI ของตัวเอง' : ''}${f.on ? '' : ' · ปิดอยู่'}<div class="fl">${esc(f.link)}</div></div>
+    <div class="fa">${f.trial ? `<button class="pri" data-fb="${i}">เปลี่ยนเป็น 30 วัน</button>` : ''}<button data-fc="${i}">คัดลอก</button><button data-fq="${i}">QR</button><button data-ft="${i}">${f.on ? 'ปิด' : 'เปิด'}</button><button data-fe="${i}">แก้ไข</button><button data-fd="${i}">ลบ</button></div>${S.fEdit === f.id ? fEditForm(f) : ''}</div>`).join('')
     : '<div class="st">ยังไม่มีลิงก์</div>';
+}
+const ymd = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function fEditForm(f) {
+  const chk = (id, on, t) => `<label style="white-space:nowrap"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${t}</label>`, day = f.trial || !f.exp ? '' : ymd(f.exp);
+  return `<div class="fedit"><div class="inl"><input id="feName" maxlength="30" value="${esc(f.name)}" aria-label="ชื่อ"><label>ใช้ได้ถึง <input id="feExp" type="date" value="${day}" data-was="${day}"></label><button data-fp="1">+30 วัน</button></div>
+    <div class="st">${f.trial ? 'ลิงก์ทดลอง: ใส่วันที่ = เปลี่ยนเป็นลิงก์เต็ม เว้นว่าง = ทดลองต่อตามเดิม' : 'เว้นวันที่ว่าง = ไม่หมดอายุ'}</div>
+    <div class="inl">${chk('feLib', f.lib, 'คลัง VCD')}${chk('feMlib', f.mlib, 'คลัง MIDI')}${chk('feMidi', f.midi, 'ใช้ MIDI ของตัวเองได้')}</div>
+    <div class="inl"><button class="pri" data-fs="1">บันทึก</button><button data-fx="1">ยกเลิก</button></div></div>`;
 }
 $('fAdd').addEventListener('click', async () => {
   const n = $('fName').value.trim(); if (!n) { toast('ใส่ชื่อก่อน'); return; }
   const dv = $('fDays').value, trial = dv === 't', days = trial ? 0 : dv === 'c' ? Math.floor(+$('fDaysC').value || 0) : +dv;
   if (dv === 'c' && days < 1) { toast('ใส่จำนวนวันก่อน'); return; }
-  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 24 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
+  try { renderFriends(await gs('friendAdd', S.adminKey, n, { days, trial, lib: $('fLib').checked, mlib: $('fMlib').checked, midi: $('fMidi').checked })); $('fName').value = ''; toast('สร้างลิงก์ให้ ' + n + (trial ? ' ทดลอง 1 ชั่วโมง' : days ? ' ' + days + ' วัน' : ' (ไม่หมดอายุ)') + ' แล้ว กด “คัดลอก” แล้วส่งทาง LINE ได้เลย', 4000); }
   catch (e) { toast(e.message || String(e), 4000); }
 });
 $('fDays').addEventListener('change', () => $('fDaysC').classList.toggle('hide', $('fDays').value !== 'c'));
@@ -2008,7 +2609,16 @@ async function copyText(t) {
 }
 $('fList').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const f = S.friends[+(b.dataset.fb ?? b.dataset.fc ?? b.dataset.fq ?? b.dataset.ft ?? b.dataset.fm ?? b.dataset.fd)]; if (!f) return;
+  if (b.dataset.fx) { S.fEdit = ''; renderFriends(S.friends); return; }
+  if (b.dataset.fp) { const f = S.friends.find(x => x.id === S.fEdit), v = $('feExp').value; $('feExp').value = ymd(Math.max(Date.now(), v ? new Date(v + 'T12:00').getTime() : f && !f.trial && f.exp || 0) + 30 * 86400000); return; }
+  if (b.dataset.fs) {
+    const o = { name: $('feName').value, lib: $('feLib').checked, mlib: $('feMlib').checked, midi: $('feMidi').checked }, d = $('feExp');
+    if (d.value !== d.dataset.was) o.exp = d.value ? new Date(d.value + 'T23:59:59').getTime() : 0;
+    b.disabled = true;
+    try { const l = await gs('friendOpt', S.adminKey, S.fEdit, o); S.fEdit = ''; renderFriends(l); toast('บันทึกแล้ว ลูกค้าใช้ลิงก์เดิมได้เลย', 3000); } catch (err) { b.disabled = false; toast(err.message || String(err), 4000); }
+    return;
+  }
+  const f = S.friends[+(b.dataset.fb ?? b.dataset.fc ?? b.dataset.fq ?? b.dataset.ft ?? b.dataset.fe ?? b.dataset.fd)]; if (!f) return;
   try {
     if (b.dataset.fb) {
       if (S.buyArm !== f.id) { S.buyArm = f.id; b.textContent = 'กดอีกครั้งเพื่อยืนยัน'; setTimeout(() => { if (S.buyArm === f.id) { S.buyArm = null; b.textContent = 'เปลี่ยนเป็น 30 วัน'; } }, 4000); return; }
@@ -2017,7 +2627,7 @@ $('fList').addEventListener('click', async (e) => {
     else if (b.dataset.fc) toast(await copyText(f.link) ? 'คัดลอกลิงก์ของ ' + f.name + ' แล้ว' : 'คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง', 3000);
     else if (b.dataset.fq) showLinkQr('ลิงก์ของ ' + f.name, f.link, 'ให้เพื่อนสแกนด้วยเครื่องที่จะใช้เปิดเพลง ลิงก์นี้เปิดเพลงได้ อย่าแชร์ในกลุ่มใหญ่');
     else if (b.dataset.ft) renderFriends(await gs('friendSet', S.adminKey, f.id, !f.on));
-    else if (b.dataset.fm) renderFriends(await gs('friendOpt', S.adminKey, f.id, { midi: !f.midi }));
+    else if (b.dataset.fe) { S.fEdit = S.fEdit === f.id ? '' : f.id; renderFriends(S.friends); }
     else if (b.dataset.fd) { if (confirmDel(f)) renderFriends(await gs('friendDel', S.adminKey, f.id)); }
   } catch (err) { toast(err.message || String(err), 4000); }
 });
@@ -2030,6 +2640,154 @@ function showLinkQr(title, url, text) {
   $('qrImg').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
 }
 $('optAnn').addEventListener('change', () => { cfg.ann = $('optAnn').checked; saveCfg(); });
+// ---------- 🎧 Auto-DJ: คิวหมดแล้วเปิดเพลงฟังต่อเอง มีคนจองเมื่อไรหลีกให้ทันที ----------
+const mixUp = (a) => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+const ytItem = (x) => ({ src: 'yt', vid: x.vid, code: 'YT:' + x.vid, title: x.title, artist: x.artist || '', dur: x.dur || '' });
+const canPlay = (it) => { if (it.src === 'yt') return !!it.vid; const s = findSong(it); return !!(s && s.ok); };
+/** เพลงให้สุ่ม: '' = ทุกเพลงของห้อง | hit = ที่ร้องบ่อย/ล่าสุด | pl:รหัส = เพลย์ลิสต์ */
+async function songPool(src) {
+  if (/^pl:/.test(src)) return (await gs('plGet', plCred(), src.slice(3))).items.map(x => x.vid ? { ...x, ...ytItem(x) } : x).filter(canPlay);
+  if (src === 'hit') { await loadTop(); const t = S.top || { top: [], recent: [] }, seen = new Set(); return [...t.top, ...t.recent].filter(x => !seen.has(x.code) && seen.add(x.code)).map(x => x.src === 'yt' ? ytItem(x) : { src: x.src, code: x.code, title: x.title, artist: x.artist || '' }).filter(canPlay); }
+  if (S.catN && !S.cat) await catLoad();
+  return S.songs.filter(s => s.ok).map(songItem).concat((S.cat ? S.cat.list : []).map(ytItem));
+}
+const djReady = () => !!cfg.dj && S.started && VIEW !== 'ctl' && !(S.djRest > Date.now());
+async function djPlay() {
+  // เพลงเปิดไม่ขึ้นติดกันหลายเพลง (เช่น เน็ตหลุด): พัก 1 นาทีแล้วค่อยลองใหม่
+  S.djBad = Date.now() - (S.djAt || 0) < 12000 ? (S.djBad || 0) + 1 : 0; S.djAt = Date.now();
+  if (S.djBad >= 6) { S.djBad = 0; S.djRest = Date.now() + 60000; toast('Auto-DJ เปิดเพลงไม่ได้ พัก 1 นาทีแล้วจะลองใหม่', 5000); return false; }
+  const src = cfg.djSrc || '';
+  if (S.djKey !== src || !S.djBag || !S.djBag.length) {
+    let a = []; try { a = await songPool(src); } catch (e) { console.warn(e); }
+    if (!a.length && src) { toast('ไม่มีเพลงในรายการที่เลือกให้ Auto-DJ จึงสุ่มจากทุกเพลง', 5000); try { a = await songPool(''); } catch (e) { console.warn(e); } }
+    if (!a.length) { S.djRest = Date.now() + 60000; toast('ยังไม่มีเพลงให้ Auto-DJ เปิด เพิ่มเพลย์ลิสต์แล้วเลือกในตั้งค่า', 5000); return false; }
+    S.djBag = mixUp(a).slice(0, 300); S.djKey = src;
+  }
+  if (S.queue.length) { setTimeout(maybeAutoStart); return false; } // มีคนจองระหว่างหาเพลง
+  const it = { ...S.djBag.pop(), by: '🎧 Auto-DJ', dj: true };
+  S.djNow = true; Q.setNow(it).catch(() => {});
+  if (it.src === 'yt') await playYt(it); else await playSong(findSong(it), it);
+  return true;
+}
+function setDj(on) {
+  cfg.dj = !!on; S.djRest = 0; S.djBad = 0; saveCfg(); pushCfg(); showDj();
+  toast(cfg.dj ? '🎧 เปิด Auto-DJ: คิวหมดแล้วเปิดเพลงต่อให้เอง' : 'ปิด Auto-DJ แล้ว', 2500);
+}
+function showDj() {
+  $('optDj').checked = !!cfg.dj;
+  if (S.view === 'queue') render();
+  if (VIEW === 'ctl') return;
+  if (!cfg.dj && S.djNow && !S.busy) next(); else maybeAutoStart();
+}
+setInterval(maybeAutoStart, 5000);
+// ---------- ข้ามต้น-ท้ายคลิป (โลโก้ช่อง) ตามจำนวนวินาทีที่ตั้งไว้ ----------
+// คลิปคาราโอเกะของค่าย GMM / RS มีอินโทรยาวเท่ากัน ตั้งแยกได้ · MV ธรรมดาของค่ายไม่ข้าม
+const labelOf = (it) => {
+  const ch = it && it.src === 'yt' ? String(it.artist || '') : ''; if (!/karaoke|คาราโอเกะ/i.test(ch + ' ' + it?.title)) return '';
+  return /\bgmm|grammy|แกรมมี่/i.test(ch) ? 'gHead' : /\brs\b|\brs ?karaoke|rsiam|อาร์สยาม|อาร์เอส/i.test(ch) ? 'rHead' : '';
+};
+const headOf = (it, on) => (it && +it.start) || (on ? +cfg[labelOf(it) || 'yHead'] || 0 : 0);
+setInterval(() => {
+  const cut = +cfg.yTail || 0; if (!cut || S.cutDone || S.busy || S.held || !S.playing) return;
+  let t = 0, d = 0;
+  if (S.yton && S.yt && S.yt.getDuration) { if (S.yt.getPlayerState?.() !== 1) return; t = S.yt.getCurrentTime() || 0; d = S.yt.getDuration() || 0; }
+  else if (S.vcd && cfg.skVcd && S.vcdExact) { t = S.vcd.currentTime || 0; d = S.vcdDur || 0; }
+  if (d < 90 || t < d - cut) return;
+  S.cutDone = true; next();
+}, 400);
+// ---------- 🎡 วงล้อสุ่มเพลง ----------
+const WHEEL_COL = ['#ffd23f', '#5b3fd6', '#5ee0ff', '#c2367a', '#7dffb0', '#2f5fd0', '#ff9a3d', '#6a2f8f'];
+let wh = null; // { items, win, auto, n }
+async function openWheel(auto) {
+  if (VIEW === 'ctl') { sendCmd('wheel'); toast('สั่งหมุนวงล้อที่จอร้องเพลงแล้ว', 2500); return; }
+  if (wh && wh.spin) return;
+  $('dlgWheel').classList.remove('hide'); fillPl();
+  await spin(!!auto);
+}
+function closeWheel() { if (wh) clearTimeout(wh.h); wh = null; $('dlgWheel').classList.add('hide'); }
+function drawWheel(items) {
+  const c = $('whCv'), n = items.length, W = 720, R = W / 2, x = c.getContext('2d'), a = Math.PI * 2 / n;
+  c.width = c.height = W; x.translate(R, R);
+  items.forEach((it, i) => {
+    const col = WHEEL_COL[i % WHEEL_COL.length], from = i * a - Math.PI / 2 - a / 2;
+    x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - 6, from, from + a); x.closePath(); x.fillStyle = col; x.fill(); x.lineWidth = 3; x.strokeStyle = '#0c0b1d'; x.stroke();
+    x.save(); x.rotate(from + a / 2); x.fillStyle = i % 2 ? '#fff' : '#14102b'; x.font = '600 27px Mitr,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+    let t = it.title || it.code; if (x.measureText(t).width > R - 120) { while (t.length > 2 && x.measureText(t + '…').width > R - 120) t = Array.from(t).slice(0, -1).join(''); t += '…'; }
+    x.fillText(t, R - 26, 0); x.restore();
+  });
+  x.beginPath(); x.arc(0, 0, 54, 0, 7); x.fillStyle = '#0c0b1d'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#ffd23f'; x.stroke();
+}
+async function spin(auto) {
+  if (wh) clearTimeout(wh.h);
+  const me = wh = { spin: true, auto }, src = $('whSrc').value;
+  $('whAct').classList.add('hide'); $('whSrc').disabled = true; $('whT').textContent = 'กำลังสุ่ม…'; $('whA').textContent = '';
+  const cv = $('whCv'); cv.style.transition = 'none'; cv.style.transform = 'rotate(0deg)';
+  let a = []; try { a = src === 'queue' ? S.queue.slice() : await songPool(src); } catch (e) { console.warn(e); }
+  if (wh !== me) return;
+  $('whSrc').disabled = false;
+  if (a.length < 2) { me.spin = false; $('whT').textContent = src === 'queue' ? 'ในคิวต้องมีอย่างน้อย 2 เพลง' : 'ยังมีเพลงให้สุ่มไม่พอ ลองเลือกรายการอื่น'; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); $('whAct').classList.remove('hide'); for (const b of ['whAdd', 'whNow']) $(b).classList.add('hide'); if (auto) me.h = setTimeout(closeWheel, 4000); return; }
+  me.items = mixUp(a).slice(0, 8); me.src = src;
+  const n = me.items.length, i = Math.floor(Math.random() * n); me.win = me.items[i];
+  drawWheel(me.items); cheerSound('drum');
+  cv.getBoundingClientRect(); // ให้เบราว์เซอร์รับมุมเริ่มต้นก่อน
+  cv.style.transition = 'transform 4.2s cubic-bezier(.12,.75,.12,1)';
+  cv.style.transform = `rotate(${360 * 6 - i * 360 / n + (Math.random() - .5) * 300 / n}deg)`;
+  me.h = setTimeout(() => {
+    if (wh !== me) return; me.spin = false; cheerSound('party');
+    $('whT').textContent = me.win.title || me.win.code; $('whA').textContent = [me.win.artist, me.win.by && !isSelf(me.win.by) ? '🎤 ' + me.win.by : ''].filter(Boolean).join(' · ');
+    if (auto) { me.h = setTimeout(() => wheelTake(false), 4000); return; } // สั่งจากมือถือ: เข้าคิวให้เอง
+    $('whAct').classList.remove('hide'); $('whNow').classList.remove('hide'); $('whAdd').classList.toggle('hide', src === 'queue'); $('whNow').focus();
+  }, 4400);
+}
+async function wheelTake(now) {
+  const w = wh; if (!w || !w.win) return; closeWheel();
+  const it = w.win, key = plKey(it), inQ = () => S.queue.find(x => plKey(x) === key);
+  ctxNow(); S.started = true;
+  try {
+    if (!inQ()) await Q.add(it, w.auto ? '🎡 วงล้อ' : SELF);
+    if (now || w.src === 'queue') { const q = inQ(); if (q) { await Q.op(q.qid, 'top'); if (now && S.cur && !S.busy && inQ()) next(); } } // ว่างอยู่: เพลงเริ่มเองแล้ว ไม่ต้องสั่งข้าม
+    toast((now ? 'ร้องเลย: ' : w.src === 'queue' ? 'ร้องต่อไป: ' : 'เพิ่มเข้าคิว: ') + (it.title || it.code), 2500);
+  } catch (e) { toast(e.message || String(e), 4000); }
+}
+$('whAdd').addEventListener('click', () => wheelTake(false));
+$('whNow').addEventListener('click', () => wheelTake(true));
+$('whAgain').addEventListener('click', () => spin(false));
+$('whX').addEventListener('click', closeWheel);
+$('whSrc').addEventListener('change', () => spin(false));
+/** ใส่ชื่อเพลย์ลิสต์ลงในช่องเลือกของวงล้อและ Auto-DJ */
+async function fillPl() {
+  if (!S.pls && GAS && S.adminKey) try { S.pls = await gs('plList', plCred()); } catch (e) { console.warn(e); }
+  for (const [id, cur] of [['djSrc', cfg.djSrc], ['whSrc', $('whSrc').value]]) {
+    const el = $(id); el.querySelectorAll('[data-pl]').forEach(o => o.remove());
+    for (const p of S.pls || []) { const o = document.createElement('option'); o.value = 'pl:' + p.id; o.dataset.pl = 1; o.textContent = 'เพลย์ลิสต์: ' + p.name; el.append(o); }
+    el.value = cur || ''; if (el.selectedIndex < 0) el.value = '';
+  }
+}
+$('btnSetup').addEventListener('click', () => { S.pls = null; fillPl(); });
+// ---------- แซวขึ้นกลางจอ: ขึ้นทีละข้อความ แล้วหายเอง ----------
+const shouts = [];
+function shout(text, by) {
+  if (cfg.shout === false || !text || VIEW === 'ctl') return;
+  if (shouts.length < 6) shouts.push([text, by]);
+  if (shouts.on) return; shouts.on = true;
+  const step = () => {
+    const x = shouts.shift(), el = $('shout'); if (!x) { shouts.on = false; el.classList.add('hide'); return; }
+    $('shT').textContent = x[0]; $('shB').textContent = x[1] || ''; el.classList.add('hide'); el.getBoundingClientRect(); el.classList.remove('hide');
+    if (!document.hidden) cheerSound('pop');
+    setTimeout(() => { el.classList.add('hide'); setTimeout(step, 250); }, 5000);
+  };
+  step();
+}
+function pad(k) { ctxNow(); if (VIEW === 'ctl') gs('qCheer', { key: S.adminKey }, k, '').catch(e => toast(e.message || String(e), 3000)); else cheer(k, ''); }
+function applyTheme() { document.body.dataset.th = cfg.theme || ''; for (const b of $('thPick').children) b.setAttribute('aria-pressed', b.dataset.v === (cfg.theme || '')); }
+$('thPick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cfg.theme = b.dataset.v; saveCfg(); applyTheme(); pushCfg(); });
+applyTheme();
+for (const [id, k, chk] of [['yHead', 'yHead'], ['gHead', 'gHead'], ['rHead', 'rHead'], ['yTail', 'yTail'], ['skVcd', 'skVcd', 1], ['optShout', 'shout', 1], ['djSrc', 'djSrc']]) {
+  const el = $(id); if (chk) el.checked = !!cfg[k]; else el.value = String(cfg[k] ?? '');
+  el.addEventListener('change', () => { cfg[k] = chk ? el.checked : k === 'djSrc' ? el.value : Math.max(0, Math.min(60, Math.round(+el.value || 0))); if (el.type === 'number') el.value = cfg[k]; if (k === 'djSrc') S.djBag = null; saveCfg(); pushCfg(); });
+}
+$('optDj').checked = !!cfg.dj;
+$('optDj').addEventListener('change', () => setDj($('optDj').checked));
 function idle() {
   S.playing = false; S.cur = null; S.kar = null; $('bRep').classList.add('hide');
   $('bPlay').textContent = '▶'; $('tCur').textContent = '0:00'; $('seek').value = 0;
@@ -2056,25 +2814,32 @@ function setNowInfo(song, sub) {
   $('nowM').textContent = song.code;
 }
 function logPlayed(it, song) {
-  if (!GAS || !S.adminKey) return;
+  if (!GAS || !S.adminKey || (it && it.dj)) return; // เพลงที่ Auto-DJ เปิด ไม่นับเป็นเพลงที่ร้อง
   const x = it || {};
-  gs('logPlay', S.adminKey, { code: x.code || song.code, title: x.title || song.title, artist: x.artist || song.artist || '', by: x.by || '', src: x.src || songItem(song).src, vid: x.vid || '' }).catch(() => {});
+  gs('logPlay', S.adminKey, { code: x.code || song.code, title: x.title || song.title, artist: x.artist || (song && song.artist) || '', by: x.by || '', src: x.src || songItem(song).src, vid: x.vid || '' }).catch(() => {});
 }
 async function playSong(song, it) {
   S.cur = song; S.playing = true; $('bPlay').textContent = '⏸';
   S.key = 0; applyKey(); logPlayed(it, song);
-  S.startAt = (it && +it.start) || 0; S.pendingSeek = 0; S.curStart = S.startAt;
-  const by = it && it.by && !isSelf(it.by) ? ' · จองโดย ' + it.by : '';
+  S.startAt = headOf(it, cfg.skVcd && (song.kind === 'vcd' || song.kind === 'drive')); S.pendingSeek = 0; S.curStart = S.startAt;
+  const by = it && it.dj ? ' · ' + it.by : it && it.by && !isSelf(it.by) ? ' · จองโดย ' + it.by : '';
   if (song.kind === 'vcd') { setNowInfo(song, 'วิดีโอ VCD' + by); return playVcd(song.ent ? { zip: song.lib.zip, ent: song.ent, size: song.size } : { src: song.src, size: song.size }); }
   if (song.kind === 'drive') return playDrive(song, by);
   return playMidi(song, by);
 }
 async function playMidi(song, by) {
   try {
+    if (needFont() || S.fontJob && !S.sfBuf) {
+      S.mode = 'intro'; $('lyr').innerHTML = `<div class="intro">${esc(song.title)}<small data-font>กำลังโหลดเสียงดนตรีครั้งแรก…</small></div>`;
+      const n = S.playN = (S.playN || 0) + 1; await driveFont(); if (S.cur !== song || S.playN !== n) return; // ระหว่างรอมีคนข้ามเพลง
+    }
     await ensureAudio();
+    if (S.cur !== song) return;
     const zip = song.lib.zip;
     const g = song.lib.idx.byStem.get(song.stem) || {};
+    if (song.lib.id === DM) { S.mode = 'intro'; $('lyr').innerHTML = `<div class="intro">${esc(song.title)}<small>กำลังเปิดจาก Google Drive…</small></div>`; }
     const { mid, lyr: lyrU8, cur: curU8 } = await K.loadMidiSong(zip, g, song.pathHint);
+    if (S.cur !== song) return;
     S.timing = K.parseMidiTiming(mid);
     S.lyrLines = lyrU8 && curU8 ? K.parseLyr(lyrU8) : null; S.curU8 = curU8;
     rebuildKar();
@@ -2084,7 +2849,7 @@ async function playMidi(song, by) {
     S.hasMel = S.timing.chNotes[MEL] > 0;
     applyKey(); applySpeed(); applyMel();
     S.seq.currentTime = S.startAt || 0; S.seq.play(); S.startAt = 0;
-  } catch (e) { console.error(e); toast('เล่นไม่ได้: ' + e.message, 5000); setTimeout(next, 1500); }
+  } catch (e) { console.error(e); if (S.cur !== song) return; toast('เล่นไม่ได้: ' + e.message, 5000); setTimeout(() => { if (S.cur === song) next(); }, 1500); }
 }
 async function playDrive(song, by) {
   setNowInfo(song, (song.artist || '') + (song.album && song.album !== song.artist ? ' · ' + song.album : '') + by);
@@ -2106,6 +2871,7 @@ async function playDrive(song, by) {
   } catch (e) { console.error(e); toast('เปิดไฟล์ไม่ได้: ' + (e.message || e), 6000); setTimeout(next, 2000); }
 }
 function playFrame(song, why) {
+  if (S.djNow) { setTimeout(next, 500); return; } // ตัวเล่นของ Drive ต้องกดเล่นเอง Auto-DJ จึงข้าม
   if (!S.owner) { toast('ไฟล์นี้' + (why ? ' (' + why.replace(/จึง.*$/, '') + ')' : '') + ' เปิดได้เฉพาะเครื่องเจ้าของ ข้ามไปเพลงถัดไป', 5000); setTimeout(next, 2500); return; }
   if (S.vcd) { try { S.vcd.destroy(); } catch {} S.vcd = null; }
   S.frame = true;
@@ -2131,11 +2897,11 @@ function ytApi() {
   return S.ytApi;
 }
 async function playYt(it) {
-  const ytStart = Math.max(0, Math.round(+it.start || 0)); S.curStart = ytStart;
+  const ytStart = Math.max(0, Math.round(headOf(it, true))); S.curStart = ytStart;
   ctxNow();
   S.cur = { kind: 'yt', code: it.code, title: it.title, artist: it.artist }; S.playing = true; S.kar = null; $('bRep').classList.remove('hide');
   S.key = 0; applyKey(); logPlayed(it);
-  $('nowT').textContent = it.title; $('nowA').textContent = 'YouTube · ' + (it.artist || '') + (it.by && !isSelf(it.by) ? ' · จองโดย ' + it.by : '');
+  $('nowT').textContent = it.title; $('nowA').textContent = 'YouTube · ' + (it.artist || '') + (it.dj ? ' · ' + it.by : it.by && !isSelf(it.by) ? ' · จองโดย ' + it.by : '');
   $('nowM').textContent = it.dur || '';
   $('lyr').classList.add('hide'); $('ytwrap').classList.remove('hide'); $('bCh').classList.add('hide');
   $('gKey').classList.add('hide'); $('gSpd').classList.add('hide'); $('bPlay').textContent = '⏸';
@@ -2168,11 +2934,36 @@ async function playYt(it) {
     afterQueue();
   } catch (e) { toast(e.message || String(e), 5000); setTimeout(next, 2000); }
 }
+// ---------- รายการเพลง YouTube ที่เจ้าของเตรียมไว้: โหลดครั้งเดียวแล้วค้นในเครื่อง (ไม่ใช้โควตาค้นหา) ----------
+const isLink = (s) => !!ytIdOf(s) || /[?&]list=[\w-]+/.test(s);
+const catNorm = (s) => String(s || '').toLowerCase().replace(/\u0E4D([\u0E48-\u0E4B]?)\u0E32/g, '$1\u0E33').replace(/เเ/g, 'แ');
+async function catLoad() {
+  if (!S.catN || S.catBusy || (S.cat && S.cat.v === S.catV) || (S.catErr && Date.now() - S.catAt < 15000)) return;
+  S.catBusy = true; S.catErr = '';
+  try {
+    const r = await gs('ytCat', { key: S.adminKey });
+    const list = r.songs.map(([vid, title, artist, dur]) => { const h = catNorm(title + ' ' + artist); return { vid, title, artist, dur, thumb: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg', hay: h + ' ' + h.replace(/\s+/g, '') }; });
+    // ยังไม่พิมพ์ค้น: สุ่มเพลงมาให้เลือก จะได้ไม่เห็นแต่เพลงเดิม
+    const pick = list.slice(); for (let i = 0; i < Math.min(40, pick.length); i++) { const j = i + Math.floor(Math.random() * (pick.length - i)); [pick[i], pick[j]] = [pick[j], pick[i]]; }
+    S.cat = { v: r.v, list, pick: pick.slice(0, 40) }; S.catV = r.v; S.catN = list.length;
+  } catch (e) { S.catErr = e.message || String(e); S.catAt = Date.now(); }
+  S.catBusy = false;
+  if (S.view === 'yt') render();
+}
+// ช่องค่ายเพลง (GMM / RS) ขึ้นก่อน ที่เหลือเรียงตามเดิม
+const isLabel = (x) => /\bgmm\b|grammy|แกรมมี่|\brs\b|\brs ?karaoke|rsiam|อาร์สยาม|อาร์เอส/i.test(x.artist || '');
+const labelFirst = (a) => a.filter(isLabel).concat(a.filter(x => !isLabel(x)));
+function catFind(q) {
+  if (!S.cat) return [];
+  const w = catNorm(q).split(/\s+/).filter(Boolean); if (!w.length) return S.cat.pick;
+  return labelFirst(S.cat.list.filter(x => w.every(k => x.hay.includes(k)))).slice(0, 100);
+}
 function ytTip() { return 'วางลิงก์ YouTube ในช่องด้านบน แล้วกด Enter<br><b>แนะนำ: วางลิงก์เพลย์ลิสต์</b> ได้ทีละหลายสิบเพลง แล้วกด “เพิ่มทั้งหมดเข้าคิว” หรือ “บันทึกเป็นเพลย์ลิสต์ในแอป”<br>หาเพลงใน <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a> แล้วกด แชร์ › คัดลอกลิงก์<br>เพลงที่เคยร้องดูได้ที่แท็บ “ฮิต” (ล่าสุด/ร้องบ่อย)'; }
 async function ytFind() {
   const q = $('q').value.trim(); if (!q) return;
   const L = $('list');
   const vid = ytIdOf(q), isList = /[?&]list=[\w-]+/.test(q);
+  if (S.noSearch && S.catN && !vid && !isList) { S.ytRes = []; S.ytPl = null; render(); return; }
   if (S.noSearch && !vid && !isList) { L.innerHTML = `<div class="empty">ห้องนี้ไม่มีการค้นหา YouTube<br>${ytTip()}</div>`; return; }
   L.innerHTML = '<div class="empty">กำลังค้นหา…</div>';
   S.ytPl = null;
@@ -2185,13 +2976,13 @@ async function ytFind() {
       S.ytRes = [r];
     } else {
       if (!GAS) { L.innerHTML = '<div class="empty">หน้านี้ค้นหา YouTube ไม่ได้ วางลิงก์คลิปแทน (ค้นหาได้เมื่อเปิดผ่าน Apps Script)</div>'; return; }
-      S.ytRes = await gs('ytSearch', { key: S.adminKey }, q, $('ytKara').checked);
+      S.ytRes = labelFirst(await gs('ytSearch', { key: S.adminKey }, q, $('ytKara').checked));
     }
     render();
   } catch (e) { L.innerHTML = `<div class="empty">${esc(e.message || e)}</div>`; }
 }
 $('bYtGo').addEventListener('click', ytFind);
-$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && S.view === 'yt') { e.preventDefault(); ytFind(); } });
+$('q').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; if (S.view === 'yt') { e.preventDefault(); ytFind(); } if (PHONE.matches) $('q').blur(); }); // มือถือ: เก็บแป้นพิมพ์ให้เห็นผลค้นหา
 function rebuildKar() {
   if (!S.lyrLines || !S.curU8) { S.kar = null; drawIntro(); return; }
   const o = {};
@@ -2221,6 +3012,7 @@ async function playVcd(v) {
     const firstTs = conv.push(first.value);
     if (conv.mpeg2 && v.fallback) { try { gen.return(); } catch {} v.fallback(); return true; }
     if (conv.mpeg2) throw new Error('ไฟล์นี้เป็น MPEG-2 ตัวเล่นในแอปเปิดไม่ได้');
+    S.vcdExact = conv.mode !== 'ps'; // ไฟล์ .mpg รู้ความยาวแค่โดยประมาณ จึงไม่ตัดท้ายให้
     if (conv.mode === 'ps') S.vcdDur = size / 176400; // plain MPEG-1 PS ~ VCD bitrate
     class VcdSource {
       constructor(url, o) { this.destination = null; this.streaming = false; this.completed = false; this.established = false; this.progress = 0; this.loading = false; this.hook = o.hookOnEstablished; }
@@ -2249,8 +3041,8 @@ async function playVcd(v) {
     S.vcd = new J.Player('vcd', { source: VcdSource, canvas, loop: false, autoplay: true, pauseWhenHidden: false, disableWebAssembly: true, onEnded: () => { if (S.playing) next(); } });
     S.vcd.volume = effVol();
     const memo = S.cur && S.vocals && S.vocals[S.cur.code];
-    S.ch = memo || cfg.ch || 'st';
-    if (memo) toast(CH_LABEL[memo] + ' · ตามที่จำไว้ของเพลงนี้', 3000);
+    S.ch = S.djNow ? 'st' : memo || cfg.ch || 'st'; // Auto-DJ: เปิดฟังพร้อมเสียงร้อง
+    if (memo && !S.djNow) toast(CH_LABEL[memo] + ' · ตามที่จำไว้ของเพลงนี้', 3000);
     routeChannels(); reroute();
     try { syncVideoToAudio(S.vcd); } catch (e) { console.warn('av sync', e); }
     if (S.startAt) { S.pendingSeek = S.startAt; S.startAt = 0; S.vcd.volume = 0; toast('⏩ ข้ามไปเริ่มที่ ' + fmt(S.pendingSeek) + ' …', 3000); }
@@ -2271,26 +3063,40 @@ async function playVcd(v) {
 }
 const CH_LABEL = { st: 'เสียงร้อง: เปิด', L: 'เสียงร้อง: ปิด (ช่องซ้าย)', R: 'เสียงร้อง: ปิด (ช่องขวา)', C: 'เสียงร้อง: ตัดกลาง (L−R)' };
 function routeChannels() {
-  $('bCh').textContent = CH_LABEL[S.ch];
+  $('bCh').textContent = CH_LABEL[S.ch]; showVox();
   const out = S.vcd?.audioOut; if (!out) return;
   const c = out.context;
   if (!out._kk) { out.gain.disconnect(); out._kk = { sp: c.createChannelSplitter(2), mg: c.createChannelMerger(2) }; out.gain.connect(out._kk.sp); wireOut(); }
   const k = out._kk, { sp, mg } = k; sp.disconnect();
+  if (S.ch === 'st') { sp.connect(mg, 0, 0); sp.connect(mg, 1, 1); return; }
+  // off = เสียงที่ตัดเสียงร้องแล้ว, l/r = เสียงเดิม ผสมกันตามระดับเสียงร้องที่อยากให้เหลือ (0–100%)
+  if (!k.off) { k.off = c.createGain(); k.l = c.createGain(); k.r = c.createGain(); k.off.connect(mg, 0, 0); k.off.connect(mg, 0, 1); k.l.connect(mg, 0, 0); k.r.connect(mg, 0, 1); }
+  voxGain();
+  sp.connect(k.l, 0); sp.connect(k.r, 1);
   if (S.ch === 'C') {
     // ตัดเสียงร้องที่อยู่ตรงกลาง: (ซ้าย − ขวา) ทั้งสองข้าง + เก็บเสียงเบส (ต่ำกว่า ~160 Hz) จากทั้งสองช่องไว้
     if (!k.cc) {
       const pos = c.createGain(), neg = c.createGain(), diff = c.createGain(), bass = c.createGain(), lp = c.createBiquadFilter();
       neg.gain.value = -1; diff.gain.value = 0.9; bass.gain.value = 0.5; lp.type = 'lowpass'; lp.frequency.value = 160;
       pos.connect(diff); neg.connect(diff); bass.connect(lp);
-      diff.connect(mg, 0, 0); diff.connect(mg, 0, 1); lp.connect(mg, 0, 0); lp.connect(mg, 0, 1);
+      diff.connect(k.off); lp.connect(k.off);
       k.cc = { pos, neg, bass };
     }
     sp.connect(k.cc.pos, 0); sp.connect(k.cc.neg, 1); sp.connect(k.cc.bass, 0); sp.connect(k.cc.bass, 1);
     return;
   }
-  const L = S.ch === 'R' ? 1 : 0, R = S.ch === 'L' ? 0 : 1;
-  sp.connect(mg, L, 0); sp.connect(mg, R, 1);
+  sp.connect(k.off, S.ch === 'R' ? 1 : 0);
 }
+// ---------- ระดับเสียงร้องที่เหลือ (วิดีโอ VCD ตอนปิดเสียงร้อง) ----------
+function voxGain() { const k = S.vcd?.audioOut?._kk; if (!k || !k.off) return; const v = +cfg.vox || 0; k.off.gain.value = 1 - v; k.l.gain.value = k.r.gain.value = v; }
+function showVox() { $('gVox').classList.toggle('hide', !S.vcd || S.ch === 'st'); $('voxVal').textContent = 'ร้อง ' + Math.round((+cfg.vox || 0) * 100) + '%'; }
+function voxBy(d) {
+  if (!S.vcd) { toast('ปรับระดับเสียงร้องได้เฉพาะวิดีโอ VCD'); return; }
+  if (S.ch === 'st') { toast('กดปิดเสียงร้องก่อน แล้วจึงปรับระดับได้'); return; }
+  cfg.vox = Math.max(0, Math.min(1, +((+cfg.vox || 0) + d).toFixed(1))); saveCfg(); voxGain(); showVox(); toast('เสียงร้องเหลือ ' + Math.round(cfg.vox * 100) + '%', 1000);
+}
+$('voxUp').addEventListener('click', () => voxBy(0.1));
+$('voxDn').addEventListener('click', () => voxBy(-0.1));
 $('bCh').addEventListener('click', () => vocalBtn());
 // ---------- keep singing with the screen off ----------
 // ปิดจอ/สลับแอป: เบราว์เซอร์หยุดวาดภาพ ตัวเล่นจึงเดินเสียงต่อด้วยตัวจับเวลาแทน และส่งเสียงออกทาง <audio>
@@ -2441,8 +3247,8 @@ const MEL = 8;
 function melOn() { return !!S.hasMel && !!S.cur && playable(S.cur) && !S.vcd && !S.yton; }
 function applyMel() {
   const on = melOn();
-  if (S.synth) S.synth.midiChannels[MEL]?.setSystemParameter('isMuted', on && cfg.mel === false);
-  if (on) { $('bCh').classList.remove('hide'); $('bCh').textContent = '🎵 เมโลดี้: ' + (cfg.mel === false ? 'ปิด' : 'เปิด'); }
+  if (S.synth) S.synth.midiChannels[MEL]?.setSystemParameter('isMuted', on && cfg.mel === false && !S.djNow);
+  if (on) { $('bCh').classList.remove('hide'); $('bCh').textContent = '🎵 เมโลดี้: ' + (cfg.mel === false && !S.djNow ? 'ปิด' : 'เปิด'); }
 }
 function vocalBtn() {
   if (S.vcd) return cycleVocal();
@@ -2502,6 +3308,7 @@ function wireOut() {
 function applySpeed() { if (S.seq) S.seq.playbackRate = S.speed; $('sVal').textContent = Math.round(S.speed * 100) + '%'; }
 $('bPlay').addEventListener('click', () => togglePlay());
 async function togglePlay() {
+  if (S.held) return; // หน้าชวนสั่งซื้อเปิดอยู่ ต้องกดปิดก่อน
   ctxNow();
   if (S.yton && S.yt) { if (S.yt.getPlayerState() === 1) { S.yt.pauseVideo(); S.playing = false; $('bPlay').textContent = '▶'; } else { S.yt.playVideo(); S.playing = true; $('bPlay').textContent = '⏸'; } return; }
   if (S.frame) { toast('ใช้ปุ่มเล่น/หยุดในวิดีโอ'); return; }
@@ -2530,6 +3337,7 @@ $('seek').addEventListener('input', (e) => {
   if (S.seq && S.seq.duration && !S.frame) { S.seq.currentTime = e.target.value / 100 * S.seq.duration; S.mode = null; }
 });
 // ---------- full screen: only the video/lyrics, no menus ----------
+const PHONE = matchMedia('(max-width:600px),(max-width:1000px) and (max-height:500px)');
 function isTheater() { return document.body.classList.contains('theater'); }
 async function setTheater(on, fromTap) {
   document.body.classList.toggle('theater', on);
@@ -2537,9 +3345,14 @@ async function setTheater(on, fromTap) {
     if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     if (!on && document.fullscreenElement) await document.exitFullscreen();
   } catch { /* คำสั่งจากรีโมทเปิดเต็มจอของเบราว์เซอร์ไม่ได้ (ต้องแตะที่จอหลัก) แต่ซ่อนเมนูให้แล้ว */ }
+  // มือถือ: หมุนเป็นแนวนอนให้ถ้าเครื่องยอม · ถ้าเบราว์เซอร์เปิดเต็มจอไม่ได้ (เช่น iPhone) มีปุ่ม ✕ เล็ก ๆ ไว้ออก
+  document.body.classList.toggle('nofs', on && !document.fullscreenElement);
+  if (on && document.fullscreenElement && PHONE.matches) { try { await screen.orientation.lock('landscape'); } catch { /* ผู้ใช้หมุนเอง */ } }
   if (on && fromTap) toast('แตะสองครั้งที่จอเพื่อออกจากเต็มจอ', 2500);
 }
 $('bFull').addEventListener('click', () => setTheater(!isTheater(), true));
+$('bOut').addEventListener('click', () => setTheater(false));
+$('bMore').addEventListener('click', () => { const on = $('bMore').parentElement.classList.toggle('more'); $('bMore').setAttribute('aria-expanded', on); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isTheater()) document.body.classList.remove('theater'); });
 $('stage').addEventListener('dblclick', () => { if (isTheater()) setTheater(false); });
 
@@ -2568,6 +3381,7 @@ function fitLine(el) { el.style.setProperty('--fit', 1); const w = el.clientWidt
 function lineHTML(L) { return L.clusters.map(c => `<span>${esc(c.t)}</span>`).join(''); }
 function tick() {
   requestAnimationFrame(tick);
+  document.body.classList.toggle('idle', !S.cur);
   if (!S.cur || S.frame) return;
   if (S.yton) {
     if (!S.yt || !S.yt.getCurrentTime) return;
@@ -2631,9 +3445,14 @@ setInterval(() => {
 
 // ---------- song book ----------
 let qTimer;
-$('q').addEventListener('input', () => { if (S.view === 'yt') return; clearTimeout(qTimer); qTimer = setTimeout(() => { S.view = 'songs'; setTab(); render(); }, 150); });
+$('q').addEventListener('input', () => {
+  if (S.view === 'yt') { // ค้นในรายการเพลงระหว่างพิมพ์
+    if (S.catN) { clearTimeout(qTimer); qTimer = setTimeout(() => { if (S.view !== 'yt') return; S.ytRes = []; S.ytPl = null; setTab(); render(); }, 150); }
+    return;
+  }
+  clearTimeout(qTimer); qTimer = setTimeout(() => { S.view = 'songs'; setTab(); render(); }, 150); });
 $('tabSongs').addEventListener('click', () => { S.view = 'songs'; setTab(); render(); });
-$('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); $('q').focus(); });
+$('tabYt').addEventListener('click', () => { S.view = 'yt'; setTab(); render(); if (!PHONE.matches) $('q').focus(); }); // มือถือ: ไม่ให้แป้นพิมพ์เด้งบังรายการ
 $('tabQueue').addEventListener('click', () => { S.view = 'queue'; setTab(); render(); });
 $('tabTop').addEventListener('click', () => { S.view = 'top'; setTab(); render(); loadTop(); });
 $('tabPl').addEventListener('click', () => { S.view = 'pl'; setTab(); render(); plLoadList(); });
@@ -2746,9 +3565,9 @@ function topRow(r, i, kind) {
 function setTab() {
   $('tabSongs').setAttribute('aria-pressed', S.view === 'songs'); $('tabYt').setAttribute('aria-pressed', S.view === 'yt'); $('tabQueue').setAttribute('aria-pressed', S.view === 'queue'); $('tabTop').setAttribute('aria-pressed', S.view === 'top'); $('tabPl').setAttribute('aria-pressed', S.view === 'pl');
   const yt = S.view === 'yt';
-  $('bMic').classList.toggle('hide', yt && !!S.noSearch);
-  $('bYtGo').classList.toggle('hide', !yt); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
-  $('q').placeholder = yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
+  $('bMic').classList.toggle('hide', yt && !!S.noSearch && !S.catN);
+  $('bYtGo').classList.toggle('hide', !yt || (!!S.noSearch && !!S.catN && !isLink($('q').value))); $('ytK').classList.toggle('hide', !yt || !GAS || S.noSearch);
+  $('q').placeholder = yt && S.catN ? 'ค้นชื่อเพลง / นักร้อง หรือวางลิงก์ YouTube' : yt ? (GAS && !S.noSearch ? 'ค้นหาใน YouTube หรือวางลิงก์คลิป/เพลย์ลิสต์ แล้วกด Enter' : 'วางลิงก์ YouTube (คลิปหรือเพลย์ลิสต์) แล้วกด Enter') : 'ค้นหา รหัส / ชื่อเพลง / ศิลปิน / อัลบั้ม';
   $('tabSongs').classList.toggle('hide', noSongs());
   $('bYtGo').textContent = S.noSearch ? 'เพิ่ม' : 'ค้นหา';
 }
@@ -2772,7 +3591,7 @@ let shown = [];
 function render() {
   const L = $('list');
   if (S.view === 'queue') {
-    L.innerHTML = (S.cur ? `<div class="nowbox">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
+    L.innerHTML = `<div class="qtools"><button data-party="wheel">🎡 วงล้อสุ่มเพลง</button><button data-party="dj" aria-pressed="${!!cfg.dj}">🎧 Auto-DJ: ${cfg.dj ? 'เปิด' : 'ปิด'}</button></div>` + (S.cur ? `<div class="nowbox cur">กำลังร้อง: <b>${esc(S.cur.title)}</b></div>` : '') +
       (S.queue.length ? `<div class="qtools">${GAS ? '<button data-plsaveq="1" title="บันทึกคิวเป็นเพลย์ลิสต์">💾 บันทึก</button>' : ''}${GAS ? '<button data-stall="1" title="ตั้งเวลาเริ่มทุกเพลง">⏱ ทุกเพลง</button>' : ''}${S.queue.length > 1 ? '<button data-op="shuffle" title="สุ่มลำดับคิว">🔀 สุ่ม</button><button data-op="clear" title="ล้างคิว">🗑 ล้าง</button>' : ''}</div>` : '') +
       (S.queue.length ? S.queue.map(queueRow).join('') : '<div class="empty">คิวว่าง</div>');
     return;
@@ -2788,7 +3607,17 @@ function render() {
   }
   if (S.view === 'yt') {
     const pl = S.ytPl ? `<div class="nowbox">📃 <b>${esc(S.ytPl.title)}</b> · ${S.ytPl.n} เพลง${S.ytPl.blocked ? ` (ข้าม ${S.ytPl.blocked} คลิปที่เจ้าของไม่ให้เล่นนอก YouTube)` : ''}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="pri" data-yall="1">➕ เพิ่มทั้งหมดเข้าคิว</button><button data-plsaveyt="1">💾 บันทึกเป็นเพลย์ลิสต์ในแอป</button></div></div>` : '';
-    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}</div>`;
+    S.ytShown = S.ytRes;
+    const cq = $('q').value.trim();
+    if (!S.ytRes.length && S.catN && !isLink(cq)) {
+      catLoad();
+      if (!S.cat) { L.innerHTML = `<div class="empty">${S.catErr ? esc(S.catErr) : 'กำลังโหลดรายการเพลง…'}</div>`; return; }
+      const hit = S.ytShown = catFind(cq), more = S.noSearch ? 'ไม่เจอเพลงที่หา? วางลิงก์จาก YouTube ในช่องค้นหาได้' : 'ไม่เจอเพลงที่หา? กด “ค้นหา” เพื่อค้นจาก YouTube ทั้งหมด';
+      L.innerHTML = demoTip() + `<div class="nowbox">${cq ? (hit.length ? `พบ ${hit.length >= 100 ? '100 เพลงแรก พิมพ์เพิ่มเพื่อให้แคบลง' : hit.length + ' เพลง'}` : 'ไม่พบเพลงนี้ในรายการ') : `มี ${S.cat.list.length.toLocaleString()} เพลงให้ค้น ลองเพลงเหล่านี้`}</div>` + hit.map(ytRow).join('') + `<div class="empty">${more}<br>${PREM_LINK}</div>`;
+      return;
+    }
+    if (!S.ytRes.length && S.catN) { L.innerHTML = `<div class="empty">กด “${S.noSearch ? 'เพิ่ม' : 'ค้นหา'}” เพื่อดึงเพลงจากลิงก์นี้</div>`; return; }
+    L.innerHTML = S.ytRes.length ? pl + S.ytRes.map(ytRow).join('') : demoTip() + `<div class="empty">${GAS && !S.noSearch ? 'พิมพ์ชื่อเพลงแล้วกด Enter หรือวางลิงก์ YouTube' : ytTip()}<br>${PREM_LINK}</div>`;
     return;
   }
   if (!S.songs.length) { L.innerHTML = '<div class="empty">ยังไม่มีคลังเพลง กด “ตั้งค่า”</div>'; return; }
@@ -2803,11 +3632,12 @@ function render() {
     res = exact.concat(res.sort((a, b) => b.ok - a.ok));
   }
   shown = res;
-  L.innerHTML = res.length ? res.map(songRow).join('') + (res.length >= 100 ? '<div class="empty">พิมพ์ค้นหาเพื่อดูเพลงอื่น</div>' : '') : '<div class="empty">ไม่พบเพลง</div>';
+  L.innerHTML = demoTip() + (res.length ? res.map(songRow).join('') + (res.length >= 100 ? '<div class="empty">พิมพ์ค้นหาเพื่อดูเพลงอื่น</div>' : '') : '<div class="empty">ไม่พบเพลง</div>');
 }
 $('list').addEventListener('click', async (e) => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.dataset.prem || b.dataset.demo) return;
   ctxNow();
+  if (b.dataset.party) { if (b.dataset.party === 'wheel') openWheel(); else { if (VIEW !== 'ctl') S.started = true; setDj(!cfg.dj); } return; }
   // ปุ่มจัดการเพลย์ลิสต์/คิว ไม่นับเป็นการเริ่มเล่น
   if (!Object.keys(b.dataset).some(k => /^(pl(add|saveyt|saveq|new|o|del|back|ren|up|dn|rm|st)|op|st|stall)$/.test(k))) S.started = true;
   try {
@@ -2818,7 +3648,7 @@ $('list').addEventListener('click', async (e) => {
     else if (b.dataset.plst) openStart('pl', S.plOpen.items[+b.dataset.plst], +b.dataset.plst);
     else if (b.dataset.pladd) {
       const [k, i] = b.dataset.pladd.split(':');
-      const x = k === 'song' ? shown[+i] : S.ytRes[+i];
+      const x = k === 'song' ? shown[+i] : S.ytShown[+i];
       if (k === 'song' && !x.ok) return toast('เพลงนี้ยังไม่มีไฟล์');
       await plAddDialog([k === 'song' ? songItem(x) : { src: 'yt', vid: x.vid, title: x.title, artist: x.artist, dur: x.dur }], (x.title || x.code));
     }
@@ -2848,8 +3678,8 @@ $('list').addEventListener('click', async (e) => {
       const r = await gs('qAddMany', { key: S.adminKey }, S.ytRes, SELF);
       applyState(r.state); toast(`เพิ่ม ${r.added} เพลงเข้าคิวแล้ว` + (r.skipped ? ` (ข้าม ${r.skipped} เพลงที่อยู่ในคิวแล้ว)` : '') + ' · จัดลำดับได้ที่แท็บ คิว', 4000);
     }
-    else if (b.dataset.yadd) { const r = S.ytRes[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
-    else if (b.dataset.ynow) { const r = S.ytRes[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: SELF }; if (VIEW === 'ctl') ctlPlayNow(it); else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
+    else if (b.dataset.yadd) { const r = S.ytShown[+b.dataset.yadd]; await Q.add({ ...r, src: 'yt' }); toast('เพิ่มเข้าคิว: ' + r.title); }
+    else if (b.dataset.ynow) { const r = S.ytShown[+b.dataset.ynow]; const it = { src: 'yt', vid: r.vid, code: 'YT:' + r.vid, title: r.title, artist: r.artist, dur: r.dur, by: SELF }; if (VIEW === 'ctl') ctlPlayNow(it); else if (!S.busy) { S.busy = true; try { stopCurrent(); Q.setNow(it).catch(() => {}); await playYt(it); } finally { S.busy = false; } } }
     else if (b.dataset.tadd || b.dataset.tnow) {
       const [kind, i] = (b.dataset.tadd || b.dataset.tnow).split(':'); const r = S.top[kind][+i];
       if (r.src === 'yt') {
@@ -2896,21 +3726,23 @@ function listen(done) {
   try { r.start(); toast('🎤 พูดชื่อเพลงหรือชื่อศิลปิน…', 3000); } catch (e) { fail = 'start'; end(); }
 }
 $('bMic').addEventListener('click', () => listen(() => {
-  if (S.view === 'yt') toast('กด “ค้นหา” เพื่อค้นใน YouTube', 2500); else $('q').dispatchEvent(new Event('input'));
+  if (S.view === 'yt' && !S.catN) toast('กด “ค้นหา” เพื่อค้นใน YouTube', 2500); else $('q').dispatchEvent(new Event('input'));
 }));
 
 // ---------- QR remote ----------
 let qrMode = 'guest';
 async function showQr() {
+  if (S.demo && !S.demoOn) { $('qrImg').innerHTML = ''; $('qrPin').textContent = ''; $('qrUrl').textContent = 'กำลังเปิดห้อง…'; }
   $('dlgQr').classList.remove('hide');
-  $('qrGuest').parentElement.classList.remove('hide'); $('bNewPin').classList.remove('hide');
+  $('qrGuest').parentElement.classList.remove('hide'); $('bNewPin').classList.toggle('hide', !!S.demo);
   $('qrGuest').setAttribute('aria-pressed', qrMode === 'guest'); $('qrCtl').setAttribute('aria-pressed', qrMode === 'ctl');
-  $('qrPinBox').classList.toggle('hide', qrMode === 'ctl');
+  $('qrPinBox').classList.toggle('hide', qrMode === 'ctl' || !!S.demo);
   $('qrTitle').textContent = qrMode === 'ctl' ? 'QR ผู้ควบคุม' : 'สแกนเพื่อจองเพลง';
   $('qrText').textContent = qrMode === 'ctl'
     ? 'สำหรับคนคุมคิว (หลายเครื่องพร้อมกันได้): จองเพลง เลื่อนคิว ลบ ข้ามเพลง และหยุดชั่วคราวจากโทรศัพท์ อย่าให้แขกสแกนอันนี้'
     : 'ใช้กล้องโทรศัพท์สแกน แล้วค้นหาและจองเพลงได้เลย ไม่ต้องลงแอป';
   try {
+    if (S.demo) await demoLive();
     if (!S.execUrl) S.execUrl = (await gs('getUrls', S.adminKey)).exec;
     const url = qrMode === 'ctl' ? S.execUrl + '?ctl=' + encodeURIComponent(S.adminKey) : S.execUrl + '?room=' + encodeURIComponent(S.pin);
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
@@ -2960,7 +3792,7 @@ $('lockOff').addEventListener('click', async () => {
 $('unlockGo').addEventListener('click', () => { S.lastPin = $('unlockPin').value; }, true);
 $('btnSetup').addEventListener('click', () => { S.unlocked = false; showSec('play'); });
 // ---------- ค่าตั้งของห้อง (ใช้ร่วมกันทุกจอ) ----------
-const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut'];
+const ROOM_CFG = ['ann', 'quiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'perGuest', 'lySize', 'lyCol', 'lyOut', 'dj', 'djSrc', 'yHead', 'gHead', 'rHead', 'yTail', 'skVcd', 'shout', 'theme'];
 function cfgOf() { const o = {}; for (const k of ROOM_CFG) o[k] = cfg[k]; return o; }
 function pushCfg() { if (GAS && S.adminKey && VIEW !== 'tv') gs('qCfg', S.adminKey, cfgOf()).then(r => { S.cfgSent = JSON.stringify(r.cfg); }).catch(() => {}); }
 function pullCfg(c) {
@@ -2970,6 +3802,9 @@ function pullCfg(c) {
   saveCfg();
   $('optAnn').checked = cfg.ann !== false; $('optQuiet').checked = !!cfg.quiet; $('qFrom').value = cfg.qFrom; $('qTo').value = cfg.qTo;
   $('qVol').value = String(cfg.qVol); $('qNoAdd').checked = !!cfg.qNoAdd; $('optPer').value = String(cfg.perGuest || 0);
+  $('yHead').value = String(cfg.yHead || 0); $('gHead').value = cfg.gHead; $('rHead').value = cfg.rHead; $('yTail').value = String(cfg.yTail || 0); $('skVcd').checked = !!cfg.skVcd; $('optShout').checked = cfg.shout !== false;
+  if ((S.djKey ?? '') !== (cfg.djSrc || '')) { S.djBag = null; if (S.pls) fillPl(); }
+  applyTheme(); showDj();
   applyLyr();
 }
 for (const id of ['optAnn', 'optQuiet', 'qFrom', 'qTo', 'qVol', 'qNoAdd', 'optPer', 'lySize', 'lyCol', 'lyOut']) $(id).addEventListener('change', () => setTimeout(pushCfg, 50));
@@ -3024,16 +3859,17 @@ function startView(v) {
 // ---------- startup ----------
 (async () => {
   try {
-    if (cfg.midi !== false) await loadPacks();
+    if (cfg.midi !== false) await (S.packsReady = loadPacks());
   } catch (e) { console.warn(e); }
   if (GAS) {
     $('sheetOn').classList.remove('hide'); $('btnQr').classList.remove('hide'); $('bLog').classList.remove('hide');
     $('setupIntro').textContent = 'รายชื่อเพลงโหลดจาก Google Sheet ให้อัตโนมัติ กด “บันทึกและกลับไปร้องเพลง” ได้เลย';
     const loc = await new Promise(r => google.script.url.getLocation(r)).catch(() => ({ parameter: {} }));
-    let key = loc.parameter && loc.parameter.key;
-    try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
+    if (loc.parameter && loc.parameter.try !== undefined) await demoStart();
+    let key = S.demo ? S.adminKey : loc.parameter && loc.parameter.key;
+    if (!S.demo) try { if (key) localStorage.setItem('kk.key', key); else key = localStorage.getItem('kk.key'); } catch {}
     S.adminKey = key || '';
-    startView(loc.parameter && loc.parameter.view);
+    startView(S.demo ? '' : loc.parameter && loc.parameter.view);
     if (!S.adminKey) { $('sSheet').innerHTML = '<span class="er">ไม่มีรหัสผู้ดูแล เปิดด้วยลิงก์ที่มี ?key=… จากฟังก์ชัน showLinks ในตัวแก้ไขสคริปต์</span>'; return; }
     await loadSheetLib();
     await poll(); if (S.libs.has('sheet')) welcome();

@@ -43,6 +43,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .row .acts button{min-width:44px;padding:0 8px}
 .row.off{opacity:.45}
 .row.yt{grid-template-columns:96px 1fr auto}
+.row.yt .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 .row.yt img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
 .badge.m{background:var(--line,#2c2c4a)!important;color:var(--dim)!important}
 .packrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
@@ -58,8 +59,23 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .foot .btns{display:flex;gap:6px}
 .foot .btns{flex:none}.foot .btns button{white-space:nowrap;padding:0 10px}
 #trialTag{display:block;min-height:0;padding:0;background:none;color:var(--hot);font-size:13px;text-align:left}
-#dlgHi,#dlgEnd{z-index:12}
+#dlgHi,#dlgEnd,#dlgTerms,#dlgPrem{z-index:12}
+.plink{background:none;min-height:44px;padding:0 6px;color:var(--cool);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#dlgEnd{cursor:default}
+.nag{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:11;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--hot);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #0008}
+.nag button{white-space:nowrap}.nag .x{background:none;min-width:44px;padding:0}
+.nag.tv{top:12px;bottom:auto}
+.theater .nag:not(.tv),.tvmode .nag:not(.tv){display:none}
+.terms{max-height:52vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;font-size:14px;line-height:1.6}.terms h3{margin:14px 0 2px;font-size:15px;color:var(--hot)}.terms ul,.terms ol{margin:0;padding-left:22px}.terms a{color:var(--cool)}
+.tmck{display:flex;gap:10px;align-items:center;margin-top:12px}.tmck input{width:22px;height:22px;min-height:22px;flex:none}
 .coach{position:fixed;inset:0;z-index:12}
+#dlgBuy{z-index:20;background:#07061af2;cursor:default}
+#dlgBuy .card{width:min(820px,100%);padding:clamp(20px,5vmin,48px);text-align:center;border:2px solid var(--hot)}
+#dlgBuy h2{font-size:clamp(26px,6vmin,52px);line-height:1.3;margin:0 0 .3em}
+#dlgBuy p{font-size:clamp(16px,2.8vmin,24px);margin:0 0 .6em}
+#dlgBuy .price{color:var(--hot);font-weight:700;font-size:clamp(20px,4.4vmin,38px)}
+#dlgBuy .bf{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(14px,3vmin,28px)}
+#dlgBuy .bf button{flex:1 1 220px;min-height:clamp(52px,9vmin,76px);font-size:clamp(17px,2.8vmin,24px)}
 .coach .ring{position:absolute;border:2px solid var(--hot);border-radius:12px;box-shadow:0 0 0 200vmax #05040ecc;transition:all .2s}
 .coach .tip{position:absolute;width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .coach h3{font:600 20px/1.25 Mitr,sans-serif;margin:0 0 6px;color:var(--hot)}
@@ -119,7 +135,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .stage{background:#000}
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:calc(clamp(34px,5.6vw,84px)*var(--lyk,1)*var(--fit,1))}
-#dlgQr,#dlgRep,#dlgPl,#dlgSt,#dlgKeys{z-index:11}
+#dlgQr,#dlgRep,#dlgPl,#dlgSt,#dlgKeys,#dlgWheel{z-index:11}
 .bar button.mini{min-width:40px;padding:0 8px;background:transparent;border:1px solid var(--line);color:var(--dim)}
 #kVal{cursor:pointer}
 .card.wide{width:min(980px,100%)}
@@ -152,6 +168,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 .frow .fa{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .frow .fa button{min-height:36px;font-size:13px;padding:0 10px}
 .frow.off{opacity:.5}
+.fedit{grid-column:1/-1;background:rgba(255,255,255,.04);border-radius:10px;padding:10px}
 .cheers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
 .cheer{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:center;animation:rise 3.2s ease-out forwards}
 .cheer b{font-size:clamp(48px,7vw,96px);line-height:1;display:flex;flex-direction:column;align-items:center}
@@ -165,6 +182,38 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 .cheer span{font-size:clamp(14px,1.6vw,20px);color:#fff;background:#0008;border-radius:10px;padding:0 8px;margin-top:4px}
 @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20vh) scale(1.1)}100%{transform:translateY(-95vh) scale(1);opacity:0}}
 .quiet{color:var(--cool)}
+.shout{position:absolute;left:50%;top:50%;z-index:8;transform:translate(-50%,-50%);width:max-content;max-width:86%;padding:.35em .7em;border-radius:.4em;background:#0c0b1de0;border:3px solid var(--hot);text-align:center;pointer-events:none;font-size:clamp(28px,5vw,76px);animation:shin .35s cubic-bezier(.2,1.6,.4,1)}
+.shout b{display:block;font:600 1em/1.3 Mitr,sans-serif;color:#fff;overflow-wrap:anywhere}
+.shout span{display:block;font-size:.42em;color:var(--cool)}.shout span:empty{display:none}
+@keyframes shin{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}}
+.whbox{display:grid;grid-template-columns:min(66vh,50vw) minmax(0,420px);gap:clamp(16px,4vw,56px);align-items:center}
+#dlgWheel{background:#07061af2}
+.whl{position:relative;aspect-ratio:1}.whl canvas{width:100%;height:100%;display:block}
+.whl i{position:absolute;left:50%;top:-10px;transform:translateX(-50%);border:18px solid transparent;border-top:34px solid #fff;filter:drop-shadow(0 3px 2px #0009)}
+.whr{display:grid;gap:12px}.whk{color:var(--cool);font-weight:600}
+.wht{font:600 clamp(24px,3.4vw,48px)/1.25 Mitr,sans-serif;color:var(--hot);overflow-wrap:anywhere;min-height:2.5em}.wha{color:var(--dim);min-height:1.5em}
+.whact{display:flex;flex-wrap:wrap;gap:8px}.whs{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:14px}.whs select{flex:1}
+.theater .whs,.tvmode .whs,.theater #whX,.tvmode #whX{display:none}
+.qtools button[aria-pressed=true]{color:var(--hot)}
+.thpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.thpick button[aria-pressed=true]{outline:2px solid var(--hot);outline-offset:2px}
+/* ---------- สไตล์ปุ่ม 3 แบบ (ขนาดปุ่มเท่าเดิม) ---------- */
+body[data-th=velvet]{--b1:#7a2140;--b2:#4d1027;--bl:#a63a5c;--bd:#2a0614;--bi:#ffe9ef}
+body[data-th=pad]{--b1:#33363f;--b2:#1d1f26;--bl:#50545f;--bd:#08090c;--bi:#dfe6f2}
+body[data-th=glass]{--b1:#ffffff3d;--b2:#ffffff14;--bl:#ffffff70;--bd:#00000059;--bi:#fff}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.bar button:not(.grp button),.tabs button,.foot button,.kg button,.qtools button,.bookhead button,.whact button,button.pri),.thpick button[data-v]:not([data-v=""]){background:linear-gradient(var(--b1),var(--b2));color:var(--bi);border:0;box-shadow:inset 0 1px 0 var(--bl),0 3px 0 var(--bd),0 5px 10px #0006;transition:transform .06s,box-shadow .06s}
+.thpick button[data-v=velvet]{--b1:#7a2140;--b2:#4d1027;--bl:#a63a5c;--bd:#2a0614;--bi:#ffe9ef;border-radius:16px}
+.thpick button[data-v=pad]{--b1:#33363f;--b2:#1d1f26;--bl:#50545f;--bd:#08090c;--bi:#dfe6f2;border-radius:5px}
+.thpick button[data-v=glass]{--b1:#ffffff3d;--b2:#ffffff14;--bl:#ffffff70;--bd:#00000059;--bi:#fff;border-radius:22px}
+body:is([data-th=velvet],[data-th=pad],[data-th=glass]) :is(.bar button:not(.grp button),.tabs button,.foot button,.kg button,.qtools button,.bookhead button,.whact button,button.pri):active{transform:translateY(3px);box-shadow:inset 0 2px 4px #0008,0 0 0 var(--bd)}
+body[data-th=velvet] :is(.bar button,.tabs button,.foot button,.kg button,.qtools button,.bookhead button,button.pri){border-radius:16px}
+body[data-th=pad] :is(.bar button,.tabs button,.foot button,.kg button,.qtools button,.bookhead button,button.pri){border-radius:5px}
+body[data-th=glass] :is(.bar button,.tabs button,.foot button,.kg button,.qtools button,.bookhead button,button.pri){border-radius:22px}
+body[data-th=velvet] button.pri{--b1:#ffdf7a;--b2:#d99a1e;--bl:#fff3c4;--bd:#7a4d05;--bi:#2a1400}
+body[data-th=pad] button.pri{--b1:#5ff0c0;--b2:#17a878;--bl:#c4ffe9;--bd:#06402c;--bi:#00251a}
+body[data-th=glass] button.pri{--b1:#ffd23fe6;--b2:#ff9a3dcc;--bl:#fff;--bd:#6b3a0099;--bi:#2a1400}
+body[data-th=velvet] :is(.tabs,.qtools) button[aria-pressed=true]{color:#ffd98a;box-shadow:inset 0 2px 5px #0009}
+body[data-th=pad] :is(.tabs,.qtools) button[aria-pressed=true]{color:#5ff0c0;box-shadow:inset 0 2px 5px #000,inset 0 -2px 0 #5ff0c0}
+body[data-th=glass] :is(.tabs,.qtools) button[aria-pressed=true]{color:#ffe28a;box-shadow:inset 0 2px 5px #0007}
 .reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
 .reps button[aria-pressed=true]{background:var(--hot);color:#1a1400;font-weight:600}
 #dlgRep input{width:100%}
@@ -191,13 +240,17 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
     <div class="grp" id="gKey" aria-label="คีย์"><button id="kDn">♭</button><b id="kVal" title="แตะเพื่อกลับคีย์ 0" role="button" tabindex="0">คีย์ 0</b><button id="kUp">♯</button></div>
     <div class="grp" id="gSpd" aria-label="ความเร็ว"><button id="sDn">−</button><b id="sVal">100%</b><button id="sUp">+</button></div>
     <button id="bCh" class="hide" aria-label="เสียงร้องนำ">เสียงร้อง: เปิด</button>
+    <div class="grp hide" id="gVox" aria-label="ระดับเสียงร้องที่เหลือ"><button id="voxDn" aria-label="ลดเสียงร้อง">−</button><b id="voxVal">ร้อง 0%</b><button id="voxUp" aria-label="เพิ่มเสียงร้อง">+</button></div>
     <div class="grp hide" id="gAv" aria-label="หน่วงภาพให้ตรงกับเสียง (ลำโพงบลูทูธ)"><button id="avDn">−</button><b id="avVal">ภาพ 0</b><button id="avUp">+</button></div>
     <input class="vol" id="vol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="ระดับเสียง">
     <button id="bRep" class="hide" aria-label="แจ้งเพลงเสีย">⚠ แจ้งเสีย</button>
     <button id="bKeys" aria-label="แผงควบคุมและคีย์ลัด" title="แผงควบคุม / คีย์ลัด (?)">⌨</button>
+    <button id="bMore" aria-label="เสียง คีย์ และปุ่มอื่น" aria-expanded="false">🎚 เสียง</button>
     <button id="bFull" aria-label="เต็มจอ / โหมดทีวี">⛶</button>
   </div>
+  <button id="bOut" aria-label="ออกจากเต็มจอ">✕</button>
   <div class="cheers" id="cheers"></div>
+  <div class="shout hide" id="shout" role="status"><b id="shT"></b><span id="shB"></span></div>
   <div class="announce hide" id="announce"><div class="ak">เพลงต่อไป</div><div class="at" id="anT"></div><div class="aa" id="anA"></div><div class="ab" id="anB"></div><div class="ac"><span id="anN">5</span> · แตะเพื่อเริ่มเลย</div></div>
   <div class="toast hide" id="toast"></div>
 </main>
@@ -222,7 +275,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;backgr
 .tvmode .app{grid-template-columns:1fr!important;grid-template-rows:100dvh!important}
 .tvmode .book,.tvmode .bar,.tvmode .now{display:none!important}
 .tvmode .stage{background:#000}.tvmode{cursor:none}
-.ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #bKeys{display:none!important}
+.ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #gVox,.ctlmode #bKeys{display:none!important}
 .ctlmode .lyr .intro small{display:none}
 .dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:min(660px,100%);max-height:92dvh;overflow-y:auto;padding:22px}
@@ -247,7 +300,82 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
 .pin{font:600 44px/1 Mitr,sans-serif;letter-spacing:.12em;color:var(--hot)}
 .url{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 @media(max-width:600px){.qrbox{grid-template-columns:1fr}}
+/* ---------- โทรศัพท์: แนวตั้ง (กว้างไม่เกิน 600) และแนวนอน (เตี้ยไม่เกิน 500) · แท็บเล็ตและทีวีไม่เข้าเงื่อนไขนี้ ---------- */
+#bMore,#bOut{display:none}
+@media (max-width:600px),(max-width:1000px) and (max-height:500px){
+.now{padding:8px 14px 6px;align-items:center}
+.now .tt{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .ar{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .meta{font-size:13px}
+.upnext{display:none}
+.bar{gap:6px;padding:6px 10px 8px}
+.bar .prog{order:-1;flex:1 0 100%;font-size:12px}.bar .prog input{min-height:28px}
+#bFull,#bMore{min-width:48px}#bMore{display:block;margin-left:auto}#bMore[aria-expanded=true]{color:var(--hot)}
+.bar:not(.more)>:is(#gKey,#gSpd,#bCh,#gVox,#gAv,#vol,#bRep,#bKeys){display:none}
+.bar.more>:is(#gKey,#gSpd,#bCh,#gVox,#gAv,#vol,#bRep,#bKeys){order:2}.bar.more .vol{flex:1 1 120px;min-height:44px}
+.idle .bar .prog{display:none}
+.idle:not(.theater):not(.tvmode) .lyr{display:none}
+.ctlmode .bar>:is(#gKey,#bCh):not(.hide){display:flex;align-items:center}.ctlmode #bMore{display:none}
+.bookhead{padding:8px 10px}.tabs{padding:0 10px 8px}.tabs button{min-height:40px}
+.list{overscroll-behavior:contain}
+.foot{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.row{padding:8px 4px;border-bottom:1px solid #1c1a3c;border-radius:0}
+.row .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.row.yt{grid-template-columns:1fr auto}.row.yt>:first-child{display:none}
+.qrow{grid-template-columns:24px minmax(0,1fr)}.qa button{min-width:40px;min-height:40px}.qtools button{min-height:40px}
+.toast{position:fixed;top:auto;bottom:76px;width:max-content;max-width:calc(100vw - 24px);z-index:14;pointer-events:none}
+.nag{bottom:130px}
+.announce{position:fixed;z-index:9}.announce .at{font-size:clamp(28px,8vmin,44px)}.announce .ac{margin-top:4px}
+.theater .vid,.tvmode .vid{flex:1!important;aspect-ratio:auto!important}
+.theater.nofs #bOut{display:block;position:fixed;top:8px;right:8px;z-index:8;min-width:44px;padding:0;background:#0006;color:#fff9}
+.dlg:not(.setdlg){padding:10px}.card{padding:16px}.card h2{font-size:22px}
+.sethead{padding:10px 14px 8px}.sethead h2{font-size:20px}.sethead p{font-size:13px;line-height:1.4}
+.setnav button{flex:none}.setbody{padding:4px 14px 20px}
+.setfoot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}.setfoot button:not(.pri){font-size:13px;padding:0 10px}
+.skitem button{min-width:44px;min-height:44px}.frow .fa button{min-height:40px}
+.nowbox.cur{display:none}
+textarea{font-size:16px}
+.kg kbd,#dlgKeys p{display:none}
+.shout{position:fixed;font-size:clamp(24px,7vmin,40px)}
+}
+@media (max-width:600px){
+.whbox{grid-template-columns:1fr;gap:10px;width:100%}.whl{width:min(78vw,46dvh);margin:12px auto 0}.wht{min-height:0;text-align:center}.wha{text-align:center}.whact{justify-content:center}
+.app{grid-template-rows:auto minmax(0,1fr)}
+.lyr{flex:none;aspect-ratio:16/9;gap:12px}.vid{flex:none;aspect-ratio:16/9}
+.ln{font-size:calc(7vw*var(--lyk,1)*var(--fit,1))}.theater .lyr{flex:1;aspect-ratio:auto}
+.foot .btns{flex:1 1 auto}.foot .btns button{flex:1}
+.setnav{padding:8px 14px}
+.setfoot{flex-wrap:wrap}.setfoot button{flex:1 1 0;line-height:1.25}.setfoot .pri{order:-1;flex:1 0 100%}
+.inl{flex-wrap:wrap}.inl input{flex:1 1 180px}
+.scrrow{flex-wrap:wrap}.frow{grid-template-columns:1fr}.frow .fa{justify-content:flex-start}
+.kgroups .kb{grid-template-columns:1fr 1fr}.kg button{font-size:15px}
+.qrbox{gap:12px}.qrbox .qr{width:min(260px,100%);margin:0 auto}
+.nag{flex-wrap:wrap;width:calc(100vw - 24px);padding:12px}.nag span{flex:1 0 100%}.nag .pri{flex:1}
+}
+@media (min-width:601px) and (max-width:1000px) and (max-height:500px){
+.app{grid-template-columns:minmax(0,44%) minmax(0,1fr);grid-template-rows:100dvh}
+.book{order:0;border-top:0;border-right:1px solid var(--line)}
+.theater .app,.tvmode .app{grid-template-columns:1fr}
+.lyr{gap:10px}.ln{font-size:calc(4vw*var(--lyk,1)*var(--fit,1))}
+.idle .bar{margin-top:auto}body:not(.idle) .now .ar{display:none}
+.bookhead button,.bookhead input{min-height:40px}.foot{padding:4px 10px}.foot button{min-height:40px}
+.sethead p{display:none}
+.setpage{grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "nav body" "foot foot"}
+.setnav{flex-direction:column;overflow-x:hidden;overflow-y:auto;border-right:1px solid var(--line);border-bottom:0;padding:8px}
+.setnav button{white-space:normal;font-size:14px}
+.qrbox{grid-template-columns:min(220px,46dvh) minmax(0,1fr)}
+.terms{max-height:38dvh}
+}
 </style>
+<div class="dlg hide" id="dlgWheel">
+ <div class="whbox" role="dialog" aria-label="วงล้อสุ่มเพลง">
+  <div class="whl"><canvas id="whCv" width="720" height="720"></canvas><i></i></div>
+  <div class="whr"><div class="whk">🎡 วงล้อสุ่มเพลง</div><div class="wht" id="whT" aria-live="polite"></div><div class="wha" id="whA"></div>
+   <div class="whact hide" id="whAct"><button class="pri" id="whNow">▶ ร้องเลย</button><button id="whAdd">＋ เข้าคิว</button><button id="whAgain">หมุนใหม่</button></div>
+   <label class="whs">สุ่มจาก<select id="whSrc"><option value="">ทุกเพลงของห้อง</option><option value="hit">เพลงที่ร้องบ่อย</option><option value="queue">เพลงในคิวตอนนี้</option></select></label>
+   <button id="whX">ปิด</button></div>
+ </div>
+</div>
 <div class="dlg hide" id="dlgKeys">
  <div class="card wide">
   <h2>แผงควบคุม</h2>
@@ -321,6 +449,33 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="st" id="sHits"></div>
   </div>
   <div class="step">
+    <h3>🎧 Auto-DJ</h3>
+    <label class="chk"><input type="checkbox" id="optDj"> คิวหมดแล้วเปิดเพลงฟังต่อให้เอง</label>
+    <label class="tune1">เปิดเพลงจาก<select id="djSrc"><option value="">สุ่มจากทุกเพลงของห้อง</option><option value="hit">เพลงที่ร้องบ่อย</option></select></label>
+    <div class="st">อยากฟังแบบมีเสียงร้อง ให้ทำเพลย์ลิสต์จากคลิปต้นฉบับแล้วเลือกตรงนี้ · เพลง VCD จะเปิดเสียงร้องให้เอง · มีคนจองเพลงเมื่อไร เพลงที่จองขึ้นทันที</div>
+  </div>
+  <div class="step">
+    <h3>ข้ามโลโก้ต้น-ท้ายเพลง</h3>
+    <div class="tune">
+      <label>GMM Karaoke ข้ามต้น (วินาที)<input id="gHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>RS Karaoke ข้ามต้น (วินาที)<input id="rHead" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>เพลงอื่น ข้ามต้น<select id="yHead"><option value="0">ไม่ข้าม</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
+      <label>ตัดท้ายเพลง<select id="yTail"><option value="0">ไม่ตัด</option><option value="3">3 วินาที</option><option value="5">5 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option><option value="20">20 วินาที</option></select></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="skVcd"> ใช้กับวิดีโอ VCD ด้วย (ปกติใช้เฉพาะ YouTube)</label>
+    <div class="st">GMM / RS ใช้กับคลิปคาราโอเกะของค่ายเท่านั้น ใส่ 0 คือไม่ข้าม · เพลงที่ตั้ง ⏱ ไว้เองจะใช้เวลาของเพลงนั้น</div>
+  </div>
+  <div class="step">
+    <h3>สไตล์ปุ่ม</h3>
+    <div class="thpick" id="thPick"><button data-v="">เรียบ (เดิม)</button><button data-v="velvet">กำมะหยี่</button><button data-v="pad">แป้นดีเจ</button><button data-v="glass">แก้วใส</button></div>
+    <div class="st">เปลี่ยนทั้งจอหลักและมือถือของแขก จอทีวีตอนเต็มจอเหมือนเดิม</div>
+  </div>
+  <div class="step">
+    <h3>โฆษณาในเพลง YouTube</h3>
+    <div class="st">ถ้าสมัคร YouTube Premium อยู่แล้ว ใช้สิทธิ์นั้นกับแอปนี้ได้</div>
+    <div class="inl"><button data-prem="1">ดูวิธีใช้กับ YouTube Premium</button></div>
+  </div>
+  <div class="step">
     <h3>เนื้อร้องเพลง MIDI บนจอ</h3>
     <div class="tune">
       <label>ขนาดตัวอักษร<select id="lySize"><option value="0.8">เล็ก</option><option value="1">ปกติ</option><option value="1.2">ใหญ่</option><option value="1.45">ใหญ่มาก</option></select></label>
@@ -347,6 +502,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <label class="tune1" style="margin-top:0">แขก 1 คนจองเพลงรอในคิวได้ไม่เกิน
       <select id="optPer"><option value="0">ไม่จำกัด</option><option value="1">1 เพลง</option><option value="2">2 เพลง</option><option value="3">3 เพลง</option><option value="4">4 เพลง</option><option value="5">5 เพลง</option></select></label>
     <div class="st">เกินแล้วมือถือแขกจะขึ้น “รอหน่อยนะ” ร้องเสร็จแล้วจองเพิ่มได้ (คนคุมคิวและจอหลักไม่ถูกจำกัด)</div>
+    <label class="chk"><input type="checkbox" id="optShout" checked> 💬 ให้แขกพิมพ์ข้อความแซวขึ้นกลางจอได้ (ขึ้น 5 วินาทีแล้วหายเอง)</label>
   </div>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optQuiet"> 🌙 เวลาเงียบ (เกรงใจเพื่อนบ้าน)</label>
@@ -367,7 +523,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="skadd" id="skAddBox">
       <input id="skLabel" maxlength="16" placeholder="อีโมจิหรือคำสั้น ๆ เช่น 🍺 หรือ สุดยอด!">
       <input type="file" id="skImg" accept="image/*">
-      <label>เสียง <select id="skSound"><option value="pop">ป๊อป</option><option value="clap">ปรบมือ</option><option value="party">แตรปาร์ตี้</option><option value="laugh">หัวเราะ</option><option value="love">กริ๊ง</option><option value="whoosh">ฟู่ว</option><option value="wow">โอ้โห</option><option value="sad">เศร้า</option><option value="clink">ชนแก้ว</option><option value="drum">กลองรัว</option><option value="ding">ติ๊ง ๆ</option><option value="none">ไม่มีเสียง</option></select></label>
+      <label>เสียง <select id="skSound"><option value="pop">ป๊อป</option><option value="clap">ปรบมือ</option><option value="party">แตรปาร์ตี้</option><option value="laugh">หัวเราะ</option><option value="love">กริ๊ง</option><option value="whoosh">ฟู่ว</option><option value="wow">โอ้โห</option><option value="sad">เศร้า</option><option value="clink">ชนแก้ว</option><option value="drum">กลองรัว</option><option value="ding">ติ๊ง ๆ</option><option value="whistle">เป่าปาก</option><option value="none">ไม่มีเสียง</option></select></label>
       <button id="skAdd" class="pri">เพิ่มสติกเกอร์</button>
     </div>
   </div>
@@ -406,7 +562,20 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     <div class="st">ปิดแล้วเพลง MIDI จะไม่ขึ้นในการค้นหา และแอปไม่อ่านไฟล์ตอนเปิด (เปิดเร็วขึ้น) ไฟล์ที่เก็บไว้ไม่หาย เปิดกลับเมื่อไหร่ก็ได้</div>
   </div>
   <div id="midiBox">
-  <div class="step">
+  <div class="step hide" id="dmStep">
+    <h3>เพลง MIDI จาก Google Drive</h3>
+    <div id="dmOwn" class="hide">
+      <div class="st">วางลิงก์ไฟล์ใน Drive ของคุณแล้วกดนำเข้าครั้งเดียว ทุกเครื่องของคุณค้นและเล่นได้เลยโดยไม่ต้องเลือกไฟล์ ดึงทีละเพลงตอนเล่น · ห้องลูกค้าใช้ได้เมื่อติ๊ก “คลัง MIDI” ในลิงก์ของเขา</div>
+      <div class="st">ไฟล์เพลง (.zip)</div><input id="dmZip" type="text" style="width:100%" placeholder="ลิงก์ไฟล์ .zip ใน Drive">
+      <div class="st">ไฟล์เสียงดนตรี SoundFont (.sf2)</div><input id="dmSf" type="text" style="width:100%" placeholder="ลิงก์ไฟล์ .sf2 ใน Drive">
+      <div class="inl"><button id="dmGo" class="pri">นำเข้าจาก Drive</button></div>
+    </div>
+    <div class="pbar"><i id="dmBar"></i></div>
+    <div class="st" id="dmMsg"></div>
+    <div class="inl"><button id="dmFont" class="hide">โหลดเสียงดนตรีจาก Drive</button></div>
+    <div class="st" id="dmFontMsg"></div>
+  </div>
+  <div class="step" id="ownMidi">
     <h3>เพิ่มไฟล์เพลง MIDI</h3>
     <div class="st">เลือก .zip ทั้งชุด หรือเลือกไฟล์แยก .emk / .mid + .lyr + .cur ได้หลายไฟล์พร้อมกัน ชุดเดิมไม่หาย ไฟล์อยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเน็ต</div>
     <input type="file" id="fZip" multiple accept=".zip,.emk,.mid,.kar,.lyr,.cur,application/zip">
@@ -428,10 +597,10 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
    <section class="sec hide" data-sec="links">
   <div class="step" id="friendStep">
     <h3>ลิงก์สมาชิก / ลิงก์เพื่อน</h3>
-    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้และถูกลบพร้อมคิวเอง ต่ออายุ = สร้างลิงก์ใหม่
+    <div class="st">แต่ละคนได้ลิงก์ของตัวเอง มีคิวและ QR ของตัวเอง ไม่ปนกับห้องนี้ และไม่ได้สิทธิ์เข้า Google Drive ของคุณ ครบกำหนดลิงก์ใช้ไม่ได้แล้ว 7 วันจึงถูกลบพร้อมคิว · กด “แก้ไข” เพื่อต่ออายุ เปลี่ยนชื่อ หรือเปลี่ยนสิทธิ์ได้ โดยลูกค้าใช้ลิงก์เดิม
       · ลิงก์ที่มีวันหมดอายุค้น YouTube ได้วันละ 10 ครั้ง (วางลิงก์/เพลย์ลิสต์ไม่จำกัด)
-      · ติ๊ก “เปิดคลังเพลง” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
-    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 24 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> เปิดคลังเพลง</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
+      · ติ๊ก “คลัง VCD” = เล่นวิดีโอ VCD/MPG จาก Drive ได้ · “คลัง MIDI” = เล่นเพลง MIDI ที่นำเข้าจาก Drive ได้ (เครื่องปลายทางไม่เห็นลิงก์หรือ ID ของไฟล์ใน Drive)</div>
+    <div class="inl"><input id="fName" maxlength="30" placeholder="ชื่อ เช่น ร้านป้าแดง"><select id="fDays"><option value="30">30 วัน</option><option value="t">ทดลองฟรี 1 ชม.</option><option value="60">60 วัน</option><option value="c">ตั้งเอง</option><option value="0">ไม่หมดอายุ</option></select><input id="fDaysC" class="hide" type="number" min="1" max="3650" placeholder="วัน" style="width:5em"><label style="white-space:nowrap"><input type="checkbox" id="fLib"> คลัง VCD</label><label style="white-space:nowrap"><input type="checkbox" id="fMlib"> คลัง MIDI</label><label style="white-space:nowrap"><input type="checkbox" id="fMidi" checked> ใช้ MIDI ของตัวเองได้</label><button id="fAdd">สร้างลิงก์</button></div>
     <div id="fList"></div>
     <h3 style="margin-top:14px">หน้าแอดมิน (สร้างลิงก์จากโทรศัพท์)</h3>
     <div class="st">ตั้งรหัสผ่านแล้วเปิดหน้าแอดมินจากโทรศัพท์ได้เลย ไม่ต้องเข้า Apps Script · <span id="admInfo"></span></div>
@@ -446,7 +615,7 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
     </div>
    </section>
   </div>
-  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
+  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bTerms">ข้อกำหนดการใช้งาน</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
  </div>
 </div>
 <div class="dlg hide" id="dlgLock"><div class="card" style="width:min(360px,100%)"><h2>🔒 ใส่รหัสตั้งค่า</h2><p>หมวดนี้ล็อกไว้</p>
@@ -454,11 +623,36 @@ pre.dbg{background:#0e0d24;border-radius:10px;padding:10px;font-size:12px;white-
   <div class="cardfoot"><button id="unlockCancel">ยกเลิก</button><button class="pri" id="unlockGo">ปลดล็อก</button></div></div></div>
 <div class="dlg hide" id="dlgHi"><div class="card" style="width:min(440px,100%)"><h2>ยินดีต้อนรับสู่ คาราOK 🎤</h2><p id="hiText"></p>
   <div class="cardfoot"><button id="hiSkip">ข้าม</button><button class="pri" id="hiGo">เริ่มดูวิธีใช้ (ไม่ถึง 1 นาที)</button></div></div></div>
+<div class="dlg hide" id="dlgTerms"><div class="card" style="width:min(560px,100%)" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2>
+  <div class="terms" id="tmBody" tabindex="0"></div><label class="tmck" id="tmCk"><input type="checkbox" id="tmYes"> ฉันอ่านและรับทราบข้อกำหนดการใช้งานแล้ว</label>
+  <div class="cardfoot"><button class="pri" id="tmGo">ยอมรับและเริ่มใช้งาน</button></div></div></div>
+<div class="dlg hide" id="dlgPrem"><div class="card" style="width:min(560px,100%)" role="dialog" aria-label="ใช้กับ YouTube Premium"><h2>ใช้กับ YouTube Premium</h2>
+  <div class="terms" tabindex="0">
+    <h3>วิธีตั้งค่า</h3>
+    <ol><li>ทำบนเครื่องที่เปิดเพลงขึ้นทีวี โทรศัพท์ของคนจองเพลงไม่ต้องทำ</li>
+    <li>เปิด <a href="https://www.youtube.com/" target="_blank" rel="noopener">youtube.com</a> ในเบราว์เซอร์เดียวกับแอปนี้ (ไม่ใช่แอป YouTube) แล้วเข้าสู่ระบบด้วยบัญชีที่มี Premium</li>
+    <li>กลับมาโหลดหน้านี้ใหม่ แล้วเล่นเพลง YouTube</li></ol>
+    <h3>ถ้ายังมีโฆษณา</h3>
+    <ul><li>อย่าใช้โหมดไม่ระบุตัวตน</li>
+    <li>มีหลายบัญชี ให้กดรูปโปรไฟล์ใน youtube.com แล้วสลับไปบัญชีที่มี Premium</li>
+    <li>ใน Chrome เปิดการตั้งค่าเว็บไซต์ › คุกกี้ของบุคคลที่สาม แล้วอนุญาต youtube.com</li>
+    <li>คำโปรโมตที่เจ้าของคลิปใส่ไว้ในคลิปเองจะยังอยู่</li></ul>
+    <h3>ก่อนสมัคร</h3>
+    <ul><li>ไม่มี Premium ก็ใช้แอปนี้ได้ครบ แต่เพลง YouTube อาจมีโฆษณา</li>
+    <li>เลือก Premium แบบเต็ม เพราะ Premium Lite ยังอาจมีโฆษณาในเพลง</li>
+    <li>Premium เป็นบริการของ YouTube สมัครและจ่ายกับ YouTube โดยตรง ไม่รวมในค่าใช้แอปนี้ และแอปรับประกันแทน YouTube ไม่ได้ว่าจะไม่มีโฆษณาทุกคลิป</li>
+    <li>Premium ไม่ใช่สิทธิ์เปิดเพลงในร้านหรือที่สาธารณะ</li></ul>
+    <p><a href="https://www.youtube.com/premium" target="_blank" rel="noopener">ดูแพ็กเกจและราคาที่ YouTube</a> · <a href="https://support.google.com/youtube/answer/7437519?hl=th" target="_blank" rel="noopener">วิธีแก้ของ YouTube เมื่อยังเห็นโฆษณา</a></p>
+  </div>
+  <div class="cardfoot"><button class="pri" id="premOk">ปิด</button></div></div></div>
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
-<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endGo">ลองเชื่อมต่ออีกครั้ง</button></div></div></div>
+<div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
+<div class="dlg hide" id="dlgBuy" role="alertdialog" aria-modal="true" aria-labelledby="buyT"><div class="card"><h2 id="buyT">คุณกำลังทดลองใช้ <span style="white-space:nowrap">คาราOK ฟรี</span></h2><p>สั่งซื้อแล้วร้องได้ต่อเนื่อง ไม่มีหน้านี้มาคั่น</p><p class="price" id="buyP"></p><div class="bf"><button class="pri" id="buyGo">สั่งซื้อ</button><button id="buyX">ปิดแล้วร้องต่อ</button></div></div></div>
+<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
 <div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<?!= include('shop') ?>
 <?!= include('core') ?>
 <?!= include('app') ?>
 </body>
