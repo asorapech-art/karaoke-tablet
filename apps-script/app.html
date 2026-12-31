@@ -821,7 +821,7 @@ setInterval(() => { if (!S.expAt) return; showLeft(); nagTick();
 
 // ---------- ลิงก์ทดลองสาธารณะ (?try=1) ----------
 // คิว เพลย์ลิสต์ และประวัติอยู่ในเครื่องนี้ ไม่เรียกเซิร์ฟเวอร์ · กดปุ่ม QR แล้วจึงเปิดห้องชั่วคราวให้มือถือจองได้ (demoOpen)
-const DEMO_LIVE = ['getState', 'qAdd', 'qAddMany', 'qOp', 'qPlayNext', 'qSetNow', 'qSetStart', 'qStatus', 'qCfg'], DEMO_NAG = 180000;
+const DEMO_LIVE = ['getState', 'qAdd', 'qAddMany', 'qOp', 'qPlayNext', 'qSetNow', 'qSetStart', 'qStatus', 'qCfg', 'qLive', 'lyrPut'], DEMO_NAG = 180000;
 const hexId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const demoGet = (k, d) => { try { return JSON.parse(localStorage.getItem('kk.try.' + k)) ?? d; } catch { return d; } };
 const demoPut = (k, v) => { try { localStorage.setItem('kk.try.' + k, JSON.stringify(v)); } catch {} };
@@ -863,7 +863,7 @@ function demoState(change) {
 const DEMO_FN = {
   getLibrary: () => ({ songs: [], folder: '', mapped: true, vocals: {}, role: 'friend', name: 'ทดลองใช้', paid: true, lib: false, midi: demoMidi(), own: !!D.hello.midi, mlib: demoMidi() ? { v: 0, n: 0, f: DEMO_FONT } : null, exp: 0, lockOn: false, terms: demoGet('terms', '') !== D.hello.terms }),
   termsOk: (key, ver) => { demoPut('terms', ver); return true; },
-  getState: () => demoState(), qStatus: () => demoState(),
+  getState: () => demoState(), qStatus: () => demoState(), qLive: () => true, lyrPut: () => true,
   qCfg: (key, c) => { D.cfg = c; return demoState(); },
   qAdd: (cred, it) => {
     const i = D.queue.findIndex(x => x.code === it.code);
@@ -1042,7 +1042,8 @@ async function poll() {
   if (!GAS || !S.adminKey) return;
   if (S.polling && Date.now() - S.polling < 15000) return; S.polling = Date.now();
   const ask = VIEW !== 'ctl' && S.midi.size > 0;
-  try { const st = await gs('getState', { key: S.adminKey, ask }); if (st.ver !== S.ver || S.tvEnd) { applyState(st); if (S.tvEnd && S.expAt > Date.now()) { S.tvEnd = false; hideEnd(); } } if (ask && st.asks && st.asks.length) answerAsks(st.asks); } catch (e) { console.warn(e); }
+  const t0 = Date.now();
+  try { const st = await gs('getState', { key: S.adminKey, ask }); clkAdd(t0, Date.now(), st.t); if (st.ver !== S.ver || S.tvEnd) { applyState(st); if (S.tvEnd && S.expAt > Date.now()) { S.tvEnd = false; hideEnd(); } } if (ask && st.asks && st.asks.length) answerAsks(st.asks); } catch (e) { console.warn(e); }
   S.polling = 0;
 }
 // ---------- มือถือค้นเพลง MIDI ในเครื่องนี้: มือถือฝากคำค้นไว้ที่เซิร์ฟเวอร์ เครื่องนี้ค้นแล้วส่งกลับเฉพาะผลที่เจอ ----------
@@ -1057,6 +1058,8 @@ function findMidi(q, max) {
   return a.concat(b).slice(0, max);
 }
 function answerAsks(asks) {
+  for (const x of asks) if (x.ly) lyAnswer(x.ly);
+  asks = asks.filter(x => !x.ly); if (!asks.length) return;
   S.askUntil = Date.now() + 40000; S.askDone ||= new Map();
   for (const [id, t] of S.askDone) if (Date.now() - t > 8000) S.askDone.delete(id);
   const todo = asks.filter(x => !S.askDone.has(x.id)); if (!todo.length) return;
@@ -1064,6 +1067,37 @@ function answerAsks(asks) {
   gs('midiAnswer', S.adminKey, todo.map(x => ({ id: x.id, items: findMidi(x.q, 60) }))).catch(e => { console.warn(e); for (const x of todo) S.askDone.delete(x.id); });
 }
 setInterval(() => { if (Date.now() < (S.askUntil || 0)) poll(); }, 1000); // มีคนกำลังค้น: ถามถี่ขึ้นชั่วคราว
+
+// ---------- เนื้อเพลงบนมือถือคนขอ: ส่งเนื้อ MIDI ครั้งเดียวต่อเพลง แล้วแจ้งตำแหน่งเพลงเมื่อเริ่ม หยุด หรือเลื่อน ----------
+// เทียบนาฬิกากับเซิร์ฟเวอร์จากรอบที่ตอบเร็วที่สุด (มือถือทำแบบเดียวกันใน remote.html)
+const CLK = { a: [], off: null };
+function clkAdd(t0, t1, srv) { if (!srv) return; CLK.a = CLK.a.slice(-11).concat([[t1 - t0, srv - (t0 + t1) / 2]]); CLK.off = CLK.a.reduce((m, x) => x[0] < m[0] ? x : m)[1]; }
+const lyLines = (kar) => kar ? kar.lines.filter(l => l.text.trim()).map(l => [+l.start.toFixed(1), l.text.trim()]) : [];
+function lySend(code, kar) { return gs('lyrPut', S.adminKey, code, lyLines(kar)).catch(e => console.warn(e)); }
+async function lyAnswer(code) {
+  S.lyBusy ||= new Set(); if (S.lyBusy.has(code)) return; S.lyBusy.add(code);
+  let kar = null;
+  try {
+    const s = findSong({ src: 'midi', code });
+    if (s && s.ok) { const f = await K.loadMidiSong(s.lib.zip, s.lib.idx.byStem.get(s.stem) || {}, s.pathHint); if (f.lyr && f.cur) kar = karOf(K.parseLyr(f.lyr), f.cur, K.parseMidiTiming(f.mid)); }
+  } catch (e) { console.warn(e); }
+  await lySend(code, kar); S.lyBusy.delete(code);
+}
+const LIVE = { qid: '', p: null, sent: null, at: 0, busy: false };
+setInterval(() => {
+  const it = S.now;
+  if (!GAS || !S.adminKey || VIEW === 'ctl' || CLK.off === null || !it || !it.dev || !S.cur || S.busy || S.cur.code !== it.code) { LIVE.p = null; return; }
+  const yt = S.yton && it.src === 'yt', mid = it.src === 'midi' && S.seq && S.kar;
+  if (!yt && !mid) { LIVE.p = null; return; }
+  let pos; try { pos = yt ? S.yt.getCurrentTime() || 0 : S.seq.currentTime + cfg.off / 1000; } catch { return; }
+  const at = Date.now() + CLK.off, rate = yt ? 1 : S.speed, p = LIVE.p; LIVE.p = { pos, at };
+  if (!p || LIVE.busy) return;
+  const pl = pos - p.pos > 0.2, s = LIVE.sent, now = Date.now(); // ดูจากเวลาที่เดินจริง: โฆษณาหรือโหลดค้างนับเป็นหยุด
+  const same = s && s.qid === it.qid && s.pl === pl && s.rate === rate;
+  if (same && (Math.abs(s.pos + (pl ? (at - s.at) / 1000 * rate : 0) - pos) < 0.4 || now - LIVE.at < 3000)) return;
+  const v = { qid: it.qid, pos, at, pl, rate }; LIVE.busy = true; LIVE.at = now;
+  gs('qLive', S.adminKey, v).then(() => { LIVE.sent = v; }).catch(e => console.warn(e)).finally(() => { LIVE.busy = false; });
+}, 1000);
 
 // ---------- playback ----------
 function stopCurrent() {
@@ -1673,13 +1707,17 @@ async function ytFind() {
 }
 $('bYtGo').addEventListener('click', ytFind);
 $('q').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; if (S.view === 'yt') { e.preventDefault(); ytFind(); } if (PHONE.matches) $('q').blur(); }); // มือถือ: เก็บแป้นพิมพ์ให้เห็นผลค้นหา
-function rebuildKar() {
-  if (!S.lyrLines || !S.curU8) { S.kar = null; drawIntro(); return; }
+function karOf(lines, cur, timing) {
   const o = {};
   if (cfg.head !== '') o.header = +cfg.head;
   if (cfg.nl !== '') o.nl = +cfg.nl;
-  if (cfg.sc !== '') o.scale = +cfg.sc === 1 ? 1 : S.timing.ppq / +cfg.sc;
-  S.kar = K.buildKaraoke(S.lyrLines, S.curU8, S.timing, o);
+  if (cfg.sc !== '') o.scale = +cfg.sc === 1 ? 1 : timing.ppq / +cfg.sc;
+  return K.buildKaraoke(lines, cur, timing, o);
+}
+function rebuildKar() {
+  if (!S.lyrLines || !S.curU8) { S.kar = null; drawIntro(); return; }
+  S.kar = karOf(S.lyrLines, S.curU8, S.timing);
+  if (GAS && S.now && S.now.dev && S.cur && S.now.code === S.cur.code) lySend(S.cur.code, S.kar); // มือถือคนขอเปิดดูได้ทันที
   S.mode = null;
   dbgInfo(S.kar.debug);
 }
