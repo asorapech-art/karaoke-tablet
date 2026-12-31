@@ -90,11 +90,12 @@ h1{font:600 24px/1.15 Mitr,sans-serif;margin:0}
 .sec{color:var(--cool);font-weight:600;padding:14px 8px 4px}
 .rep{margin-top:8px;min-height:36px;font-size:14px;background:#0006}
 .reps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 8px}
-.reps button{font-size:14px;padding:0 6px}
+.reps button{font-size:14px;padding:0 6px}.reps button[aria-pressed=true]{background:var(--hot);color:#1a1400}
+.namedlg textarea{font:inherit;font-size:16px;color:inherit;background:#0e0d24;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;resize:vertical}#fbForm input{font-size:16px!important;min-height:46px!important}.hb{white-space:nowrap}
 .hide{display:none!important}
 .err{color:var(--bad);padding:20px 16px}
 /* หัวหน้าจอกระชับ ให้เห็นรายการเพลงมากขึ้น */
-@media (max-width:600px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:10px 12px 4px}header h1{font-size:20px}header .sub{grid-row:2}header .me{margin:0;min-height:36px}header #meBtn{grid-row:2;grid-column:2;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header #helpBtn{grid-row:1;grid-column:2;justify-self:end}
+@media (max-width:600px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:10px 12px 4px}header h1{font-size:20px}header .sub{grid-row:2}header .me{margin:0;min-height:36px}header #meBtn{grid-row:2;grid-column:2;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hb{grid-row:1;grid-column:2;justify-self:end;display:flex;gap:6px}
 .now{margin:6px 12px;padding:10px 12px}.now .t{font-size:17px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cheerrow{margin-top:8px}.cheerrow button{min-width:46px;min-height:44px;font-size:22px}
 .sticky{padding:6px 12px}.qrow{grid-template-columns:24px minmax(0,1fr)}.qa button{min-width:40px;min-height:40px}.now{position:relative}.now .k{line-height:36px}.rep{position:absolute;top:4px;right:8px;margin:0;min-height:40px}}
 /* มือถือแนวนอน: แท็บกับช่องค้นหาอยู่บรรทัดเดียว ปุ่มควบคุมเตี้ยลง */
@@ -117,9 +118,14 @@ body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .seg button[aria-pressed
 </style>
 </head>
 <body>
-<header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div><button id="meBtn" class="me hide" aria-label="เปลี่ยนชื่อ">👤 <span id="meName"></span> · เปลี่ยน</button> <button id="helpBtn" class="me">❓ วิธีใช้</button></header>
-<div class="namedlg hide" id="helpDlg"><div class="box" role="dialog" aria-label="วิธีใช้"><h2>วิธีจองเพลง</h2><ol class="how" id="howList"></ol><button class="tlink" data-terms="1">ข้อกำหนดการใช้งานและข้อมูลส่วนบุคคล</button><button class="pri" id="helpOk">เข้าใจแล้ว</button></div></div>
-<div class="namedlg hide" id="nameDlg"><form class="box" id="nameForm"><h2>👋 สวัสดี! คุณชื่ออะไร</h2><p>ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป</p>
+<header><h1>จองเพลงคาราโอเกะ</h1><div class="sub" id="sub">กำลังเชื่อมต่อ…</div><button id="meBtn" class="me hide" aria-label="เปลี่ยนชื่อ">👤 <span id="meName"></span> · เปลี่ยน</button> <span class="hb"><button id="langBtn" class="me" data-noi lang="en" aria-label="English">EN</button> <button id="helpBtn" class="me">❓ วิธีใช้</button></span></header>
+<div class="namedlg hide" id="helpDlg"><div class="box" role="dialog" aria-label="วิธีใช้"><h2>วิธีจองเพลง</h2><ol class="how" id="howList"></ol><button id="fbBtn">💬 ส่งความเห็น / ขอเพลง</button><button class="tlink" data-terms="1">ข้อกำหนดการใช้งานและข้อมูลส่วนบุคคล</button><button class="pri" id="helpOk">เข้าใจแล้ว</button></div></div>
+<div class="namedlg hide" id="fbDlg"><form class="box" id="fbForm"><h2>💬 ส่งความเห็น / ขอเพลง</h2><p>ข้อความนี้ส่งถึงผู้ขายแอป พร้อมชื่อห้อง ชื่อของคุณ และสิ่งที่คุณพิมพ์</p>
+  <div class="reps" id="fbKind" style="margin:0"><button type="button" data-k="แจ้งปัญหา" aria-pressed="false">แจ้งปัญหา</button><button type="button" data-k="ขอเพลง" aria-pressed="false">ขอเพลง</button><button type="button" data-k="ข้อเสนอแนะ" aria-pressed="true">ข้อเสนอแนะ</button></div>
+  <textarea id="fbText" rows="4" maxlength="500" placeholder="พิมพ์ข้อความ เช่น อยากได้เพลงอะไร หรือติดปัญหาตรงไหน" aria-label="ข้อความ"></textarea>
+  <input id="fbTel" type="text" maxlength="80" autocomplete="off" placeholder="LINE หรือเบอร์ให้ติดต่อกลับ (ไม่บังคับ)" aria-label="ติดต่อกลับ"><button class="pri" id="fbGo">ส่ง</button><button type="button" id="fbX">ยกเลิก</button></form></div>
+<div class="namedlg hide" id="tvDlg"><form class="box" id="tvForm"><h2>📺 ต่อทีวีด้วยรหัส</h2><p id="tvTxt"></p><input id="tvCode" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="เลข 6 หลักบนทีวี" aria-label="เลข 6 หลักบนทีวี"><button class="pri" id="tvGo">ต่อทีวี</button><button type="button" id="tvX">ยกเลิก</button></form></div>
+<div class="namedlg hide" id="nameDlg"><form class="box" id="nameForm"><button type="button" class="me" data-lang="1" data-noi lang="en" aria-label="English" style="justify-self:end;margin:0">EN</button><h2>👋 สวัสดี! คุณชื่ออะไร</h2><p>ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป</p>
   <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button><p>ชื่อและเพลงที่จองจะเก็บไว้เพื่อจัดคิว กดเริ่มถือว่ารับทราบ<br><button type="button" class="tlink" data-terms="1">ข้อกำหนดการใช้งาน</button></p></form></div>
 <div class="namedlg hide" id="termsDlg" style="z-index:21"><div class="box" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2><div class="terms" id="tmBody" tabindex="0"></div><button class="pri" id="tmOk">ปิด</button></div></div>
 <div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
@@ -149,11 +155,13 @@ body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .seg button[aria-pressed
     <button data-c="keyreset">คีย์ 0</button><button data-c="volup">🔊 ดังขึ้น</button><button data-c="voldown">🔉 เบาลง</button></div></div>
   <div class="pg hide" id="pVox"><h3>เสียงร้องที่เหลือ <span id="voxV">0%</span></h3><div class="pb"><button data-c="voxdown">− ลดเสียงร้อง</button><button data-c="voxup">+ เพิ่มเสียงร้อง</button></div></div>
   <div class="pg"><h3>ปาร์ตี้</h3><div class="pb"><button data-c="wheel">🎡 หมุนวงล้อสุ่มเพลง</button><button data-c="dj" id="cDj">🎧 Auto-DJ</button></div></div>
-  <div class="pg"><h3>จอ</h3><div class="pb"><button data-c="full">⛶ เต็มจอ / โหมดทีวี</button></div></div>
+  <div class="pg"><h3>จอ</h3><div class="pb"><button data-c="full">⛶ เต็มจอ / โหมดทีวี</button><button id="tvBtn">📺 ต่อทีวีด้วยรหัส</button></div></div>
 </div>
 <div class="toast hide" id="toast"></div>
+<?!= include('i18n') ?>
 <script>
 {
+const L10N = window.KKLang;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const run = (fn, ...a) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn](...a));
@@ -191,6 +199,31 @@ document.addEventListener('click', async (e) => {
 });
 $('tmOk').addEventListener('click', () => $('termsDlg').classList.add('hide'));
 $('helpOk').addEventListener('click', () => $('helpDlg').classList.add('hide'));
+// ภาษา: เลือกในเครื่องนี้ก่อน ไม่ได้เลือกก็ตามจอหลักของห้อง
+let LANG = null; try { LANG = localStorage.getItem('kk.lang'); } catch {}
+L10N.set(LANG);
+document.addEventListener('click', (e) => { if (!e.target.closest('#langBtn,[data-lang]')) return; LANG = L10N.on() ? 'th' : 'en'; try { localStorage.setItem('kk.lang', LANG); } catch {} L10N.set(LANG); });
+// ส่งความเห็น / ขอเพลง
+$('fbBtn').addEventListener('click', () => { $('helpDlg').classList.add('hide'); $('fbDlg').classList.remove('hide'); });
+$('fbX').addEventListener('click', () => $('fbDlg').classList.add('hide'));
+$('fbKind').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) for (const x of $('fbKind').children) x.setAttribute('aria-pressed', x === b); });
+$('fbForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('fbGo').disabled = true;
+  try {
+    await run('fbSend', R.cred, { k: $('fbKind').querySelector('[aria-pressed=true]').dataset.k, t: $('fbText').value, c: $('fbTel').value, by: $('name').value.trim(), dev: DEV });
+    $('fbText').value = ''; $('fbDlg').classList.add('hide'); toast('ส่งแล้ว ขอบคุณครับ', 3500);
+  } catch (err) { toast(err.message || String(err), 4000); }
+  $('fbGo').disabled = false;
+});
+// ต่อทีวีด้วยรหัส (ผู้ควบคุม)
+function tvAsk(code) { $('panel').classList.add('hide'); $('tvCode').value = code || ''; $('tvTxt').textContent = code ? 'ให้ทีวีที่ขึ้นเลขนี้เล่นเพลงของห้องคุณใช่ไหม เช็กเลขให้ตรงก่อน และต่อกับทีวีของคุณเท่านั้น' : 'เปิดหน้าทีวีของแอปบนทีวี (ดูลิงก์ที่จอหลัก: ตั้งค่า › จอแยก) แล้วพิมพ์เลขที่ขึ้น ต่อกับทีวีของคุณเท่านั้น'; $('tvDlg').classList.remove('hide'); }
+$('tvBtn').addEventListener('click', () => tvAsk(''));
+$('tvX').addEventListener('click', () => $('tvDlg').classList.add('hide'));
+$('tvForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('tvGo').disabled = true;
+  try { const r = await run('tvPair', R.cred.key, $('tvCode').value); $('tvDlg').classList.add('hide'); apply(r.state); toast('ต่อทีวีแล้ว กด OK ที่รีโมททีวีเพื่อเริ่ม', 6000); } catch (err) { toast(err.message || String(err), 5000); }
+  $('tvGo').disabled = false;
+});
 showMe(); if (!$('name').value.trim()) askName();
 const fmtT = (s) => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
 const parseT = (v) => { v = String(v || '').trim(); const m = v.match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : Math.max(0, Math.round(+v || 0)); };
@@ -240,6 +273,7 @@ function apply(st) {
   const s = st.status || {}, cf = st.cfg || {};
   $('shF').classList.toggle('hide', !R.admin && cf.shout === false);
   document.body.dataset.th = cf.theme || '';
+  if (!LANG) L10N.set(cf.lang);
   $('cDj').textContent = '🎧 Auto-DJ: ' + (cf.dj ? 'เปิด' : 'ปิด');
   $('pVox').classList.toggle('hide', !s.vocal || !!s.mel || s.ch === 'st'); $('voxV').textContent = (s.vox || 0) + '%';
   $('cVocal').disabled = !s.vocal;
@@ -451,14 +485,14 @@ $('list').addEventListener('click', async (e) => {
   try {
     if (b.dataset.st) {
       const one = b.dataset.st !== '*', q = one ? R.queue.find(x => x.qid === b.dataset.st) : null;
-      const v = prompt((one ? `เริ่มเล่น “${q ? q.title : ''}” ที่` : `เริ่มเล่นทุกเพลงในคิวที่`) + ' (นาที:วินาที เช่น 0:20 · ใส่ 0 = เริ่มจากต้น)', q && q.start ? fmtT(q.start) : '');
+      const v = prompt(L10N.t((one ? `เริ่มเล่น “${q ? q.title : ''}” ที่` : `เริ่มเล่นทุกเพลงในคิวที่`) + ' (นาที:วินาที เช่น 0:20 · ใส่ 0 = เริ่มจากต้น)'), q && q.start ? fmtT(q.start) : '');
       if (v !== null) { apply(await run('qSetStart', R.cred, b.dataset.st, parseT(v))); toast(parseT(v) ? 'ตั้งเวลาเริ่ม ' + fmtT(parseT(v)) + ' แล้ว' : 'เริ่มจากต้นเพลง', 2500); }
     }
     else if (b.dataset.plo) { R.plOpen = await run('plGet', R.cred, R.pls[+b.dataset.plo].id); render(); }
     else if (b.dataset.plback) { R.plOpen = null; render(); }
     else if (b.dataset.plall) { const r = await run('qAddMany', R.cred, R.plOpen.items, myName(), DEV); apply(r.state); addedMsg(r); }
     else if (b.dataset.plsaveq) {
-      const name = (prompt('ตั้งชื่อเพลย์ลิสต์', 'คิว ' + new Date().toLocaleDateString('th-TH')) || '').trim();
+      const name = (prompt(L10N.t('ตั้งชื่อเพลย์ลิสต์'), L10N.t('คิว') + ' ' + new Date().toLocaleDateString('th-TH')) || '').trim();
       if (name) { const r = await run('plSave', R.cred, { name, items: R.queue }); R.pls = r.list; render(); toast(`บันทึก “${name}” แล้ว (${r.items.length} เพลง)`, 3000); }
     }
     else if (b.dataset.pldel) {
@@ -532,7 +566,7 @@ $('repOpts').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || !R.now) return;
   const song = R.now; $('repBox').classList.add('hide'); R.repFor = null;
   try {
-    const r = await run('reportSong', R.cred, { code: song.code, title: song.title, problem: b.textContent, note: $('repNote').value.trim(), by: myName(), dev: DEV });
+    const r = await run('reportSong', R.cred, { code: song.code, title: song.title, problem: L10N.src(b), note: $('repNote').value.trim(), by: myName(), dev: DEV });
     toast(r.dup ? 'เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ' : 'แจ้งแล้ว ขอบคุณครับ', 3000);
   } catch (err) { toast(err.message || String(err), 4000); }
 });
@@ -540,8 +574,14 @@ async function poll() { try { const st = await run('getState', R.cred); if (st.v
 
 google.script.url.getLocation(async (loc) => {
   const p = loc.parameter || {};
-  R.admin = !!p.ctl;
-  R.cred = R.admin ? { key: p.ctl } : { pin: p.room || '' };
+  let ctl = p.ctl || '';
+  if (p.pair) { // สแกน QR จากทีวี: ใช้ห้องที่เครื่องนี้เคยคุม
+    try { ctl = localStorage.getItem('kk.ctl') || localStorage.getItem('kk.key') || ''; } catch {}
+    if (!ctl) { $('nameDlg').classList.add('hide'); $('sub').textContent = ''; $('list').innerHTML = '<div class="empty">มือถือเครื่องนี้ยังไม่ได้เป็นผู้ควบคุม<br>สแกน QR ผู้ควบคุมที่จอหลักก่อน แล้วกด ☰ › ต่อทีวีด้วยรหัส</div>'; document.querySelector('.now').classList.add('hide'); document.querySelector('.sticky').classList.add('hide'); return; }
+    tvAsk(String(p.pair).replace(/\D/g, '').slice(0, 6));
+  } else if (ctl) try { localStorage.setItem('kk.ctl', ctl); } catch {}
+  R.admin = !!ctl;
+  R.cred = R.admin ? { key: ctl } : { pin: p.room || '' };
   $('sub').innerHTML = R.admin ? 'ผู้ควบคุม<span class="role">จัดคิวได้</span>' : roomName() + ' · ค้นหาแล้วกด “จอง”';
   $('ctl').classList.toggle('hide', !R.admin);
   if (R.admin) $('toast').style.bottom = '84px';

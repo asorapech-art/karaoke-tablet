@@ -57,6 +57,9 @@
     <div class="card" id="orders"><div class="msg" style="margin-top:0">กำลังโหลด…</div></div>
     <div class="msg" id="mOrd"></div>
     <div class="msg" id="mMail"></div><div class="acts" style="margin-top:6px"><button id="bMail">ทดสอบส่งอีเมล</button></div>
+    <h2>ความเห็น / ขอเพลง <span id="fN"></span></h2>
+    <div class="card" id="fbs"><div class="msg" style="margin-top:0">กำลังโหลด…</div></div>
+    <div class="msg" id="mFb"></div>
     <h2>สร้างลิงก์</h2>
     <div class="card">
       <label for="name">ชื่อลูกค้า</label>
@@ -121,6 +124,16 @@
       <button class="pri" id="bSale">บันทึกหน้าขาย</button>
       <div class="link" id="sLink" style="margin-top:12px"></div><div class="acts"><button id="bSaleCopy">คัดลอกลิงก์หน้าขาย</button></div>
       <div class="msg" id="mSale"></div>
+    </div>
+
+    <h2>ลิงก์เปิดบนทีวี</h2>
+    <div class="card">
+      <div class="msg" style="margin-top:0">เปิดหน้านี้ในเบราว์เซอร์ของทีวี ทีวีจะขึ้นเลข 6 หลัก แล้วพิมพ์เลขที่จอหลัก (ตั้งค่า › จอแยก) หรือสแกน QR ด้วยมือถือผู้ควบคุม · ลิงก์นี้ไม่มีรหัสห้อง ส่งให้ลูกค้าได้</div>
+      <div class="link" id="tvLk" style="margin-top:12px"></div><div class="acts"><button id="tvCopy">คัดลอกลิงก์ทีวี</button></div>
+      <label for="tvS">ลิงก์สั้น (พิมพ์ที่รีโมททีวีง่ายกว่า)</label>
+      <div class="row"><input id="tvS" type="text" maxlength="200" placeholder="https://tinyurl.com/ชื่อที่ตั้ง" autocomplete="off"><button id="tvSave" style="flex:0 0 auto">บันทึก</button></div>
+      <div class="msg">คัดลอกลิงก์ด้านบนไปย่อที่ tinyurl.com หรือ bit.ly แล้วนำลิงก์สั้นมาใส่ช่องนี้ ทุกห้องจะเห็นลิงก์สั้นในตั้งค่า เว้นว่าง = ใช้ลิงก์เต็ม</div>
+      <div class="msg" id="mTv"></div>
     </div>
 
     <h2>ข้อกำหนดการใช้งาน</h2>
@@ -198,7 +211,7 @@ $('bLogin').addEventListener('click', async () => {
   try {
     const r = await run('adminLogin', $('pw').value);
     TOK = r.token; sessionStorage.setItem('admTok', TOK); $('pw').value = '';
-    showApp(r.owner); ordLoad(); load(); catReload(); shopLoad(); tryLoad();
+    showApp(r.owner); ordLoad(); fbLoad(); load(); catReload(); shopLoad(); tryLoad();
   } catch (e) { flash($('mLogin'), errText(e), 'er'); }
   b.disabled = false;
 });
@@ -249,6 +262,27 @@ $('orders').addEventListener('click', async (e) => {
   catch (err) { flash($('mOrd'), err.message, 'er'); b.disabled = false; }
 });
 setInterval(() => { if (TOK && !document.hidden && !OSURE) ordLoad(); }, 30000);
+// ---------- ความเห็น / ขอเพลง ----------
+function fbRender(l) {
+  const n = l.filter((x) => !x.done).length, tm = (t) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const it = (x) => `<div class="item${x.done ? ' off' : ''}"><b>${esc(x.k)}</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</div><div class="meta">${tm(x.t)} · ${esc(x.rn)} · ${esc(x.who)}${x.by ? ' · ' + esc(x.by) : ''}${x.c ? '<br>ติดต่อกลับ: ' + esc(x.c) : ''}</div>${x.done ? '' : `<div class="acts" style="margin-top:6px"><button data-f="${esc(x.id)}">อ่านแล้ว</button></div>`}</div>`;
+  $('fN').textContent = n ? '(' + n + ' ใหม่)' : '';
+  $('fbs').innerHTML = (n ? l.filter((x) => !x.done).map(it).join('') : '<div class="msg" style="margin-top:0">ไม่มีข้อความใหม่</div>')
+    + (l.length > n ? `<details class="item"><summary class="meta">อ่านแล้ว</summary>${l.filter((x) => x.done).map(it).join('')}</details>` : '');
+}
+async function fbLoad() { try { fbRender(await call('fbList')); } catch (e) { flash($('mFb'), e.message, 'er'); } }
+$('fbs').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  b.disabled = true; try { fbRender(await call('fbDone', b.dataset.f)); } catch (err) { b.disabled = false; flash($('mFb'), err.message, 'er'); }
+});
+// ---------- ลิงก์ทีวี ----------
+const tvFill = (r) => { $('tvLk').textContent = r.tvLink; $('tvS').value = r.tv; };
+$('tvCopy').addEventListener('click', async () => { const ok = await copy($('tvLk').textContent); flash($('mTv'), ok ? 'คัดลอกแล้ว' : 'กดค้างที่ลิงก์เพื่อคัดลอก', ok ? 'ok' : 'er'); });
+$('tvSave').addEventListener('click', async () => {
+  const b = $('tvSave'); b.disabled = true;
+  try { const r = await call('shopContact', { tv: $('tvS').value }); tvFill(r); flash($('mTv'), r.tv ? 'บันทึกแล้ว ลองเปิดลิงก์สั้นดูว่าขึ้นเลข 6 หลัก' : 'บันทึกแล้ว ใช้ลิงก์เต็ม', 'ok'); } catch (e) { flash($('mTv'), e.message, 'er'); }
+  b.disabled = false;
+});
 // ---------- รายการเพลง YouTube ----------
 let CAT = null, CBUSY = false, CDEL = '';
 // ช่องแนะนำ: ช่องคาราโอเกะที่คลิปตัวอย่างอนุญาตให้เล่นนอก YouTube
@@ -293,7 +327,7 @@ $('cList').addEventListener('click', async (e) => {
 // ---------- ข้อกำหนดการใช้งาน ----------
 let TERMS_URL = '', SHOP_PAGE = '';
 function shopShow(r) { TERMS_URL = r.link; SHOP_PAGE = r.shop; $('tLink').textContent = r.link; $('sLink').textContent = r.shop; }
-function shopFill(r) { shopShow(r); $('shop').value = r.contact; saleFill(r); }
+function shopFill(r) { shopShow(r); $('shop').value = r.contact; saleFill(r); tvFill(r); }
 function saleFill(r) { $('packs').value = r.packs; $('shopUrl').value = r.url; $('pp').value = r.pp; $('ppName').value = r.ppName; $('mail').value = r.mail; }
 async function shopLoad() { try { shopFill(await call('shopContact')); } catch (e) { flash($('mShop'), e.message, 'er'); } }
 $('bShop').addEventListener('click', async () => { try { shopShow(await call('shopContact', { contact: $('shop').value })); flash($('mShop'), 'บันทึกแล้ว', 'ok'); } catch (e) { flash($('mShop'), e.message, 'er'); } });
@@ -352,7 +386,7 @@ $('list').addEventListener('click', async (e) => {
 });
 $('bOwner').addEventListener('click', async (e) => { e.target.textContent = (await copy($('owner').textContent)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้'; setTimeout(() => (e.target.textContent = 'คัดลอก'), 2000); });
 
-if (TOK) { showApp(); ordLoad(); load(); catReload(); shopLoad(); tryLoad(); }
+if (TOK) { showApp(); ordLoad(); fbLoad(); load(); catReload(); shopLoad(); tryLoad(); }
 </script>
 </body>
 </html>

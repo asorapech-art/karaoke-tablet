@@ -99,7 +99,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
     <button id="tabQueue" aria-pressed="false">คิว <span id="qCount">0</span></button>
   </div>
   <div class="list" id="list"><div class="empty">กำลังเตรียมคลังเพลง…</div></div>
-  <div class="foot"><span><span id="libInfo">—</span><button id="trialTag" class="hide"></button></span><span class="btns"><button id="btnHelp" aria-label="วิธีใช้" title="วิธีใช้">❓</button><button id="btnQr" class="hide">QR จองเพลง</button><button id="btnSetup">ตั้งค่า</button></span></div>
+  <div class="foot"><span><span id="libInfo">—</span><button id="trialTag" class="hide"></button></span><span class="btns"><button id="btnLang" data-noi lang="en" aria-label="English" title="English">EN</button><button id="btnHelp" aria-label="วิธีใช้" title="วิธีใช้">❓</button><button id="btnQr" class="hide">QR จองเพลง</button><button id="btnSetup">ตั้งค่า</button></span></div>
 </aside>
 
 <style>
@@ -135,7 +135,7 @@ input,select{background:#0e0d24;border:1px solid var(--line);border-radius:10px;
 .theater .stage{background:#000}
 .theater .lyr{padding:0 3vw}
 .theater .ln{font-size:calc(clamp(34px,5.6vw,84px)*var(--lyk,1)*var(--fit,1))}
-#dlgQr,#dlgRep,#dlgPl,#dlgSt,#dlgKeys,#dlgWheel{z-index:11}
+#dlgQr,#dlgRep,#dlgPl,#dlgFb,#dlgSt,#dlgKeys,#dlgWheel{z-index:11}
 .bar button.mini{min-width:40px;padding:0 8px;background:transparent;border:1px solid var(--line);color:var(--dim)}
 #kVal{cursor:pointer}
 .card.wide{width:min(980px,100%)}
@@ -272,7 +272,14 @@ body[data-th=glass] :is(.tabs,.qtools) button[aria-pressed=true]{color:#ffe28a;b
 @media(max-width:760px){.setpage{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"head" "nav" "body" "foot"}.setnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.setnav button{white-space:nowrap}}
 .tapstart{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;cursor:pointer}
 .tapstart div{display:grid;gap:10px;text-align:center}.tapstart b{font:600 clamp(28px,4vw,56px) Mitr,sans-serif;color:var(--hot)}.tapstart span{color:var(--dim);font-size:clamp(18px,2vw,28px)}
-.tvmode .app{grid-template-columns:1fr!important;grid-template-rows:100dvh!important}
+.tvmode .app{grid-template-columns:1fr!important;height:100vh;grid-template-rows:100vh!important;height:100dvh;grid-template-rows:100dvh!important}
+.tapstart button{justify-self:center;background:none;border:1px solid var(--line);color:var(--dim);margin-top:20px}
+.tvpair{position:fixed;top:0;left:0;right:0;bottom:0;z-index:31;background:#07061a;display:flex;flex-wrap:wrap;gap:4vw;align-items:center;justify-content:center;padding:4vw;font-size:clamp(16px,2vw,28px)}
+.tvpair b{font:600 clamp(24px,3.2vw,46px)/1.25 Mitr,sans-serif}.tvpair p{color:var(--dim);margin:.6em 0;max-width:26em}.tvpair .er{color:var(--bad)}.tvpair .er:empty{display:none}
+.tvc{font:600 clamp(56px,9vw,130px)/1.1 Mitr,sans-serif;letter-spacing:.08em;color:var(--hot);font-variant-numeric:tabular-nums}
+.tvq{width:min(30vw,52vh);background:#fff;border-radius:16px;padding:12px}.tvq:empty{display:none}.tvq svg{display:block;width:100%;height:auto}
+.tvadd{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}.tvadd ol{margin:0;padding-left:22px;display:grid;gap:4px}.tvurl{color:var(--cool);overflow-wrap:anywhere;user-select:all}
+@supports not (inset:0){.dlg,.tapstart,.announce,.cheers,.vid canvas,.vid iframe,#ytwrap iframe{top:0;right:0;bottom:0;left:0}}
 .tvmode .book,.tvmode .bar,.tvmode .now{display:none!important}
 .tvmode .stage{background:#000}.tvmode{cursor:none}
 .ctlmode #vid,.ctlmode #ytwrap,.ctlmode #upnext,.ctlmode #announce,.ctlmode #cheers,.ctlmode .prog,.ctlmode #gSpd,.ctlmode #vol,.ctlmode #gAv,.ctlmode #gVox,.ctlmode #bKeys{display:none!important}
@@ -443,6 +450,7 @@ textarea{font-size:16px}
     <h3 class="sech">🎤 การร้อง</h3>
   <div class="step">
     <label class="chk"><input type="checkbox" id="optAnn" checked> ประกาศ "เพลงต่อไป" เต็มจอ 5 วินาที ก่อนเริ่มแต่ละเพลงในคิว</label>
+    <label class="chk"><input type="checkbox" id="optClap" checked> 👏 เสียงปรบมือเมื่อร้องจบเพลง (กดข้ามเพลงหรือเพลงของ Auto-DJ ไม่ดัง)</label>
     <label class="chk"><input type="checkbox" id="optWake" checked> กันหน้าจอดับระหว่างเปิดแอป (ปิดจอเองได้ตามปกติ เสียงยังเล่นต่อ)</label>
     <label class="tune1">เก็บเพลงฮิตไว้ในเครื่องถาวร (ร้องได้แม้เน็ตช้า)
       <select id="optHits"><option value="0">ไม่เก็บ</option><option value="20">20 เพลง</option><option value="30">30 เพลง</option><option value="50">50 เพลง</option></select></label>
@@ -532,6 +540,11 @@ textarea{font-size:16px}
     <h3 class="sech">📺 จอแยก (2 จอ)</h3>
     <div class="step">
       <div class="st">เปิด 2 เครื่องพร้อมกัน: <b>จอร้องเพลง</b> (ต่อทีวี เห็นแต่เพลงเต็มจอ) และ <b>จอควบคุม</b> (ขอเพลง จัดคิว ตั้งค่า กดเล่น/ข้าม) · เปิดแบบ 2 จอแล้วอย่าเปิดหน้าปกตินี้ค้างไว้อีกเครื่อง เพลงจะเล่นซ้อนกัน</div>
+      <div class="tvadd"><b>📺 เปิดบนทีวีด้วยรหัส</b>
+       <ol><li>เปิดเบราว์เซอร์ (อินเทอร์เน็ต) ในทีวี แล้วพิมพ์ <span class="tvurl" id="tvUrl" data-noi></span></li><li>ทีวีจะขึ้นเลข 6 หลัก พิมพ์เลขนั้นตรงนี้</li><li>กด OK ที่รีโมททีวีหนึ่งครั้งเพื่อเริ่ม</li></ol>
+       <div class="inl"><input id="tvCode" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="เลข 6 หลักบนทีวี" aria-label="เลข 6 หลักบนทีวี"><button class="pri" id="tvGo">ต่อทีวี</button></div>
+       <div class="st" id="tvMsg">ต่อแล้วเพลงเล่นที่ทีวี เครื่องนี้เปลี่ยนเป็นจอควบคุมให้เอง · ใช้กับทีวีของคุณเท่านั้น · ทีวีบางรุ่นใช้ไม่ได้ ให้ใช้ Smart View หรือสาย HDMI แทน</div>
+       <button class="hide" id="tvOff">ยกเลิกทีวีที่ต่อด้วยรหัสทั้งหมด</button></div>
       <div class="scrrow"><div><b>🖥 จอร้องเพลง</b><div class="st">เปิดบนเครื่องที่ต่อทีวี แล้วแตะ “เริ่ม” หนึ่งครั้ง</div></div><span><button data-scr="tv" data-act="copy">คัดลอก</button><button data-scr="tv" data-act="qr">QR</button><button data-scr="tv" data-act="go">เปิดเครื่องนี้</button></span></div>
       <div class="scrrow"><div><b>🎛 จอควบคุม</b><div class="st">เปิดบนเครื่องหรือมือถือของคนคุม</div></div><span><button data-scr="ctl" data-act="copy">คัดลอก</button><button data-scr="ctl" data-act="qr">QR</button><button data-scr="ctl" data-act="go">เปิดเครื่องนี้</button></span></div>
       <div class="scrrow"><div><b>📱 หน้าปกติ (จอเดียว)</b><div class="st">เล่นเพลงและควบคุมในเครื่องเดียว</div></div><span><button data-scr="" data-act="go">กลับหน้าปกติ</button></span></div>
@@ -615,7 +628,7 @@ textarea{font-size:16px}
     </div>
    </section>
   </div>
-  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bTerms">ข้อกำหนดการใช้งาน</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
+  <footer class="setfoot"><button id="bLog" class="hide">เปิดชีตบันทึก</button><button id="bFb">💬 ส่งความเห็น / ขอเพลง</button><button id="bTerms">ข้อกำหนดการใช้งาน</button><button id="bForget">ลบคลังที่เก็บไว้ในเครื่อง</button><button class="pri" id="bDone">💾 บันทึกและกลับไปร้องเพลง</button></footer>
  </div>
 </div>
 <div class="dlg hide" id="dlgLock"><div class="card" style="width:min(360px,100%)"><h2>🔒 ใส่รหัสตั้งค่า</h2><p>หมวดนี้ล็อกไว้</p>
@@ -648,10 +661,19 @@ textarea{font-size:16px}
 <div class="coach hide" id="coach" role="dialog" aria-label="แนะนำการใช้"><div class="ring" id="coRing"></div><div class="tip" id="coTip"><h3 id="coT"></h3><p id="coP"></p><div class="cf"><span id="coN"></span><button id="coBack">ย้อนกลับ</button><button id="coNext" class="pri">ถัดไป</button></div></div></div>
 <div class="nag hide" id="buyNag" role="status"><span id="nagT"></span><button class="pri" id="nagBuy">สั่งซื้อ</button><button class="x" id="nagX" aria-label="ปิด">✕</button></div>
 <div class="dlg hide" id="dlgBuy" role="alertdialog" aria-modal="true" aria-labelledby="buyT"><div class="card"><h2 id="buyT">คุณกำลังทดลองใช้ <span style="white-space:nowrap">คาราOK ฟรี</span></h2><p>สั่งซื้อแล้วร้องได้ต่อเนื่อง ไม่มีหน้านี้มาคั่น</p><p class="price" id="buyP"></p><div class="bf"><button class="pri" id="buyGo">สั่งซื้อ</button><button id="buyX">ปิดแล้วร้องต่อ</button></div></div></div>
-<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
-<div class="tapstart hide" id="tapStart"><div><b>🎤 จอร้องเพลง</b><span>แตะเพื่อเริ่ม</span></div></div>
+<div class="dlg hide" id="dlgEnd"><div class="card" style="width:min(440px,100%)"><div id="endMsg"><h2 id="endT"></h2><p id="endP"></p><div class="cardfoot"><button class="pri hide" id="endTv">ขอเลขใหม่</button><button class="pri" id="endShop">ไปหน้าสั่งซื้อ</button></div></div><div id="endSale" class="hide"><div id="shopBody"></div><div class="cardfoot"><button id="endGo">ร้านเปิดห้องให้แล้ว ลองเข้าอีกครั้ง</button><button id="endClose" class="hide">กลับไปร้องเพลง</button></div></div></div></div>
+<div class="dlg hide" id="dlgFb"><form class="card" id="fbForm" style="width:min(460px,100%)"><h2>💬 ส่งความเห็น / ขอเพลง</h2><p>ข้อความนี้ส่งถึงผู้ขายแอป พร้อมชื่อห้องและสิ่งที่คุณพิมพ์</p>
+  <div class="reps" id="fbKind"><button type="button" data-k="แจ้งปัญหา" aria-pressed="false">แจ้งปัญหา</button><button type="button" data-k="ขอเพลง" aria-pressed="false">ขอเพลง</button><button type="button" data-k="ข้อเสนอแนะ" aria-pressed="true">ข้อเสนอแนะ</button></div>
+  <textarea id="fbText" rows="4" maxlength="500" placeholder="พิมพ์ข้อความ เช่น อยากได้เพลงอะไร หรือติดปัญหาตรงไหน" aria-label="ข้อความ"></textarea>
+  <input id="fbTel" maxlength="80" autocomplete="off" style="width:100%;margin-top:8px" placeholder="LINE หรือเบอร์ให้ติดต่อกลับ (ไม่บังคับ)" aria-label="ติดต่อกลับ">
+  <div class="cardfoot"><button type="button" id="fbX">ยกเลิก</button><button class="pri" id="fbGo">ส่ง</button></div></form></div>
+<div class="tapstart hide" id="tapStart" tabindex="0" role="button"><div><b>🎤 จอร้องเพลง</b><span>แตะจอ หรือกด OK ที่รีโมทเพื่อเริ่ม</span><button id="tapOther" class="hide">ต่อห้องอื่น</button></div></div>
+<div class="tvpair hide" id="tvPair"><div class="tvq" id="tvQr"></div><div><b>ต่อจอนี้กับห้องคาราโอเกะ</b><p>ที่จอหลัก: ตั้งค่า › จอแยก (2 จอ) แล้วพิมพ์เลขนี้</p><div class="tvc" id="tvC" data-noi aria-live="polite">······</div><p>หรือสแกน QR ด้วยมือถือผู้ควบคุม</p><p class="er" id="tvEr"></p><button id="tvNew" class="pri hide">ขอเลขใหม่</button></div></div>
+<div class="tvpair hide" id="oldB"><div><b>เบราว์เซอร์นี้เก่าเกินไป เปิดคาราOK ไม่ได้</b><p>อัปเดตเบราว์เซอร์ หรือต่อจอทีวีด้วย Smart View หรือสาย HDMI แทน</p><p lang="en">This browser is too old. Please update it, or use screen mirroring or HDMI.</p></div></div>
+<script>window.addEventListener('load',function(){setTimeout(function(){if(!window.KK_OK){document.getElementById('dlg').className+=' hide';document.getElementById('oldB').className='tvpair';}},1500);});</script>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<?!= include('i18n') ?>
 <?!= include('shop') ?>
 <?!= include('core') ?>
 <?!= include('app') ?>
