@@ -114,6 +114,21 @@ body[data-th=velvet] button.pri{--b1:#ffdf7a;--b2:#d99a1e;--bl:#fff3c4;--bd:#7a4
 body[data-th=pad] button.pri{--b1:#5ff0c0;--b2:#17a878;--bl:#c4ffe9;--bd:#06402c;--bi:#00251a}
 body[data-th=glass] button.pri{--b1:#ffd23fe6;--b2:#ff9a3dcc;--bl:#fff;--bd:#6b3a0099;--bi:#2a1400}
 body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .seg button[aria-pressed=true]{color:#ffe28a;box-shadow:inset 0 2px 5px #0009}
+/* เนื้อเพลงบนมือถือคนขอ */
+#lyBtn{width:100%;min-height:52px;margin-top:10px;font-size:18px}
+.qrow.mine{background:#1d1a45;border-radius:12px;border-bottom-color:transparent}.qa button.lyb{color:var(--hot);padding:0 12px;font-size:14px}
+.ly{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column}
+.lyh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}.lyh>div{flex:1}
+.lyh h2{font:600 19px/1.35 Mitr,sans-serif;margin:0;color:var(--hot);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lyx{flex:1;min-height:0;overflow-y:auto;padding:24px 20px 40vh;font:600 calc(24px*var(--lk,1))/1.35 Mitr,sans-serif;position:relative;overflow-wrap:anywhere}
+.lyx p{margin:0 0 .7em}.lyx p.past{color:#77749f}.lyx p.cur{color:var(--hot);font-size:1.28em}
+.lyx .empty{font:16px/1.6 "IBM Plex Sans Thai",sans-serif}
+.lyv{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px}
+.lyv iframe,.lyv #lyP{display:block;border:0;background:#000;width:min(100%,calc((100dvh - 150px)*1.778));height:auto;aspect-ratio:16/9;min-height:200px}
+.lyv a{flex:1;display:grid;place-items:center;min-height:44px;border-radius:10px;background:var(--hot);color:#1a1400;font-weight:600;text-decoration:none;padding:0 12px}.lyv p{margin:0;padding:0 20px;color:var(--dim)}
+.lyf{display:grid;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+.lyf div{display:flex;gap:8px;align-items:center}.lyf span{flex:1;color:var(--dim);font-size:15px}.lyf button{min-width:64px}
+@media (max-height:500px){.lyh{padding:4px 16px}.lyh h2{font-size:16px;-webkit-line-clamp:1}.lyf{grid-auto-flow:column;grid-auto-columns:1fr;gap:20px;padding-top:4px;padding-bottom:4px}.lyv{gap:4px}.lyv p{display:none}.lyx{padding-top:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -128,7 +143,8 @@ body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .seg button[aria-pressed
 <div class="namedlg hide" id="nameDlg"><form class="box" id="nameForm"><button type="button" class="me" data-lang="1" data-noi lang="en" aria-label="English" style="justify-self:end;margin:0">EN</button><h2>👋 สวัสดี! คุณชื่ออะไร</h2><p>ชื่อนี้จะขึ้นในคิว ให้ทุกคนรู้ว่าใครร้องเพลงต่อไป</p>
   <input id="nameIn" type="text" maxlength="30" placeholder="เช่น น้องมิว" autocomplete="nickname" enterkeyhint="done"><button class="pri" type="submit">เริ่มจองเพลง 🎤</button><p>ชื่อและเพลงที่จองจะเก็บไว้เพื่อจัดคิว กดเริ่มถือว่ารับทราบ<br><button type="button" class="tlink" data-terms="1">ข้อกำหนดการใช้งาน</button></p></form></div>
 <div class="namedlg hide" id="termsDlg" style="z-index:21"><div class="box" role="dialog" aria-label="ข้อกำหนดการใช้งาน"><h2>ข้อกำหนดการใช้งาน</h2><div class="terms" id="tmBody" tabindex="0"></div><button class="pri" id="tmOk">ปิด</button></div></div>
-<div class="now"><div class="k">กำลังร้อง</div><div class="t" id="now">—</div>
+<div class="now"><div class="k" id="nowK">กำลังร้อง</div><div class="t" id="now">—</div>
+  <button class="pri hide" id="lyBtn">ดูเนื้อเพลงบนมือถือ</button>
   <div class="keyrow hide" id="keyRow"><span>คีย์</span><button id="kDn" aria-label="ลดคีย์">♭ ลด</button><b id="kVal">0</b><button id="kUp" aria-label="เพิ่มคีย์">♯ เพิ่ม</button></div>
   <div class="cheerrow" id="cheerRow"></div>
   <form class="inl shf" id="shF"><input id="shIn" type="text" maxlength="60" placeholder="พิมพ์แซว ขึ้นกลางจอใหญ่" autocomplete="off" enterkeyhint="send"><button id="shGo">ส่ง</button></form>
@@ -156,6 +172,12 @@ body:is([data-th=velvet],[data-th=pad],[data-th=glass]) .seg button[aria-pressed
   <div class="pg hide" id="pVox"><h3>เสียงร้องที่เหลือ <span id="voxV">0%</span></h3><div class="pb"><button data-c="voxdown">− ลดเสียงร้อง</button><button data-c="voxup">+ เพิ่มเสียงร้อง</button></div></div>
   <div class="pg"><h3>ปาร์ตี้</h3><div class="pb"><button data-c="wheel">🎡 หมุนวงล้อสุ่มเพลง</button><button data-c="dj" id="cDj">🎧 Auto-DJ</button></div></div>
   <div class="pg"><h3>จอ</h3><div class="pb"><button data-c="full">⛶ เต็มจอ / โหมดทีวี</button><button id="tvBtn">📺 ต่อทีวีด้วยรหัส</button></div></div>
+</div>
+<div class="ly hide" id="ly" role="dialog" aria-label="เนื้อเพลง">
+  <div class="lyh"><div><h2 id="lyT" data-noi></h2><div class="sub" id="lyS"></div></div><button id="lyX" aria-label="ปิดเนื้อเพลง">✕</button></div>
+  <div class="lyx" id="lyL" tabindex="0"></div>
+  <div class="lyv hide" id="lyV"><div id="lyPB" style="display:contents"></div><p id="lyVh"></p></div>
+  <div class="lyf" id="lyF"><div id="lyFt"><span>เนื้อไม่ตรงเสียง</span><button id="lySl">ช้าลง</button><button id="lyFa">เร็วขึ้น</button></div><div id="lyFs"><span>ขนาดตัวหนังสือ</span><button id="lySm" aria-label="ตัวเล็กลง" data-noi>ก</button><button id="lyBg" aria-label="ตัวใหญ่ขึ้น" data-noi style="font-size:22px">ก</button></div></div>
 </div>
 <div class="toast hide" id="toast"></div>
 <?!= include('i18n') ?>
@@ -188,7 +210,7 @@ $('helpBtn').addEventListener('click', () => {
     ...(R.noSearch && !R.catN ? ['<b>วางลิงก์</b> ที่แท็บ YouTube แล้วกด “เพิ่ม” วางลิงก์เพลย์ลิสต์ก็ได้'] : []),
     '<b>กด “จอง”</b> ชื่อคุณจะขึ้นในคิว ดูลำดับได้ที่แท็บ “คิว”',
     '<b>ส่งเสียงเชียร์ / แซว</b> แตะอีโมจิด้านบน หรือพิมพ์ข้อความแล้วกดส่ง จะไปขึ้นที่จอใหญ่',
-    ...(R.admin ? ['<b>คุมเพลง</b> ใช้ปุ่มด้านล่างหยุดหรือข้ามเพลง กด ☰ ดูปุ่มทั้งหมด'] : [])].map(x => `<li>${x}</li>`).join('');
+    ...(R.admin ? ['<b>คุมเพลง</b> ใช้ปุ่มด้านล่างหยุดหรือข้ามเพลง กด ☰ ดูปุ่มทั้งหมด'] : []), '<b>ดูเนื้อบนมือถือ</b> พอถึงคิวเพลง MIDI หรือ YouTube ของคุณ จะมีปุ่มดูเนื้อขึ้นด้านบน'].map(x => `<li>${x}</li>`).join('');
   $('helpDlg').classList.remove('hide');
 });
 const termsHTML = (t) => t.items.map(x => `<h3>${esc(x[0])}</h3><ul>${x[1].map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('') + '<p>' + t.links.map(l => `<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(' · ') + '</p>';
@@ -255,6 +277,8 @@ function apply(st) {
   R.ver = st.ver; R.queue = st.queue || []; R.now = st.now;
   $('now').textContent = R.now ? R.now.title + (R.now.by ? ' · ' + R.now.by : '') : '—';
   $('repBtn').classList.toggle('hide', !R.now);
+  $('nowK').textContent = isMine(R.now) ? 'ถึงคิวคุณแล้ว' : 'กำลังร้อง'; $('lyBtn').classList.toggle('hide', !hasLy(R.now));
+  if (LY.it) lyTick();
   $('quietNote').classList.toggle('hide', !(st.status && st.status.quiet));
   if (st.status && st.status.quiet) $('quietNote').textContent = '🌙 เวลาเงียบ ลดความดังแล้ว' + (st.status.noAdd && !R.admin ? ' · งดรับจองเพลงเพิ่ม' : '');
   if (!R.now || (R.repFor && R.repFor !== R.now.code)) { $('repBox').classList.add('hide'); R.repFor = null; }
@@ -289,9 +313,9 @@ function render() {
   const L = $('list');
   if (R.view === 'queue') {
     const tools = R.admin && R.queue.length ? '<div class="inl" style="padding:4px 8px 6px"><button data-st="*" style="flex:1">⏱ ทุกเพลง</button><button data-op="shuffle" style="flex:1">🔀 สุ่ม</button><button data-op="clear" style="flex:1">🗑 ล้างคิว</button></div>' : '';
-    L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="qrow"><div class="qn">${i + 1}</div><div class="qb">
+    L.innerHTML = tools + (R.queue.length ? R.queue.map((x, i) => `<div class="qrow${isMine(x) ? ' mine' : ''}"><div class="qn">${i + 1}</div><div class="qb">
       <div class="qt">${bdg(x)}${esc(x.title)}</div>
-      <div class="qm"><span class="qi">${x.start ? `<span class="stb">⏱ ${fmtT(x.start)}</span> · ` : ''}${x.by ? '<span class="by">' + esc(x.by) + '</span>' : ''}${x.artist ? (x.by ? ' · ' : '') + esc(x.artist) : ''}</span>
+      <div class="qm"><span class="qi">${x.start ? `<span class="stb">⏱ ${fmtT(x.start)}</span> · ` : ''}${x.by ? '<span class="by">' + esc(x.by) + '</span>' : ''}${x.artist ? (x.by ? ' · ' : '') + esc(x.artist) : ''}</span>${hasLy(x) ? `<span class="qa"><button class="lyb" data-ly="${esc(x.qid)}">${x.src === 'yt' ? 'ดูคลิป' : 'เนื้อเพลง'}</button></span>` : ''}
       ${R.admin ? `<span class="qa"><button data-st="${esc(x.qid)}" aria-label="ตั้งเวลาเริ่ม">⏱</button><button data-op="top" data-q="${esc(x.qid)}" aria-label="ร้องต่อไป">⤒</button><button data-op="up" data-q="${esc(x.qid)}" aria-label="เลื่อนขึ้น">↑</button><button data-op="down" data-q="${esc(x.qid)}" aria-label="เลื่อนลง">↓</button><button class="del" data-op="del" data-q="${esc(x.qid)}" aria-label="ลบ">✕</button></span>` : ''}</div></div></div>`).join('')
       : '<div class="empty">คิวว่าง ค้นหาแล้วกด “จอง” ได้เลย</div>');
     return;
@@ -513,7 +537,7 @@ $('list').addEventListener('click', async (e) => {
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.hadd) {
       const r = itemOf(b.dataset.hadd);
-      apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName() } : { src: r.src === 'midi' ? 'midi' : 'drive', code: r.code, title: r.title, artist: r.artist, by: myName(), dev: DEV }));
+      apply(await run('qAdd', R.cred, r.src === 'yt' ? { src: 'yt', vid: r.vid, title: r.title, artist: r.artist, by: myName(), dev: DEV } : { src: r.src === 'midi' ? 'midi' : 'drive', code: r.code, title: r.title, artist: r.artist, by: myName(), dev: DEV }));
       toast(`จองแล้ว: ${r.title} (ลำดับที่ ${R.queue.length})`);
     } else if (b.dataset.op === 'clear') {
       if (R.clearArm) { R.clearArm = false; apply(await run('qOp', R.cred, '', 'clear')); toast('ล้างคิวแล้ว'); }
@@ -570,7 +594,121 @@ $('repOpts').addEventListener('click', async (e) => {
     toast(r.dup ? 'เพลงนี้มีคนแจ้งอาการนี้แล้ว ขอบคุณครับ' : 'แจ้งแล้ว ขอบคุณครับ', 3000);
   } catch (err) { toast(err.message || String(err), 4000); }
 });
-async function poll() { try { const st = await run('getState', R.cred); if (st.ver !== R.ver) apply(st); } catch (e) { const t = e.message || String(e); $('sub').innerHTML = `<span style="color:var(--bad)">${esc(t)}</span>`; if (/หมดเวลาแล้ว|ห้องทดลองนี้ปิดแล้ว/.test(t)) $('list').innerHTML = `<div class="empty">${esc(t)}</div>`; } }
+// ---------- เนื้อเพลงบนมือถือคนขอ ----------
+// MIDI = เนื้อเป็นตัวหนังสือ เดินเวลาในเครื่องนี้โดยยึดตำแหน่งจากจอหลัก · YouTube = คลิปเดียวกันแบบปิดเสียง · VCD เนื้ออยู่ในภาพ ยังไม่มี
+const CLK = { a: [], off: null };
+function clkAdd(t0, t1, srv) { if (!srv) return; CLK.a = CLK.a.slice(-11).concat([[t1 - t0, srv - (t0 + t1) / 2]]); CLK.off = CLK.a.reduce((m, x) => x[0] < m[0] ? x : m)[1]; }
+const lsGet = (k, d) => { try { return +(localStorage.getItem(k) ?? d); } catch { return d; } }, lsPut = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const isMine = (x) => !!(x && DEV && x.dev === DEV), hasLy = (x) => isMine(x) && (x.src === 'yt' ? !!x.vid : x.src === 'midi');
+const LY = { it: null, lines: null, cur: -2, live: false, yt: null, n: 0, seekAt: 0, touch: 0, k: lsGet('kk.ly.k', 1), off: { midi: lsGet('kk.ly.midi', 0), yt: lsGet('kk.ly.yt', 0) } };
+const lyFind = (qid) => R.now && R.now.qid === qid ? R.now : R.queue.find(x => x.qid === qid);
+/** ตำแหน่งเพลงบนทีวีตอนนี้ (วินาที) หรือ null ถ้าจอหลักยังไม่แจ้ง */
+function lyPos() {
+  const v = R.live; if (!LY.live || !v || v.qid !== LY.it.qid || CLK.off === null) return null;
+  return v.pos + (v.pl ? Math.max(0, Date.now() + CLK.off - v.at) / 1000 * v.rate : 0) + LY.off[LY.it.src];
+}
+function lyOpen(it) {
+  if (!it) return;
+  lyClose(); LY.it = it; LY.cur = -2; LY.lines = null; LY.touch = 0;
+  const yt = it.src === 'yt';
+  $('lyT').textContent = it.title; $('ly').classList.remove('hide'); $('lyL').classList.toggle('hide', yt); $('lyV').classList.toggle('hide', !yt); $('lyFs').classList.toggle('hide', yt);
+  $('lyL').scrollTop = 0; lyTick(); lyWake(); if (yt) lyClip(it); else lyLoad(it); $('lyX').focus();
+}
+function lyClose() {
+  LY.n++; LY.it = null; LY.live = false; $('ly').classList.add('hide');
+  if (LY.yt) { try { LY.yt.destroy(); } catch {} LY.yt = null; } $('lyPB').innerHTML = '';
+  try { LY.wl && LY.wl.release(); } catch {} LY.wl = null;
+}
+async function lyWake() { const n = LY.n; try { const w = await navigator.wakeLock.request('screen'); if (n === LY.n) LY.wl = w; else w.release(); } catch {} } // บางเครื่องไม่ยอมให้กันจอดับ
+document.addEventListener('visibilitychange', () => { if (!document.hidden && LY.it) { lyWake(); poll(); } });
+async function lyLoad(it) {
+  const n = LY.n, L = $('lyL'), t0 = Date.now(); L.innerHTML = '<div class="empty">กำลังโหลดเนื้อเพลง…</div>';
+  try {
+    for (;;) {
+      const r = await run('lyrGet', R.cred, it.code); if (n !== LY.n) return;
+      if (r.l) {
+        if (!r.l.length) { L.innerHTML = '<div class="empty">เพลงนี้ไม่มีเนื้อร้องในไฟล์</div>'; return; }
+        LY.lines = r.l; LY.cur = -2; L.innerHTML = r.l.map(x => `<p data-noi>${esc(x[1])}</p>`).join(''); lyTick(); return;
+      }
+      if (Date.now() - t0 > 25000) throw new Error('จอหลักยังไม่ส่งเนื้อเพลงมา เช็กว่าเปิดจอหลักอยู่');
+      await new Promise(k => setTimeout(k, 1500)); if (n !== LY.n) return;
+    }
+  } catch (e) { if (n === LY.n) L.innerHTML = `<div class="empty">${esc(e.message || e)}<br><button data-lyre="1" style="margin-top:12px">ลองใหม่</button></div>`; }
+}
+function ytApi() {
+  return ytApi.p ||= new Promise((ok, bad) => {
+    window.onYouTubeIframeAPIReady = () => ok();
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { ytApi.p = null; bad(new Error('โหลดตัวเล่น YouTube ไม่ได้')); }; document.head.append(s);
+  });
+}
+/** เปิดคลิปแบบปิดเสียง: วิธีที่ 1 เหมือนจอหลัก ถ้า YouTube ปฏิเสธลองวิธีที่ 2 (youtube-nocookie) แล้วจึงบอกรหัสพร้อมปุ่มเปิดใน YouTube */
+async function lyClip(it, way = 1) {
+  const n = LY.n, hint = (t) => { $('lyVh').textContent = t; };
+  hint('กำลังโหลดคลิป…');
+  try {
+    await ytApi(); if (n !== LY.n) return;
+    const B = $('lyPB'), at = () => Math.max(0, lyPos() ?? it.start ?? 0);
+    B.innerHTML = '<div id="lyP"></div>';
+    let p, bad = false;
+    const events = {
+      onReady: () => { if (n !== LY.n || bad) return; try { p.mute(); if (at() > 1) p.seekTo(at(), true); p.playVideo(); } catch {} LY.yt = p; LY.seekAt = Date.now(); hint('คลิปนี้ปิดเสียงไว้ เสียงเพลงออกที่ทีวี ถ้าภาพไม่ขึ้นให้แตะที่คลิปหนึ่งครั้ง'); lyTick(); },
+      onError: (e) => {
+        if (n !== LY.n || bad) return; bad = true; LY.yt = null; console.warn('YouTube', way, e.data);
+        setTimeout(() => {
+          if (n !== LY.n) return;
+          try { p.destroy(); } catch {}
+          if (way < 2) { lyClip(it, way + 1); return; }
+          B.innerHTML = '';
+          $('lyVh').innerHTML = `YouTube ไม่ยอมให้เล่นคลิปนี้ในหน้านี้ (รหัส ${+e.data || 0})<br><span style="display:flex;gap:8px;margin-top:12px"><button data-lyclip="1" style="flex:1">ลองใหม่</button><a data-lyout="1" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${esc(it.vid)}&t=${Math.floor(at())}s">เปิดใน YouTube</a></span>`;
+        }, 300);
+      },
+    };
+    if (way === 1) p = new YT.Player('lyP', { width: '100%', height: '100%', videoId: it.vid, playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1, fs: 0, origin: location.origin, start: Math.floor(at()) }, events });
+    else {
+      const f = document.createElement('iframe'); f.id = 'lyP'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      f.src = `https://www.youtube-nocookie.com/embed/${it.vid}?enablejsapi=1&autoplay=1&mute=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
+      $('lyP').replaceWith(f); p = new YT.Player('lyP', { host: 'https://www.youtube-nocookie.com', events });
+    }
+  } catch (e) { if (n === LY.n) hint(e.message || String(e)); }
+}
+function lyTick() {
+  if (!LY.it) return;
+  const it = lyFind(LY.it.qid); if (!it) { lyClose(); return; } // เพลงจบหรือถูกลบจากคิว
+  LY.it = it; const live = it === R.now; if (live !== LY.live) { LY.live = live; LY.touch = 0; LY.cur = -2; }
+  const v = R.live && R.live.qid === it.qid ? R.live : null, off = LY.off[it.src], pos = lyPos();
+  const s = !live ? 'ยังไม่ถึงคิว ดูซ้อมก่อนได้' : !v ? 'กำลังเชื่อมกับจอทีวี…' : (v.pl ? 'กำลังร้อง ตามจอทีวี' : 'ทีวีหยุดเพลงอยู่') + (off ? ` · ${off > 0 ? 'เร็วขึ้น' : 'ช้าลง'} ${Math.abs(off).toFixed(1)} วินาที` : '');
+  if (LY.s !== s) $('lyS').textContent = LY.s = s;
+  $('lyFt').classList.toggle('hide', !live); $('lyF').classList.toggle('hide', !live && it.src === 'yt');
+  if (it.src === 'yt') { if (pos !== null && LY.yt) lyFollow(v, pos); return; }
+  if (!LY.lines) return;
+  let c = -1; if (pos !== null) for (let i = 0; i < LY.lines.length && LY.lines[i][0] <= pos; i++) c = i;
+  if (c === LY.cur) return;
+  LY.cur = c; const ps = $('lyL').children; for (let i = 0; i < ps.length; i++) ps[i].className = i < c ? 'past' : i === c ? 'cur' : '';
+  if (pos !== null && Date.now() - LY.touch > 4000) $('lyL').scrollTop = c > 0 ? ps[c - 1].offsetTop - 12 : 0; // เลื่อนดูเองอยู่: ไม่ดึงกลับทันที
+}
+function lyFollow(v, pos) {
+  const p = LY.yt, now = Date.now();
+  try {
+    const st = p.getPlayerState(), d = p.getDuration() || 0;
+    if (!p.isMuted()) p.mute();
+    if (!v.pl) { if (st === 1) p.pauseVideo(); }
+    else if (st !== 1 && st !== 3 && !(d && pos > d - 1) && now - (LY.playAt || 0) > 2000) { LY.playAt = now; p.playVideo(); }
+    if (Math.abs((p.getCurrentTime() || 0) - pos) > (v.pl ? 0.8 : 1.5) && now - LY.seekAt > 5000 && !(d && pos > d - 1)) { LY.seekAt = now; p.seekTo(Math.max(0, pos), true); }
+  } catch (e) { console.warn(e); }
+}
+setInterval(lyTick, 200);
+setInterval(() => { if (LY.it && LY.live && !document.hidden) poll(); }, 2000); // เปิดเนื้ออยู่: ถามถี่ขึ้น จะได้รู้เร็วเมื่อทีวีหยุดหรือเลื่อนเพลง
+for (const e of ['touchmove', 'wheel']) $('lyL').addEventListener(e, () => { LY.touch = Date.now(); }, { passive: true });
+$('lyBtn').addEventListener('click', () => lyOpen(R.now)); $('lyX').addEventListener('click', lyClose);
+$('lyV').addEventListener('click', (e) => { if (e.target.closest('[data-lyclip]')) lyClip(LY.it); });
+$('lyL').addEventListener('click', (e) => { if (e.target.closest('[data-lyre]')) lyLoad(LY.it); });
+$('list').addEventListener('click', (e) => { const b = e.target.closest('[data-ly]'); if (b) lyOpen(lyFind(b.dataset.ly)); });
+const lyOff = (d) => { const k = LY.it.src; LY.off[k] = Math.max(-5, Math.min(5, LY.off[k] + d)); lsPut('kk.ly.' + k, LY.off[k]); LY.seekAt = 0; lyTick(); };
+$('lySl').addEventListener('click', () => lyOff(-0.5)); $('lyFa').addEventListener('click', () => lyOff(0.5));
+const lySize = (d) => { LY.k = Math.max(0.8, Math.min(1.6, +(LY.k + d).toFixed(1))); lsPut('kk.ly.k', LY.k); $('lyL').style.setProperty('--lk', LY.k); };
+lySize(0); $('lySm').addEventListener('click', () => lySize(-0.1)); $('lyBg').addEventListener('click', () => lySize(0.1));
+
+async function poll() { if (R.polling && Date.now() - R.polling < 15000) return; R.polling = Date.now(); try { const t0 = Date.now(), st = await run('getState', R.cred); clkAdd(t0, Date.now(), st.t); R.live = st.live || null; if (st.ver !== R.ver) apply(st); } catch (e) { const t = e.message || String(e); $('sub').innerHTML = `<span style="color:var(--bad)">${esc(t)}</span>`; if (/หมดเวลาแล้ว|ห้องทดลองนี้ปิดแล้ว/.test(t)) $('list').innerHTML = `<div class="empty">${esc(t)}</div>`; } R.polling = 0; }
 
 google.script.url.getLocation(async (loc) => {
   const p = loc.parameter || {};

@@ -1370,7 +1370,48 @@ function getState(cred) {
   const r = requireRoom_(cred);
   const s = publicState_(loadQ_(r.room), r.role);
   if (cred.ask && r.role === 'admin' && r.midi) s.asks = asks_(r.room); // เครื่องที่มีเพลง MIDI มาถามว่ามีมือถือค้นอะไรอยู่ไหม
+  const live = s.now && s.now.dev ? CacheService.getScriptCache().get('LV_' + r.room) : null;
+  if (live) s.live = JSON.parse(live);
+  s.t = Date.now(); // ทุกเครื่องเทียบนาฬิกากับเซิร์ฟเวอร์ เนื้อร้องบนมือถือจะได้ตรงกับทีวี
   return s;
+}
+// ---------- เนื้อเพลงบนมือถือคนขอ ----------
+// เนื้อร้อง MIDI อยู่ในไฟล์ที่จอหลัก: จอหลักส่งขึ้น Cache (ไม่เกิน 6 ชม. ไม่เก็บถาวร) แล้วมือถือเดินเวลาเอง โดยยึดตำแหน่งที่จอหลักแจ้งใน LV_
+function lyKey_(room, code) { return 'LY_' + room + '_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(code), Utilities.Charset.UTF_8)).slice(0, 20); }
+/** จอหลักแจ้งว่าเพลงถึงวินาทีที่เท่าไร: { qid, pos, at (เวลาเซิร์ฟเวอร์), pl (กำลังเดิน), rate } */
+function qLive(key, v) {
+  const p = requirePlayer_(key), now = Date.now();
+  v = v || {};
+  const at = +v.at || now;
+  CacheService.getScriptCache().put('LV_' + p.room, JSON.stringify({ qid: String(v.qid || '').slice(0, 12), pos: +(+v.pos || 0).toFixed(2), at: Math.abs(at - now) < 60000 ? Math.round(at) : now, pl: !!v.pl, rate: Math.max(0.5, Math.min(1.5, +v.rate || 1)) }), 10800);
+  return true;
+}
+/** จอหลักส่งเนื้อร้อง: lines = [[วินาทีที่เริ่ม, ข้อความ], …] ว่าง = เพลงนี้ไม่มีเนื้อ */
+function lyrPut(key, code, lines) {
+  const p = requirePlayer_(key), cache = CacheService.getScriptCache();
+  if (!p.midi) return false;
+  code = String(code || '').slice(0, 40);
+  const l = (lines || []).slice(0, 300).map(function (x) { return [+(+x[0] || 0).toFixed(1), String(x[1] || '').slice(0, 90)]; });
+  cache.put(lyKey_(p.room, code), JSON.stringify(l), l.length ? 21600 : 60);
+  if (asks_(p.room).some(function (x) { return x.ly === code; })) withLock_(function () {
+    cache.put('MQ_' + p.room, JSON.stringify(asks_(p.room).filter(function (x) { return x.ly !== code; })), 60);
+  }, p.room);
+  return true;
+}
+/** มือถือขอเนื้อของเพลง MIDI ที่อยู่ในคิวหรือกำลังร้อง: { l: […] } หรือ { wait: true } = ฝากคำขอไว้ให้จอหลักแล้ว ให้ถามใหม่ */
+function lyrGet(cred, code) {
+  const r = requireRoom_(cred), cache = CacheService.getScriptCache();
+  code = String(code || '').slice(0, 40);
+  const st = loadQ_(r.room);
+  if (!r.midi || !st.queue.concat(st.now ? [st.now] : []).some(function (x) { return x.src === 'midi' && x.code === code; })) throw new Error('เพลงนี้ไม่อยู่ในคิวแล้ว');
+  const hit = cache.get(lyKey_(r.room, code));
+  if (hit) return { l: JSON.parse(hit) };
+  if (!asks_(r.room).some(function (x) { return x.ly === code; })) withLock_(function () {
+    const a = asks_(r.room).filter(function (x) { return x.ly !== code; }).slice(-7);
+    a.push({ id: 'L' + lyKey_('', code).slice(4, 19), q: '', ly: code, t: Date.now() });
+    cache.put('MQ_' + r.room, JSON.stringify(a), 60);
+  }, r.room);
+  return { wait: true };
 }
 // ---------- มือถือค้นเพลง MIDI ในเครื่องของห้อง ----------
 // ไฟล์และรายชื่อเพลงอยู่ในเครื่องเท่านั้น: มือถือฝากคำค้นไว้ใน Cache → เครื่องค้นเองแล้วส่งกลับเฉพาะผลที่เจอ (ไม่เกิน 60 เพลง เก็บ 2 นาที)
